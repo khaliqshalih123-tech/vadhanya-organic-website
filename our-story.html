@@ -1,0 +1,694 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/png" href="favicon.png">
+    <title>Our Story - Vadhanya Organic Farm</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Poppins', sans-serif; background: #fff; overflow-x: hidden; }
+
+        .story-hero {
+            position: relative;
+            margin-top: 66px;
+            height: calc(100vh - 66px);
+            height: calc(100svh - 66px);
+            min-height: 520px;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            background: url('assets/Vadhanya-Organic-Farm-container-banner.webp') center/cover no-repeat;
+            background-color: #143a24;
+        }
+        .story-hero video {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            opacity: 0;
+            transition: opacity 1.4s ease;
+            transform: scale(1.06) translate(calc(var(--mx, 0px) * 0.15), calc(var(--my, 0px) * 0.15));
+            will-change: transform, opacity;
+        }
+        .story-hero video.loaded { opacity: 1; }
+        .story-hero-scrim {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(180deg, rgba(15,40,25,0.45), rgba(15,40,25,0.12) 45%, rgba(15,40,25,0.6));
+        }
+        .cursor-glow {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 420px;
+            height: 420px;
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 1;
+            transform: translate(calc(var(--gx, 50%) - 50%), calc(var(--gy, 50%) - 50%));
+            background: radial-gradient(circle, rgba(255, 236, 179, 0.22), rgba(249, 168, 37, 0.06) 40%, transparent 70%);
+            mix-blend-mode: screen;
+        }
+
+        .theme-leaf {
+            position: absolute;
+            z-index: 2;
+            font-size: 2rem;
+            opacity: 0;
+            pointer-events: none;
+        }
+        .tl-1 { top: 22%; left: 8%; animation: themeLeaf 12s ease-in-out infinite; }
+        .tl-2 { top: 70%; left: 88%; animation: themeLeaf 15s ease-in-out infinite 2.5s; }
+        .tl-3 { top: 42%; left: 18%; animation: themeLeaf 11s ease-in-out infinite 5s; }
+        @keyframes themeLeaf {
+            0% { transform: translateY(30px) rotate(0deg); opacity: 0; }
+            20% { opacity: 0.7; }
+            80% { opacity: 0.7; }
+            100% { transform: translateY(-60px) rotate(40deg); opacity: 0; }
+        }
+
+        .story-hero-content {
+            position: relative;
+            z-index: 3;
+            color: #fff;
+            max-width: 780px;
+            padding: 0 5%;
+            opacity: 0;
+            transition: opacity 0.6s ease;
+        }
+        .story-hero-content.active {
+            opacity: 1;
+        }
+        .story-hero-content:not(.active) {
+            pointer-events: none;
+        }
+        .story-hero-content.hide {
+            opacity: 0;
+        }
+        .story-hero-tag {
+            display: inline-block;
+            background: rgba(255,255,255,0.16);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255,255,255,0.28);
+            padding: 7px 20px;
+            border-radius: 30px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            letter-spacing: 1.5px;
+            margin-bottom: 20px;
+            transform: translate(calc(var(--mx, 0px) * 0.5), calc(var(--my, 0px) * 0.45));
+            will-change: transform;
+        }
+        .story-hero h1 {
+            font-family: 'Playfair Display', serif;
+            font-size: clamp(2.2rem, 5vw, 3.6rem);
+            font-weight: 700;
+            line-height: 1.15;
+            text-shadow: 0 4px 30px rgba(0,0,0,0.45);
+            transform: translate(calc(var(--mx, 0px) * -0.55), calc(var(--my, 0px) * -0.45));
+            will-change: transform;
+        }
+        .story-hero p {
+            margin-top: 14px;
+            font-size: 1.05rem;
+            opacity: 0.95;
+            font-family: 'Inter', sans-serif;
+            line-height: 1.7;
+            transform: translate(calc(var(--mx, 0px) * 0.28), calc(var(--my, 0px) * 0.22));
+            will-change: transform;
+        }
+
+        .story-hero-controls {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 14px;
+            margin-top: 28px;
+            transform: translate(calc(var(--mx, 0px) * -0.35), calc(var(--my, 0px) * -0.3));
+            will-change: transform;
+        }
+        .hero-ctl-btn {
+            width: 52px;
+            height: 52px;
+            border-radius: 50%;
+            border: 2px solid rgba(255,255,255,0.5);
+            background: rgba(255,255,255,0.14);
+            backdrop-filter: blur(8px);
+            color: #fff;
+            font-size: 1.1rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+        }
+        .hero-ctl-btn:hover {
+            background: #1F5E3B;
+            border-color: #1F5E3B;
+            transform: scale(1.1);
+        }
+
+        .story-scroll {
+            position: absolute;
+            bottom: 28px;
+            left: 50%;
+            transform: translateX(-50%) translate(calc(var(--mx, 0px) * -0.25), calc(var(--my, 0px) * 0.12));
+            z-index: 3;
+            color: #fff;
+            text-decoration: none;
+            font-size: 0.82rem;
+            font-family: 'Inter', sans-serif;
+            letter-spacing: 0.5px;
+            opacity: 0;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: opacity 0.6s ease;
+            pointer-events: auto;
+            will-change: transform;
+        }
+        .story-scroll.active {
+            opacity: 1;
+        }
+        .story-scroll:not(.active) {
+            pointer-events: none;
+        }
+        .story-scroll.hide {
+            opacity: 0;
+            pointer-events: none;
+        }
+        .story-scroll i {
+            font-style: normal;
+            animation: scrollBounce 1.6s ease-in-out infinite;
+        }
+        @keyframes scrollBounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(6px); }
+        }
+
+        .story-section {
+            position: relative;
+            padding: 90px 5% 110px;
+            background:
+                radial-gradient(ellipse at 100% 0%, rgba(249, 168, 37, 0.10), transparent 55%),
+                linear-gradient(180deg, #ffffff, #faf6ee 100%);
+            overflow: hidden;
+        }
+        .story-section::before {
+            content: '';
+            position: absolute;
+            top: -30%;
+            right: -8%;
+            width: 55%;
+            height: 130%;
+            background: linear-gradient(-115deg, rgba(255, 236, 179, 0.4), transparent 60%);
+            filter: blur(6px);
+            pointer-events: none;
+            animation: storyRays 12s ease-in-out infinite alternate;
+            transform-origin: top right;
+        }
+        @keyframes storyRays {
+            from { opacity: 0.55; transform: rotate(0deg); }
+            to { opacity: 1; transform: rotate(-3deg); }
+        }
+
+        .story-content {
+            position: relative;
+            z-index: 1;
+            max-width: 780px;
+            margin: 0 auto;
+        }
+        .story-label {
+            display: inline-block;
+            color: #1F5E3B;
+            font-weight: 600;
+            letter-spacing: 2px;
+            font-size: 0.82rem;
+            background: rgba(31,94,59,0.09);
+            padding: 6px 16px;
+            border-radius: 30px;
+            margin-bottom: 18px;
+            font-family: 'Inter', sans-serif;
+        }
+        .story-content h2 {
+            font-family: 'Playfair Display', serif;
+            font-size: 2.4rem;
+            font-weight: 700;
+            color: #143a24;
+            line-height: 1.2;
+            margin-bottom: 26px;
+        }
+        .story-quote {
+            margin: 0 0 34px;
+            padding-left: 22px;
+            border-left: 3px solid #f9a825;
+            color: #3c5343;
+            font-size: 1.2rem;
+            line-height: 1.75;
+            font-family: 'Playfair Display', serif;
+            font-style: italic;
+        }
+        .story-quote cite {
+            display: block;
+            margin-top: 12px;
+            font-size: 0.95rem;
+            font-style: normal;
+            color: #1F5E3B;
+            font-weight: 600;
+            font-family: 'Inter', sans-serif;
+        }
+        .story-body p {
+            font-size: 1rem;
+            color: #55665c;
+            line-height: 1.85;
+            margin-bottom: 18px;
+            font-family: 'Inter', sans-serif;
+        }
+        .story-body strong { color: #1F5E3B; }
+
+        .story-cta {
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+            margin-top: 34px;
+        }
+        .story-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 15px 34px;
+            border-radius: 50px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            font-family: 'Inter', sans-serif;
+            text-decoration: none;
+            border: none;
+            cursor: pointer;
+            transition: all 0.35s ease;
+        }
+        .story-btn-primary {
+            background: #1F5E3B;
+            color: #fff;
+            box-shadow: 0 10px 28px rgba(31,94,59,0.35);
+        }
+        .story-btn-primary:hover {
+            background: #17472d;
+            transform: translateY(-3px);
+            box-shadow: 0 16px 38px rgba(31,94,59,0.45);
+        }
+        .story-btn-secondary {
+            background: transparent;
+            color: #1F5E3B;
+            border: 2px solid #1F5E3B;
+        }
+        .story-btn-secondary:hover {
+            background: #1F5E3B;
+            color: #fff;
+            transform: translateY(-3px);
+        }
+
+        @media (max-width: 768px) {
+            .story-hero {
+                height: auto;
+                aspect-ratio: 16 / 9;
+                min-height: 0;
+            }
+            .story-hero video { transform: scale(1); }
+            .story-hero-content { max-width: 100%; padding: 0 10px; }
+            .story-hero-tag { font-size: 0.62rem; padding: 4px 12px; margin-bottom: 8px; }
+            .story-hero h1 { font-size: clamp(1rem, 4.6vw, 1.5rem); }
+            .story-hero p { font-size: clamp(0.62rem, 2.7vw, 0.88rem); margin-top: 6px; line-height: 1.45; }
+            .story-hero-controls { margin-top: 10px; gap: 10px; }
+            .hero-ctl-btn { width: 38px; height: 38px; font-size: 0.9rem; }
+            .story-scroll { bottom: 14px; }
+            .story-section { padding: 60px 5% 80px; }
+            .story-content h2 { font-size: 1.9rem; }
+            .story-quote { font-size: 1.05rem; }
+        }
+        @media (max-width: 480px) {
+            .story-hero-tag { font-size: 0.56rem; padding: 3px 10px; margin-bottom: 6px; }
+            .story-hero h1 { font-size: clamp(0.95rem, 4.4vw, 1.25rem); }
+            .story-hero p { font-size: clamp(0.58rem, 2.5vw, 0.8rem); }
+            .story-hero-controls { margin-top: 8px; }
+            .hero-ctl-btn { width: 34px; height: 34px; font-size: 0.85rem; }
+            .story-section { padding: 50px 5% 70px; }
+            .story-content h2 { font-size: 1.6rem; }
+            .story-cta { flex-direction: column; }
+            .story-btn { width: 100%; }
+        }
+        @media (max-height: 560px) and (orientation: landscape) {
+            .story-hero {
+                height: calc(100vh - 66px);
+                height: calc(100svh - 66px);
+                min-height: 320px;
+                aspect-ratio: auto;
+            }
+            .story-hero-content { max-width: 640px; }
+            .story-hero h1 { font-size: 1.7rem; }
+            .story-hero p { font-size: 0.85rem; margin-top: 8px; line-height: 1.5; }
+            .story-hero-controls { margin-top: 12px; }
+            .hero-ctl-btn { width: 40px; height: 40px; font-size: 0.95rem; }
+            .story-scroll { bottom: 10px; }
+        }
+    </style>
+</head>
+<body>
+
+    <header class="header">
+        <div class="logo">
+            <a href="index.html">
+                <img src="assets/cropped-Vadhanya-logo-1-x-1-in-1-300x110.webp" alt="Vadhanya Logo">
+            </a>
+        </div>
+        <button class="hamburger" id="hamburger" aria-label="Toggle menu">
+            <span></span>
+            <span></span>
+            <span></span>
+        </button>
+        <nav class="navbar">
+            <ul class="nav-links" id="navLinks">
+                <li><a href="index.html">Home</a></li>
+                <li><a href="traditional-oils.html">Traditional Oils</a></li>
+                <li><a href="spices-mixes.html">Spices &amp; Mixes</a></li>
+                <li><a href="health-mixes.html">Health Mixes</a></li>
+                <li><a href="about-us.html">About Us</a></li>
+            </ul>
+        </nav>
+        <div class="header-icons">
+            <button class="icon-btn" aria-label="Search" id="searchBtn">🔍</button>
+            <button class="cart-btn-wrap" id="cartBtn" aria-label="Shopping Cart">
+                🛒<span class="cart-badge">0</span>
+            </button>
+            <a class="login-btn" href="login.html">Login</a>
+        </div>
+    </header>
+
+    <section class="story-hero" id="storyHero">
+        <video id="storyVideo" autoplay muted loop playsinline preload="auto" poster="assets/Vadhanya-Organic-Farm-container-banner.webp">
+            <source src="assets/0802.mp4" type="video/mp4">
+        </video>
+        <div class="story-hero-scrim"></div>
+        <div class="cursor-glow"></div>
+
+        <span class="theme-leaf tl-1">🍃</span>
+        <span class="theme-leaf tl-2">🌾</span>
+        <span class="theme-leaf tl-3">🌿</span>
+
+        <div class="story-hero-content">
+            <span class="story-hero-tag">🌿 OUR STORY</span>
+            <h1>Growing Trust Through Nature</h1>
+            <p>Every seed we sow carries a promise. Every harvest we share brings health, honesty, and happiness to your family.</p>
+
+            <div class="story-hero-controls">
+                <button id="storyPlayBtn" class="hero-ctl-btn" aria-label="Pause video">⏸</button>
+                <button id="storyMuteBtn" class="hero-ctl-btn" aria-label="Unmute video">🔇</button>
+            </div>
+        </div>
+
+        <a href="#storyContent" class="story-scroll">Scroll to read our story <i>↓</i></a>
+    </section>
+
+    <section class="story-section" id="storyContent">
+        <div class="story-content">
+            <span class="story-label">🌿 A MESSAGE FROM OUR FOUNDER</span>
+            <h2>Growing Trust Through Nature</h2>
+            <blockquote class="story-quote">
+                "Every seed we sow carries a promise. Every harvest we share brings health, honesty, and happiness to your family."
+                <cite>— Nithin Kumar P, Founder</cite>
+            </blockquote>
+            <div class="story-body">
+                <p>At Vadhanya Organic Farm, every product begins with the purity of nature and the wisdom of traditional farming. From cold-pressed oils to wholesome organic foods, we are committed to delivering authentic nutrition without compromise.</p>
+                <p>More than a brand, Vadhanya is a movement toward healthier families, ethical agriculture, and a brighter future—because every choice you make today shapes the generations of tomorrow. 🌿</p>
+            </div>
+            <div class="story-cta">
+                <a href="all-products.html" class="story-btn story-btn-primary">Explore Our Products</a>
+                <a href="index.html" class="story-btn story-btn-secondary">← Back to Home</a>
+            </div>
+        </div>
+    </section>
+
+<!-- ─── Cart Sidebar ─── -->
+<div class="cart-overlay" id="cartOverlay">
+    <div class="cart-sidebar">
+        <div class="cart-header">
+            <h2>Shopping Cart</h2>
+            <button class="cart-close" id="cartClose">✕</button>
+        </div>
+        <div class="cart-items" id="cartItems"></div>
+        <div class="cart-footer">
+            <div class="cart-total-row"><span>Total</span><span id="cartTotal">₹0</span></div>
+            <div class="cart-checkout-wrap" style="display:none">
+                <button class="cart-checkout-btn" onclick="showCheckout()">Proceed to Checkout</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="checkout-panel" id="checkoutPanel">
+        <div class="ck-header">
+            <button class="ck-back" onclick="document.getElementById('checkoutPanel').classList.remove('active')">←</button>
+            <h2>Checkout</h2>
+        </div>
+        <div class="ck-body">
+            <div class="ck-field">
+                <label>Full Name</label>
+                <input type="text" id="ckName" placeholder="Your name">
+            </div>
+            <div class="ck-field">
+                <label>Phone Number</label>
+                <input type="tel" id="ckPhone" placeholder="10-digit mobile number">
+            </div>
+            <div class="ck-field">
+                <label>Delivery Address</label>
+                <textarea id="ckAddr" rows="3" placeholder="House / Flat, Street, Area, City, Pincode"></textarea>
+            </div>
+
+            <div class="ck-order-summary">
+                <h3>Order Summary</h3>
+                <div id="orderItems"></div>
+                <div class="ck-total"><span>Total</span><span id="orderTotal"></span></div>
+            </div>
+
+            <div class="ck-payment">
+                <h3>Payment Method</h3>
+                <div class="ck-pay-option" onclick="document.getElementById('payUPI').checked=true;document.getElementById('upiInfo').classList.add('show')">
+                    <input type="radio" name="payment" id="payUPI" value="upi" onchange="document.getElementById('upiInfo').classList.toggle('show',this.checked)">
+                    <label for="payUPI">UPI Payment</label>
+                </div>
+                <div class="ck-upi-info" id="upiInfo">
+                    <div style="font-size:0.8rem;color:#888;">Pay to this UPI ID:</div>
+                    <div class="ck-upi-id">vadhanya@upi</div>
+                    <div style="font-size:0.78rem;color:#aaa;margin-top:2px;">After payment, your order will be confirmed</div>
+                </div>
+                <div class="ck-pay-option" onclick="document.getElementById('payCOD').checked=true;document.getElementById('upiInfo').classList.remove('show')">
+                    <input type="radio" name="payment" id="payCOD" value="cod" checked onchange="document.getElementById('upiInfo').classList.remove('show')">
+                    <label for="payCOD">Cash on Delivery</label>
+                </div>
+            </div>
+
+            <button class="ck-place-btn" onclick="placeOrder()">Place Order</button>
+        </div>
+    </div>
+</div>
+
+<!-- ─── Order Confirmation ─── -->
+<div class="confirm-overlay" id="orderConfirm">
+    <div class="confirm-modal">
+        <div class="confirm-icon">🙏</div>
+        <h2>Thank You!</h2>
+        <p>Your order has been placed successfully.<br>We will contact you shortly to confirm.</p>
+        <div class="confirm-msg">
+            🌿 <strong>From our family to yours</strong> — every product we make is crafted with the same care we give our own loved ones. Thank you for trusting Vadhanya. We promise to deliver the goodness of tradition, right to your doorstep. ❤️
+        </div>
+        <a href="index.html" class="confirm-btn">Continue Shopping</a>
+    </div>
+</div>
+
+<!-- Search Overlay -->
+<div class="search-overlay" id="searchOverlay">
+    <div class="search-modal">
+        <div class="search-top">
+            <input type="text" id="searchInput" placeholder="Search products..." autocomplete="off">
+            <button class="search-close" id="searchClose">✕</button>
+        </div>
+        <div class="search-results" id="searchResults"></div>
+    </div>
+</div>
+
+<script src="cart.js"></script>
+<script>
+    const storyVideo = document.getElementById('storyVideo');
+    const storyPlayBtn = document.getElementById('storyPlayBtn');
+    const storyMuteBtn = document.getElementById('storyMuteBtn');
+    const heroContent = document.querySelector('.story-hero-content');
+    const heroScroll = document.querySelector('.story-scroll');
+    let storyDuration = Infinity;
+
+    if (storyVideo) {
+        storyVideo.addEventListener('loadeddata', () => storyVideo.classList.add('loaded'));
+        storyVideo.addEventListener('canplay', () => storyVideo.classList.add('loaded'));
+        storyVideo.addEventListener('error', () => { /* poster stays visible */ });
+        storyVideo.addEventListener('loadedmetadata', () => {
+            if (isFinite(storyVideo.duration)) storyDuration = storyVideo.duration;
+        });
+        storyVideo.addEventListener('timeupdate', () => {
+            const inLastSeconds = isFinite(storyDuration) &&
+                storyDuration > 7 &&
+                storyVideo.currentTime >= storyDuration - 6;
+            if (heroContent) heroContent.classList.toggle('hide', inLastSeconds);
+            if (heroScroll) heroScroll.classList.toggle('hide', inLastSeconds);
+        });
+    }
+    if (storyPlayBtn && storyVideo) {
+        storyPlayBtn.addEventListener('click', () => {
+            if (storyVideo.paused) {
+                storyVideo.play();
+                storyPlayBtn.textContent = '⏸';
+                storyPlayBtn.setAttribute('aria-label', 'Pause video');
+            } else {
+                storyVideo.pause();
+                storyPlayBtn.textContent = '▶';
+                storyPlayBtn.setAttribute('aria-label', 'Play video');
+            }
+        });
+    }
+    if (storyMuteBtn && storyVideo) {
+        storyMuteBtn.addEventListener('click', () => {
+            storyVideo.muted = !storyVideo.muted;
+            storyMuteBtn.textContent = storyVideo.muted ? '🔇' : '🔊';
+            storyMuteBtn.setAttribute('aria-label', storyVideo.muted ? 'Unmute video' : 'Mute video');
+        });
+    }
+
+    const storyHero = document.getElementById('storyHero');
+    let tx = 0, ty = 0, cx = 0, cy = 0, cursorRaf = null;
+    let idleTimer = null;
+    if (storyHero) {
+        const showText = () => {
+            if (heroContent) heroContent.classList.add('active');
+            if (heroScroll) heroScroll.classList.add('active');
+        };
+        const hideText = () => {
+            if (heroContent) heroContent.classList.remove('active');
+            if (heroScroll) heroScroll.classList.remove('active');
+        };
+        const armIdle = () => {
+            clearTimeout(idleTimer);
+            idleTimer = setTimeout(hideText, 1600);
+        };
+        storyHero.addEventListener('mousemove', e => {
+            showText();
+            armIdle();
+            const r = storyHero.getBoundingClientRect();
+            tx = ((e.clientX - r.left) / r.width - 0.5) * 2;
+            ty = ((e.clientY - r.top) / r.height - 0.5) * 2;
+            storyHero.style.setProperty('--gx', e.clientX - r.left + 'px');
+            storyHero.style.setProperty('--gy', e.clientY - r.top + 'px');
+            if (!cursorRaf) cursorRaf = requestAnimationFrame(cursorStep);
+        });
+        storyHero.addEventListener('mouseleave', () => {
+            clearTimeout(idleTimer);
+            hideText();
+            tx = 0; ty = 0;
+            if (!cursorRaf) cursorRaf = requestAnimationFrame(cursorStep);
+        });
+        if (window.matchMedia && window.matchMedia('(hover: none)').matches) {
+            showText();
+            storyHero.classList.add('touch-device');
+        }
+        function cursorStep() {
+            cx += (tx - cx) * 0.08;
+            cy += (ty - cy) * 0.08;
+            storyHero.style.setProperty('--mx', (cx * 34).toFixed(2) + 'px');
+            storyHero.style.setProperty('--my', (cy * 22).toFixed(2) + 'px');
+            cursorRaf = null;
+            if (Math.abs(tx - cx) > 0.002 || Math.abs(ty - cy) > 0.002) {
+                cursorRaf = requestAnimationFrame(cursorStep);
+            }
+        }
+    }
+
+    const hamburger = document.getElementById('hamburger');
+    const navLinks = document.getElementById('navLinks');
+    hamburger.addEventListener('click', () => {
+        navLinks.classList.toggle('open');
+    });
+    document.querySelectorAll('.nav-links a').forEach(link => {
+        link.addEventListener('click', () => {
+            navLinks.classList.remove('open');
+        });
+    });
+
+    const products = [
+        { name: "Groundnut Oil", cat: "Cold Pressed Oils", price: "₹333", orig: "₹399", img: "assets/6.webp", link: "product-groundnut-oil.html", desc: "Cold-pressed groundnut oil extracted using traditional wooden mills." },
+        { name: "Natural Coconut Oil", cat: "Cold Pressed Oils", price: "₹432", orig: "₹653", img: "assets/oil2.webp", link: "product-coconut-oil.html", desc: "Pure virgin cold-pressed coconut oil, unrefined and full of natural goodness." },
+        { name: "Pure Cow Ghee", cat: "Traditional Oils", price: "₹1,334", orig: "₹1,699", img: "assets/Vadhanya-Organic-farm-Ghee-.webp", link: "product-pure-cow-ghee.html", desc: "Pure cow ghee made from the milk of grass-fed cows." },
+        { name: "Sathu Maavu Mix", cat: "Health Mixes", price: "₹349", orig: "₹499", img: "assets/sathu maavu.webp", link: "product-sathu-maavu.html", desc: "Traditional nutritious health mix made from millets and grains." },
+        { name: "Millet Kanji Mix", cat: "Health Mixes", price: "₹349", orig: "₹499", img: "assets/14.webp", link: "product-millet-kanji.html", desc: "Healthy millet kanji mix for a nourishing start to your day." },
+        { name: "Wheat Flour", cat: "Health Mixes", price: "₹48", orig: "₹65", img: "assets/10.webp", link: "all-products.html", desc: "Whole wheat flour, freshly milled." },
+        { name: "Sathu Maavu", cat: "Health Mixes", price: "₹349", orig: "₹499", img: "assets/sathu maavu.webp", link: "product-sathu-maavu.html", desc: "Traditional nutritious health mix." }
+    ];
+
+    const searchBtn = document.getElementById('searchBtn');
+    const searchOverlay = document.getElementById('searchOverlay');
+    const searchClose = document.getElementById('searchClose');
+    const searchInput = document.getElementById('searchInput');
+    const searchResults = document.getElementById('searchResults');
+
+    function openSearch() {
+        searchOverlay.classList.add('active');
+        setTimeout(() => searchInput.focus(), 100);
+        document.body.style.overflow = 'hidden';
+    }
+    function closeSearch() {
+        searchOverlay.classList.remove('active');
+        document.body.style.overflow = '';
+        searchInput.value = '';
+        searchResults.innerHTML = '';
+    }
+    searchBtn.addEventListener('click', openSearch);
+    searchClose.addEventListener('click', closeSearch);
+    searchOverlay.addEventListener('click', e => { if (e.target === searchOverlay) closeSearch(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSearch(); });
+
+    function filterProducts(query) {
+        const q = query.toLowerCase().trim();
+        if (!q) { searchResults.innerHTML = '<div class="sr-hint">Type to search products...</div>'; return; }
+        const matches = products.filter(p =>
+            p.name.toLowerCase().includes(q) ||
+            p.cat.toLowerCase().includes(q) ||
+            p.desc.toLowerCase().includes(q)
+        );
+        if (!matches.length) {
+            searchResults.innerHTML = '<div class="sr-empty">No products found.</div>';
+            return;
+        }
+        let html = '';
+        matches.forEach(p => {
+            html += '<a href="' + p.link + '" class="sr-item" onclick="closeSearch()">';
+            html += '<img src="' + p.img + '" alt="' + p.name + '">';
+            html += '<div class="sr-info">';
+            html += '<span class="sr-cat">' + p.cat + '</span>';
+            html += '<span class="sr-name">' + p.name + '</span>';
+            html += '<span class="sr-prices">' + (p.orig ? '<s>' + p.orig + '</s> ' : '') + p.price + '</span>';
+            html += '</div></a>';
+        });
+        searchResults.innerHTML = html;
+    }
+    searchInput.addEventListener('input', function() { filterProducts(this.value); });
+    searchInput.addEventListener('keydown', e => {
+        if (e.key === 'Enter') {
+            const first = searchResults.querySelector('.sr-item');
+            if (first) window.location.href = first.getAttribute('href');
+        }
+    });
+</script>
+
+</body>
+</html>

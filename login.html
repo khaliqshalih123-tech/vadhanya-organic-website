@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/png" href="favicon.png">
+    <title>Login & Sign Up - Vadhanya Organic Farm</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: #faf8f2;
+            color: #2d3436;
+            overflow-x: hidden;
+        }
+
+        /* ─── Header ─── */
+        .auth-header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 5%;
+            background: rgba(255, 255, 255, 0.94);
+            backdrop-filter: blur(12px);
+            box-shadow: 0 2px 20px rgba(0, 0, 0, 0.06);
+            z-index: 1000;
+        }
+        .auth-brand-link img { height: 38px; display: block; }
+        .auth-home-btn {
+            color: #1F5E3B;
+            font-weight: 600;
+            font-size: 0.9rem;
+            text-decoration: none;
+            padding: 9px 22px;
+            border: 1.5px solid #1F5E3B;
+            border-radius: 30px;
+            transition: all 0.25s ease;
+            font-family: 'Poppins', sans-serif;
+            white-space: nowrap;
+        }
+        .auth-home-btn:hover { background: #1F5E3B; color: #fff; }
+
+        /* ─── Layout ─── */
+        .auth-wrap {
+            display: grid;
+            grid-template-columns: minmax(420px, 45%) 1fr;
+            min-height: 100vh;
+            padding-top: 62px;
+        }
+
+        /* ─── Brand Panel ─── */
+        .auth-brand {
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 70px 7% 60px;
+            background:
+                radial-gradient(1100px 700px at 12% 8%, rgba(249, 168, 37, 0.14), transparent 55%),
+                radial-gradient(900px 620px at 112% 110%, rgba(46, 125, 50, 0.35), transparent 52%),
+                linear-gradient(155deg, #1F5E3B 0%, #17482d 45%, #0f3a22 100%);
+            color: #fff;
+        }
+        .auth-brand-inner { max-width: 460px; position: relative; z-index: 2; }
+
+        .ab-leaf {
+            position: absolute;
+            opacity: 0.16;
+            filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.25));
+            animation: abFloat 7s ease-in-out infinite;
+            z-index: 1;
+            pointer-events: none;
+        }
+        .ab-leaf-1 { top: 12%; left: 8%; font-size: 3rem; }
+        .ab-leaf-2 { top: 24%; right: 9%; font-size: 2.4rem; animation-delay: 1.2s; }
+        .ab-leaf-3 { bottom: 22%; left: 11%; font-size: 2.8rem; animation-delay: 2.1s; }
+        .ab-leaf-4 { top: 56%; left: 4%; font-size: 2rem; animation-delay: 0.6s; }
+        .ab-leaf-5 { bottom: 8%; right: 13%; font-size: 2.2rem; animation-delay: 1.7s; }
+        @keyframes abFloat {
+            0%, 100% { transform: translate(0, 0) rotate(0deg); }
+            50% { transform: translate(8px, -14px) rotate(8deg); }
+        }
+
+        .ab-ring {
+            position: absolute;
+            border: 1.5px solid rgba(217, 158, 40, 0.32);
+            border-radius: 50%;
+            z-index: 1;
+        }
+        .ab-ring-1 { width: 230px; height: 230px; bottom: -70px; left: -70px; }
+        .ab-ring-2 { width: 92px; height: 92px; bottom: 130px; left: 140px; }
+
+        .ab-badge {
+            position: absolute;
+            top: 46px;
+            right: 44px;
+            width: 116px;
+            height: 116px;
+            z-index: 2;
+        }
+        .ab-badge-rot { position: absolute; inset: 0; animation: abSpin 18s linear infinite; }
+        .ab-badge svg { width: 100%; height: 100%; }
+        .ab-badge text {
+            fill: #ffd97a;
+            font-size: 10.5px;
+            letter-spacing: 2.2px;
+            font-family: 'Poppins', sans-serif;
+            font-weight: 600;
+        }
+        .ab-badge-center {
+            position: absolute;
+            inset: 0;
+            display: grid;
+            place-items: center;
+            font-size: 1.7rem;
+        }
+        @keyframes abSpin { to { transform: rotate(360deg); } }
+
+        .auth-eyebrow {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(249, 168, 37, 0.15);
+            border: 1px solid rgba(249, 168, 37, 0.35);
+            color: #ffd97a;
+            font-size: 0.76rem;
+            font-weight: 600;
+            letter-spacing: 1.6px;
+            text-transform: uppercase;
+            padding: 8px 16px;
+            border-radius: 40px;
+            margin-bottom: 22px;
+        }
+        .auth-brand h1 {
+            font-family: 'Playfair Display', serif;
+            font-size: clamp(2rem, 3.4vw, 2.9rem);
+            line-height: 1.15;
+            margin-bottom: 18px;
+        }
+        .auth-brand h1 em { font-style: italic; color: #ffd97a; }
+        .auth-brand-sub {
+            color: rgba(255, 255, 255, 0.82);
+            font-size: 0.97rem;
+            line-height: 1.85;
+            margin-bottom: 30px;
+        }
+        .auth-usp { list-style: none; display: flex; flex-direction: column; gap: 14px; margin-bottom: 34px; }
+        .auth-usp li {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 0.9rem;
+            color: rgba(255, 255, 255, 0.9);
+        }
+        .auth-usp li span {
+            width: 38px;
+            height: 38px;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.1rem;
+            flex-shrink: 0;
+        }
+        .auth-quote {
+            background: rgba(255, 255, 255, 0.07);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            border-left: 3px solid #f9a825;
+            border-radius: 16px;
+            padding: 20px 22px;
+            backdrop-filter: blur(6px);
+        }
+        .auth-quote-stars { color: #f9a825; letter-spacing: 3px; font-size: 0.85rem; margin-bottom: 8px; }
+        .auth-quote p {
+            font-size: 0.88rem;
+            line-height: 1.7;
+            color: rgba(255, 255, 255, 0.92);
+            font-style: italic;
+            margin-bottom: 14px;
+        }
+        .auth-quote-author { display: flex; align-items: center; gap: 12px; }
+        .auth-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #f9a825, #d99e28);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            color: #3c2a00;
+            font-size: 1rem;
+        }
+        .auth-quote-author strong { display: block; font-size: 0.85rem; }
+        .auth-quote-author span { font-size: 0.75rem; color: rgba(255, 255, 255, 0.65); }
+
+        /* ─── Form Card ─── */
+        .auth-card {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 70px 6% 60px;
+            background:
+                radial-gradient(600px 400px at 100% 0%, rgba(249, 168, 37, 0.07), transparent 60%),
+                #faf8f2;
+        }
+        .auth-card-inner {
+            width: 100%;
+            max-width: 440px;
+            animation: authIn 0.8s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+        }
+        @keyframes authIn {
+            from { opacity: 0; transform: translateY(26px); }
+            to { opacity: 1; transform: none; }
+        }
+
+        .auth-tabs {
+            position: relative;
+            display: flex;
+            background: #eef2ec;
+            border-radius: 60px;
+            padding: 5px;
+            width: 100%;
+            max-width: 320px;
+            margin: 0 auto 32px;
+        }
+        .auth-tab {
+            flex: 1;
+            position: relative;
+            z-index: 2;
+            background: none;
+            border: none;
+            padding: 12px 10px;
+            font-weight: 600;
+            font-size: 0.95rem;
+            color: #7d8b83;
+            cursor: pointer;
+            transition: color 0.3s ease;
+            font-family: 'Poppins', sans-serif;
+        }
+        .auth-tab.active { color: #fff; }
+        .auth-tab-glow {
+            position: absolute;
+            top: 5px;
+            left: 5px;
+            width: calc(50% - 5px);
+            height: calc(100% - 10px);
+            background: linear-gradient(135deg, #1F5E3B, #2E7D32);
+            border-radius: 60px;
+            transition: transform 0.35s cubic-bezier(0.68, -0.55, 0.27, 1.55);
+            z-index: 1;
+            box-shadow: 0 6px 18px rgba(31, 94, 59, 0.35);
+        }
+        .auth-tab-glow.right { transform: translateX(100%); }
+
+        .auth-form { display: none; }
+        .auth-form.active { display: block; }
+
+        .auth-form-head { text-align: center; margin-bottom: 28px; }
+        .auth-form-head h2 {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.7rem;
+            color: #1F5E3B;
+            margin-bottom: 6px;
+        }
+        .auth-form-head p { color: #7d8b83; font-size: 0.88rem; }
+
+        .auth-field { position: relative; margin-bottom: 24px; }
+        .auth-field-ico {
+            position: absolute;
+            left: 16px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 1rem;
+            opacity: 0.7;
+            transition: opacity 0.3s;
+            pointer-events: none;
+        }
+        .auth-field input {
+            width: 100%;
+            padding: 18px 46px 16px 46px;
+            border: 1.5px solid #e2e6e1;
+            border-radius: 14px;
+            font-size: 0.95rem;
+            font-family: 'Poppins', sans-serif;
+            background: #fcfdfb;
+            color: #2d3436;
+            outline: none;
+            transition: border-color 0.3s, box-shadow 0.3s, padding 0.25s;
+        }
+        .auth-field.has-eye input { padding-right: 50px; }
+        .auth-field input:focus,
+        .auth-field input:not(:placeholder-shown) {
+            padding-top: 24px;
+            padding-bottom: 10px;
+        }
+        .auth-field input:focus {
+            border-color: #1F5E3B;
+            box-shadow: 0 0 0 4px rgba(31, 94, 59, 0.1);
+            background: #fff;
+        }
+        .auth-field label {
+            position: absolute;
+            left: 46px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 0.95rem;
+            color: #9aa79f;
+            pointer-events: none;
+            transition: all 0.22s ease;
+            white-space: nowrap;
+        }
+        .auth-field input:focus ~ label,
+        .auth-field input:not(:placeholder-shown) ~ label {
+            top: 13px;
+            transform: none;
+            font-size: 0.68rem;
+            color: #1F5E3B;
+            font-weight: 600;
+            letter-spacing: 0.4px;
+        }
+        .auth-field input:focus ~ .auth-field-ico,
+        .auth-field input:not(:placeholder-shown) ~ .auth-field-ico {
+            opacity: 1;
+        }
+        .auth-err {
+            display: block;
+            color: #c0392b;
+            font-size: 0.74rem;
+            margin-top: 6px;
+            padding-left: 46px;
+            min-height: 0;
+        }
+        .auth-field.has-err input { border-color: #c0392b; }
+        .auth-field.has-err input:focus { box-shadow: 0 0 0 4px rgba(192, 57, 43, 0.1); }
+
+        .auth-eye {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            font-size: 1.1rem;
+            cursor: pointer;
+            opacity: 0.7;
+            transition: opacity 0.3s;
+            padding: 4px;
+            font-family: 'Poppins', sans-serif;
+        }
+        .auth-eye:hover { opacity: 1; }
+
+        .auth-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin: -6px 0 22px;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .auth-check { display: flex; align-items: center; gap: 8px; font-size: 0.85rem; color: #5c665f; cursor: pointer; user-select: none; }
+        .auth-check input { display: none; }
+        .auth-check-box {
+            width: 18px;
+            height: 18px;
+            border: 1.5px solid #cfd6cf;
+            border-radius: 5px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+            background: #fff;
+            flex-shrink: 0;
+        }
+        .auth-check input:checked + .auth-check-box { background: #1F5E3B; border-color: #1F5E3B; }
+        .auth-check input:checked + .auth-check-box::after { content: '✓'; color: #fff; font-size: 0.7rem; font-weight: 700; }
+        .auth-link { color: #1F5E3B; font-size: 0.85rem; font-weight: 500; text-decoration: none; }
+        .auth-link:hover { text-decoration: underline; }
+
+        .auth-submit {
+            width: 100%;
+            padding: 15px;
+            border: none;
+            border-radius: 14px;
+            background: linear-gradient(135deg, #1F5E3B, #2E7D32 55%, #1F5E3B);
+            color: #fff;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            font-family: 'Poppins', sans-serif;
+            box-shadow: 0 10px 24px rgba(31, 94, 59, 0.28);
+            transition: transform 0.25s, box-shadow 0.25s;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        .auth-submit::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -70%;
+            width: 50%;
+            height: 100%;
+            background: linear-gradient(120deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+            transform: skewX(-20deg);
+            transition: left 0.6s;
+        }
+        .auth-submit:hover { transform: translateY(-2px); box-shadow: 0 14px 30px rgba(31, 94, 59, 0.34); }
+        .auth-submit:hover::after { left: 130%; }
+        .auth-submit:active { transform: translateY(0); }
+
+        .auth-divider {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin: 22px 0;
+            color: #a3ada5;
+            font-size: 0.78rem;
+        }
+        .auth-divider::before, .auth-divider::after { content: ''; flex: 1; height: 1px; background: #e6eae4; }
+
+        .auth-social { display: flex; gap: 12px; }
+        .auth-social-btn {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 12px;
+            border: 1.5px solid #e2e6e1;
+            background: #fff;
+            border-radius: 12px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            cursor: pointer;
+            font-family: 'Poppins', sans-serif;
+            color: #3c4340;
+            transition: all 0.25s;
+        }
+        .auth-social-btn:hover { border-color: #1F5E3B; background: #f6faf7; transform: translateY(-2px); }
+        .auth-social-btn svg { flex-shrink: 0; }
+
+        .auth-switch { text-align: center; margin-top: 22px; font-size: 0.88rem; color: #7d8b83; }
+        .auth-switch-link {
+            background: none;
+            border: none;
+            color: #1F5E3B;
+            font-weight: 600;
+            cursor: pointer;
+            font-family: 'Poppins', sans-serif;
+            font-size: 0.88rem;
+            text-decoration: underline;
+            padding: 0;
+        }
+        .auth-switch-link:hover { color: #17482d; }
+
+        .auth-terms { display: flex; align-items: flex-start; gap: 9px; font-size: 0.8rem; color: #5c665f; margin: -4px 0 20px; line-height: 1.5; }
+        .auth-terms .auth-check-box { margin-top: 1px; }
+        .auth-terms a { color: #1F5E3B; font-weight: 500; text-decoration: none; }
+        .auth-terms a:hover { text-decoration: underline; }
+        .auth-terms-err { display: block; color: #c0392b; font-size: 0.74rem; margin: -12px 0 14px; }
+
+        .auth-strength { display: flex; gap: 6px; margin: -14px 0 6px 46px; }
+        .auth-strength span {
+            height: 4px;
+            flex: 1;
+            border-radius: 4px;
+            background: #e6eae4;
+            transition: background 0.3s;
+        }
+        .auth-strength span.on { background: #f9a825; }
+        .auth-strength-label { display: block; font-size: 0.72rem; color: #a3ada5; margin: 4px 0 10px 46px; }
+        .auth-strength-label.on { color: #1F5E3B; font-weight: 600; }
+
+        /* ─── Success Overlay ─── */
+        .auth-success {
+            position: fixed;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(15, 40, 26, 0.55);
+            backdrop-filter: blur(6px);
+            z-index: 2000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.4s;
+            padding: 20px;
+        }
+        .auth-success.show { opacity: 1; pointer-events: auto; }
+        .auth-success-card {
+            background: #fff;
+            border-radius: 24px;
+            padding: 46px 40px 40px;
+            text-align: center;
+            max-width: 420px;
+            width: 100%;
+            transform: translateY(20px) scale(0.96);
+            transition: transform 0.4s cubic-bezier(0.68, -0.55, 0.27, 1.55);
+            box-shadow: 0 30px 80px rgba(0, 0, 0, 0.25);
+        }
+        .auth-success.show .auth-success-card { transform: none; }
+        .auth-success-ico {
+            width: 84px;
+            height: 84px;
+            margin: 0 auto 20px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #1F5E3B, #2E7D32);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.2rem;
+            color: #fff;
+            animation: popIn 0.5s cubic-bezier(0.68, -0.55, 0.27, 1.55);
+            box-shadow: 0 14px 34px rgba(31, 94, 59, 0.35);
+        }
+        @keyframes popIn { 0% { transform: scale(0); } 100% { transform: scale(1); } }
+        .auth-success-card h2 {
+            font-family: 'Playfair Display', serif;
+            color: #1F5E3B;
+            font-size: 1.6rem;
+            margin-bottom: 8px;
+        }
+        .auth-success-card p { color: #66766e; font-size: 0.95rem; line-height: 1.7; margin-bottom: 24px; }
+
+        .auth-footer {
+            text-align: center;
+            padding: 22px 5%;
+            background: #faf8f2;
+            color: #a3ada5;
+            font-size: 0.78rem;
+        }
+        .auth-footer a { color: #1F5E3B; text-decoration: none; font-weight: 500; }
+
+        /* ─── Responsive ─── */
+        @media (max-width: 1000px) {
+            .auth-wrap { grid-template-columns: 40% 1fr; }
+            .ab-badge { display: none; }
+        }
+        @media (max-width: 860px) {
+            .auth-wrap { grid-template-columns: 1fr; padding-top: 62px; }
+            .auth-brand { min-height: auto; padding: 56px 7% 44px; text-align: center; }
+            .auth-brand-inner { max-width: 520px; }
+            .auth-brand h1 { font-size: clamp(1.8rem, 6vw, 2.3rem); }
+            .auth-usp { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 18px 26px; }
+            .auth-quote { text-align: left; max-width: 460px; margin: 0 auto; }
+            .auth-card { padding: 52px 6% 64px; }
+        }
+        @media (max-width: 480px) {
+            .auth-header { padding: 10px 5%; }
+            .auth-home-btn { padding: 8px 16px; font-size: 0.82rem; }
+            .auth-brand-link img { height: 32px; }
+            .auth-brand { padding: 46px 6% 38px; }
+            .auth-eyebrow { font-size: 0.68rem; padding: 7px 12px; }
+            .auth-brand-sub { font-size: 0.9rem; }
+            .auth-usp { gap: 12px 16px; }
+            .auth-usp li { font-size: 0.82rem; }
+            .auth-card { padding: 40px 5% 54px; }
+            .auth-tabs { max-width: 260px; }
+            .auth-form-head h2 { font-size: 1.5rem; }
+            .auth-social { flex-direction: column; }
+            .auth-success-card { padding: 38px 26px 32px; }
+            .ab-leaf { font-size: 2rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <header class="auth-header">
+        <a href="index.html" class="auth-brand-link">
+            <img src="assets/cropped-Vadhanya-logo-1-x-1-in-1-300x110.webp" alt="Vadhanya Logo">
+        </a>
+        <a href="index.html" class="auth-home-btn">← Back to Home</a>
+    </header>
+
+    <main class="auth-wrap">
+
+        <!-- ═══ Brand Panel ═══ -->
+        <aside class="auth-brand">
+            <span class="ab-leaf ab-leaf-1">🌿</span>
+            <span class="ab-leaf ab-leaf-2">🍃</span>
+            <span class="ab-leaf ab-leaf-3">🌾</span>
+            <span class="ab-leaf ab-leaf-4">🌻</span>
+            <span class="ab-leaf ab-leaf-5">🌱</span>
+            <span class="ab-ring ab-ring-1"></span>
+            <span class="ab-ring ab-ring-2"></span>
+
+            <div class="ab-badge" aria-hidden="true">
+                <div class="ab-badge-rot">
+                    <svg viewBox="0 0 120 120">
+                        <defs>
+                            <path id="abCircle" d="M60,60 m-46,0 a46,46 0 1,1 92,0 a46,46 0 1,1 -92,0"/>
+                        </defs>
+                        <text>
+                            <textPath href="#abCircle">100% ORGANIC • NATURAL • PURE • </textPath>
+                        </text>
+                    </svg>
+                </div>
+                <span class="ab-badge-center">🌿</span>
+            </div>
+
+            <div class="auth-brand-inner">
+                <span class="auth-eyebrow">🌿 Vadhanya Organic Farm</span>
+                <h1>Pure &amp; Natural,<br><em>Grown With Love.</em></h1>
+                <p class="auth-brand-sub">
+                    Join the Vadhanya family and bring farm-fresh organic goodness —
+                    cold-pressed oils, stone-ground spices and wholesome health mixes —
+                    straight from our farm to your home.
+                </p>
+                <ul class="auth-usp">
+                    <li><span>🥥</span> Cold-pressed, unrefined purity</li>
+                    <li><span>🌾</span> Straight from trusted farmers</li>
+                    <li><span>🚚</span> Fresh delivery, every time</li>
+                </ul>
+                <div class="auth-quote">
+                    <div class="auth-quote-stars">★★★★★</div>
+                    <p>"The oils and spice powders taste truly home-made. Vadhanya has earned our family's trust."</p>
+                    <div class="auth-quote-author">
+                        <span class="auth-avatar">R</span>
+                        <div>
+                            <strong>Revathi</strong>
+                            <span>Vellore, Tamil Nadu</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- ═══ Form Card ═══ -->
+        <section class="auth-card">
+            <div class="auth-card-inner">
+
+                <div class="auth-tabs" id="authTabs">
+                    <span class="auth-tab-glow" id="authTabGlow"></span>
+                    <button type="button" class="auth-tab active" data-tab="login">Login</button>
+                    <button type="button" class="auth-tab" data-tab="signup">Sign Up</button>
+                </div>
+
+                <!-- Login -->
+                <form id="loginForm" class="auth-form active" novalidate>
+                    <div class="auth-form-head">
+                        <h2>Welcome back! 🌿</h2>
+                        <p>Log in to continue your organic journey.</p>
+                    </div>
+
+                    <div class="auth-field">
+                        <input type="email" id="loginEmail" placeholder=" " autocomplete="email">
+                        <span class="auth-field-ico">✉️</span>
+                        <label for="loginEmail">Email address</label>
+                        <span class="auth-err" id="loginEmailErr"></span>
+                    </div>
+
+                    <div class="auth-field has-eye">
+                        <input type="password" id="loginPass" placeholder=" " autocomplete="current-password">
+                        <span class="auth-field-ico">🔒</span>
+                        <label for="loginPass">Password</label>
+                        <button type="button" class="auth-eye" data-for="loginPass" aria-label="Show password">👁</button>
+                        <span class="auth-err" id="loginPassErr"></span>
+                    </div>
+
+                    <div class="auth-row">
+                        <label class="auth-check">
+                            <input type="checkbox" id="loginRemember" checked>
+                            <span class="auth-check-box"></span>
+                            Remember me
+                        </label>
+                        <a href="#" class="auth-link">Forgot password?</a>
+                    </div>
+
+                    <button type="submit" class="auth-submit">Login to Vadhanya <span>→</span></button>
+
+                    <div class="auth-divider"><span>or continue with</span></div>
+
+                    <div class="auth-social">
+                        <button type="button" class="auth-social-btn">
+                            <svg viewBox="0 0 24 24" width="18" height="18">
+                                <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                                <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                                <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+                                <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+                            </svg>
+                            Google
+                        </button>
+                        <button type="button" class="auth-social-btn">
+                            <svg viewBox="0 0 24 24" width="18" height="18" fill="#1877F2">
+                                <path d="M22 12a10 10 0 1 0-11.56 9.88v-6.99H7.9V12h2.54V9.8c0-2.5 1.49-3.89 3.77-3.89 1.09 0 2.24.2 2.24.2v2.46h-1.26c-1.24 0-1.63.77-1.63 1.56V12h2.78l-.44 2.89h-2.34v6.99A10 10 0 0 0 22 12z"/>
+                            </svg>
+                            Facebook
+                        </button>
+                    </div>
+
+                    <p class="auth-switch">New to Vadhanya? <button type="button" class="auth-switch-link" data-go="signup">Create an account</button></p>
+                </form>
+
+                <!-- Sign Up -->
+                <form id="signupForm" class="auth-form" novalidate>
+                    <div class="auth-form-head">
+                        <h2>Join the family! 🌿</h2>
+                        <p>Create your account and start your organic journey.</p>
+                    </div>
+
+                    <div class="auth-field">
+                        <input type="text" id="suName" placeholder=" " autocomplete="name">
+                        <span class="auth-field-ico">👤</span>
+                        <label for="suName">Full name</label>
+                        <span class="auth-err" id="suNameErr"></span>
+                    </div>
+
+                    <div class="auth-field">
+                        <input type="email" id="suEmail" placeholder=" " autocomplete="email">
+                        <span class="auth-field-ico">✉️</span>
+                        <label for="suEmail">Email address</label>
+                        <span class="auth-err" id="suEmailErr"></span>
+                    </div>
+
+                    <div class="auth-field">
+                        <input type="tel" id="suPhone" placeholder=" " autocomplete="tel" maxlength="10">
+                        <span class="auth-field-ico">📱</span>
+                        <label for="suPhone">Mobile number</label>
+                        <span class="auth-err" id="suPhoneErr"></span>
+                    </div>
+
+                    <div class="auth-field has-eye">
+                        <input type="password" id="suPass" placeholder=" " autocomplete="new-password">
+                        <span class="auth-field-ico">🔒</span>
+                        <label for="suPass">Create password</label>
+                        <button type="button" class="auth-eye" data-for="suPass" aria-label="Show password">👁</button>
+                        <span class="auth-err" id="suPassErr"></span>
+                    </div>
+                    <div class="auth-strength" id="suStrength"><span></span><span></span><span></span><span></span></div>
+                    <span class="auth-strength-label" id="suStrengthLabel"></span>
+
+                    <div class="auth-field has-eye">
+                        <input type="password" id="suConf" placeholder=" " autocomplete="new-password">
+                        <span class="auth-field-ico">🔒</span>
+                        <label for="suConf">Confirm password</label>
+                        <button type="button" class="auth-eye" data-for="suConf" aria-label="Show password">👁</button>
+                        <span class="auth-err" id="suConfErr"></span>
+                    </div>
+
+                    <div class="auth-terms">
+                        <label class="auth-check">
+                            <input type="checkbox" id="suTerms">
+                            <span class="auth-check-box"></span>
+                            <span>I agree to the <a href="#">Terms</a> &amp; <a href="#">Privacy Policy</a> of Vadhanya.</span>
+                        </label>
+                    </div>
+                    <span class="auth-terms-err" id="suTermsErr"></span>
+
+                    <button type="submit" class="auth-submit">Create Account <span>→</span></button>
+
+                    <div class="auth-divider"><span>or continue with</span></div>
+
+                    <div class="auth-social">
+                        <button type="button" class="auth-social-btn">
+                            <svg viewBox="0 0 24 24" width="18" height="18">
+                                <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                                <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                                <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+                                <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+                            </svg>
+                            Google
+                        </button>
+                        <button type="button" class="auth-social-btn">
+                            <svg viewBox="0 0 24 24" width="18" height="18" fill="#1877F2">
+                                <path d="M22 12a10 10 0 1 0-11.56 9.88v-6.99H7.9V12h2.54V9.8c0-2.5 1.49-3.89 3.77-3.89 1.09 0 2.24.2 2.24.2v2.46h-1.26c-1.24 0-1.63.77-1.63 1.56V12h2.78l-.44 2.89h-2.34v6.99A10 10 0 0 0 22 12z"/>
+                            </svg>
+                            Facebook
+                        </button>
+                    </div>
+
+                    <p class="auth-switch">Already have an account? <button type="button" class="auth-switch-link" data-go="login">Login here</button></p>
+                </form>
+
+            </div>
+        </section>
+    </main>
+
+    <footer class="auth-footer">
+        <p>Copyright © 2026 <a href="index.html">vadhanya.com</a> — Pure, natural &amp; grown with love. 🌿</p>
+    </footer>
+
+    <!-- Success Overlay -->
+    <div class="auth-success" id="authSuccess">
+        <div class="auth-success-card">
+            <div class="auth-success-ico">🌿</div>
+            <h2>Welcome to the Family!</h2>
+            <p id="authSuccessMsg"></p>
+            <button type="button" class="auth-submit" onclick="goHome()">Continue Shopping <span>→</span></button>
+        </div>
+    </div>
+
+    <script>
+        const tabs = document.querySelectorAll('.auth-tab');
+        const glow = document.getElementById('authTabGlow');
+        const forms = document.querySelectorAll('.auth-form');
+
+        function showTab(name) {
+            tabs.forEach(t => t.classList.toggle('active', t.dataset.tab === name));
+            glow.classList.toggle('right', name === 'signup');
+            forms.forEach(f => {
+                f.classList.toggle('active', f.id === (name === 'login' ? 'loginForm' : 'signupForm'));
+            });
+        }
+        tabs.forEach(t => t.addEventListener('click', () => showTab(t.dataset.tab)));
+        document.querySelectorAll('.auth-switch-link').forEach(btn =>
+            btn.addEventListener('click', () => showTab(btn.dataset.go))
+        );
+
+        document.querySelectorAll('.auth-eye').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const inp = document.getElementById(btn.dataset.for);
+                const show = inp.type === 'password';
+                inp.type = show ? 'text' : 'password';
+                btn.textContent = show ? '🙈' : '👁';
+                btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+            });
+        });
+
+        function setErr(input, msg) {
+            const field = input.closest('.auth-field');
+            const err = field.querySelector('.auth-err');
+            err.textContent = msg || '';
+            field.classList.toggle('has-err', !!msg);
+            if (msg) input.focus();
+            return !msg;
+        }
+        function validEmail(v) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v); }
+        function prettyName(v) {
+            const first = v.trim().split(/\s+/)[0] || 'Friend';
+            return first.charAt(0).toUpperCase() + first.slice(1);
+        }
+
+        const loginForm = document.getElementById('loginForm');
+        loginForm.addEventListener('submit', e => {
+            e.preventDefault();
+            const email = document.getElementById('loginEmail');
+            const pwd = document.getElementById('loginPass');
+            let ok = true;
+            ok = setErr(email, validEmail(email.value.trim()) ? '' : 'Please enter a valid email address.') && ok;
+            ok = setErr(pwd, pwd.value.length >= 6 ? '' : 'Password must be at least 6 characters.') && ok;
+            if (ok) showSuccess(prettyName(email.value.split('@')[0]), 'logged in');
+        });
+
+        const signupForm = document.getElementById('signupForm');
+        signupForm.addEventListener('submit', e => {
+            e.preventDefault();
+            const name = document.getElementById('suName');
+            const email = document.getElementById('suEmail');
+            const phone = document.getElementById('suPhone');
+            const pwd = document.getElementById('suPass');
+            const conf = document.getElementById('suConf');
+            const terms = document.getElementById('suTerms');
+            const termsErr = document.getElementById('suTermsErr');
+            let ok = true;
+            ok = setErr(name, name.value.trim().length >= 2 ? '' : 'Please enter your full name.') && ok;
+            ok = setErr(email, validEmail(email.value.trim()) ? '' : 'Please enter a valid email address.') && ok;
+            ok = setErr(phone, /^[6-9]\d{9}$/.test(phone.value.trim()) ? '' : 'Enter a valid 10-digit mobile number.') && ok;
+            ok = setErr(pwd, pwd.value.length >= 6 ? '' : 'Password must be at least 6 characters.') && ok;
+            ok = setErr(conf, conf.value === pwd.value && conf.value ? '' : 'Passwords do not match.') && ok;
+            if (!terms.checked) { termsErr.textContent = 'Please accept the Terms & Privacy Policy to continue.'; ok = false; }
+            else termsErr.textContent = '';
+            if (ok) showSuccess(prettyName(name.value), 'signed up');
+        });
+
+        const suPass = document.getElementById('suPass');
+        suPass.addEventListener('input', () => {
+            const v = suPass.value;
+            let s = 0;
+            if (v.length >= 6) s++;
+            if (v.length >= 10) s++;
+            if (/[A-Z]/.test(v) && /[a-z]/.test(v)) s++;
+            if (/\d/.test(v) && /[^A-Za-z0-9]/.test(v)) s++;
+            const segs = document.querySelectorAll('#suStrength span');
+            const labels = ['Too short', 'Weak', 'Okay', 'Good', 'Strong'];
+            segs.forEach((seg, i) => seg.classList.toggle('on', i < s));
+            const lbl = document.getElementById('suStrengthLabel');
+            lbl.textContent = v ? labels[s] : '';
+            lbl.classList.toggle('on', s >= 3);
+        });
+
+        function showSuccess(name, mode) {
+            document.getElementById('authSuccessMsg').textContent = mode === 'logged in'
+                ? 'Glad to see you back, ' + name + '! Your organic goodies are one click away. 🛒'
+                : 'Your account is ready, ' + name + '! Welcome to a healthier, happier family. 🎉';
+            document.getElementById('authSuccess').classList.add('show');
+        }
+        function goHome() { window.location.href = 'index.html'; }
+    </script>
+
+</body>
+</html>

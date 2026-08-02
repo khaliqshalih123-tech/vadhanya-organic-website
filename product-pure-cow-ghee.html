@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/png" href="favicon.png">
+    <title>Pure Cow Ghee - Vadhanya</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Poppins', sans-serif; background: #fcfaf7; overflow-x: hidden; }
+        .pd-wrap { max-width: 1100px; margin: 100px auto 60px; padding: 0 5%; display: flex; gap: 50px; align-items: flex-start; }
+        .pd-gallery { flex: 1; max-width: 480px; position: sticky; top: 90px; }
+        .pd-gallery img { width: 100%; border-radius: 20px; box-shadow: 0 8px 30px rgba(0,0,0,0.08); }
+        .pd-info { flex: 1; max-width: 520px; }
+        .pd-info .pd-cat { font-size: 0.75rem; font-weight: 600; color: #b8956a; text-transform: uppercase; letter-spacing: 0.8px; }
+        .pd-info h1 { font-size: 1.8rem; font-weight: 700; color: #4e342e; margin: 6px 0 10px; }
+        .pd-price-row { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+        .pd-price-row .orig { font-size: 1rem; color: #ccc; text-decoration: line-through; }
+        .pd-price-row .sale { font-size: 1.5rem; font-weight: 700; color: #8d6e3f; }
+        .pd-free { font-size: 0.85rem; color: #2e7d32; font-weight: 500; margin-bottom: 16px; }
+        .pd-desc { font-size: 0.92rem; line-height: 1.7; color: #666; margin-bottom: 24px; }
+        .pd-qty { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
+        .pd-qty label { font-weight: 600; font-size: 0.9rem; color: #4e342e; }
+        .pd-qty select { padding: 8px 16px; border: 2px solid #e0d5c8; border-radius: 10px; font-size: 0.9rem; font-family: 'Poppins', sans-serif; background: #fff; outline: none; cursor: pointer; }
+        .pd-qty select:focus { border-color: #8d6e3f; }
+        .pd-add-cart { display: inline-block; text-decoration: none; background: #8d6e3f; color: #fff; padding: 14px 40px; border-radius: 30px; font-weight: 600; font-size: 0.95rem; font-family: 'Poppins', sans-serif; transition: background 0.3s, transform 0.2s; border: none; cursor: pointer; }
+        .pd-add-cart:hover { background: #6d4f2f; transform: translateY(-2px); }
+        .pd-meta { margin-top: 20px; font-size: 0.85rem; color: #999; }
+        .pd-meta span { font-weight: 600; color: #4e342e; }
+        .pd-pincode { display: flex; gap: 10px; margin: 16px 0 24px; }
+        .pd-pincode input { flex: 1; padding: 10px 16px; border: 2px solid #e0d5c8; border-radius: 10px; font-size: 0.85rem; font-family: 'Poppins', sans-serif; outline: none; max-width: 180px; }
+        .pd-pincode input:focus { border-color: #8d6e3f; }
+        .pd-pincode button { padding: 10px 20px; border: none; border-radius: 10px; background: #8d6e3f; color: #fff; font-weight: 600; font-size: 0.82rem; font-family: 'Poppins', sans-serif; cursor: pointer; transition: background 0.3s; }
+        .pd-pincode button:hover { background: #6d4f2f; }
+        .pd-tabs { max-width: 1100px; margin: 0 auto 60px; padding: 0 5%; }
+        .pd-tab-links { display: flex; gap: 30px; border-bottom: 2px solid #e8e0d8; padding-bottom: 12px; margin-bottom: 24px; }
+        .pd-tab-links a { text-decoration: none; font-size: 0.95rem; font-weight: 600; color: #bbb; transition: color 0.3s; cursor: pointer; }
+        .pd-tab-links a.active, .pd-tab-links a:hover { color: #8d6e3f; }
+        .pd-tab-content { display: none; }
+        .pd-tab-content.active { display: block; }
+        .pd-tab-content p { font-size: 0.9rem; line-height: 1.8; color: #666; }
+        .pd-tab-content ul { list-style: none; padding: 0; margin-top: 12px; }
+        .pd-tab-content ul li { padding: 8px 0 8px 24px; position: relative; font-size: 0.9rem; color: #555; }
+        .pd-tab-content ul li::before { content: '✓'; position: absolute; left: 0; color: #8d6e3f; font-weight: 700; }
+        .related { max-width: 1100px; margin: 0 auto 80px; padding: 0 5%; }
+        .related h2 { font-size: 1.3rem; font-weight: 700; color: #4e342e; margin-bottom: 20px; }
+        .related-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
+        .rel-card { background: #fff; border-radius: 16px; overflow: hidden; box-shadow: 0 2px 12px rgba(0,0,0,0.04); transition: transform 0.3s; text-decoration: none; display: block; }
+        .rel-card:hover { transform: translateY(-4px); }
+        .rel-img { aspect-ratio: 1; overflow: hidden; background: #f5f0eb; }
+        .rel-img img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.4s; }
+        .rel-card:hover .rel-img img { transform: scale(1.08); }
+        .rel-info { padding: 14px 16px 18px; }
+        .rel-info .rel-cat { font-size: 0.7rem; color: #b8956a; text-transform: uppercase; letter-spacing: 0.5px; }
+        .rel-info h3 { font-size: 0.9rem; font-weight: 600; color: #4e342e; margin: 2px 0 6px; }
+        .rel-price-row { display: flex; align-items: center; gap: 6px; }
+        .rel-price-row .orig { font-size: 0.8rem; color: #ccc; text-decoration: line-through; }
+        .rel-price-row .sale { font-size: 1rem; font-weight: 700; color: #8d6e3f; }
+        .rel-add { display: inline-block; margin-top: 8px; background: #8d6e3f; color: #fff; padding: 6px 16px; border-radius: 25px; font-size: 0.75rem; font-weight: 600; font-family: 'Poppins', sans-serif; }
+        .rel-add:hover { background: #6d4f2f; }
+        .back-link { display: inline-block; margin-bottom: 20px; color: #8d6e3f; text-decoration: none; font-size: 0.88rem; font-weight: 500; }
+        .back-link:hover { text-decoration: underline; }
+        @media (max-width: 768px) { .pd-wrap { flex-direction: column; gap: 30px; margin-top: 80px; } .pd-gallery { max-width: 100%; position: static; } .pd-info h1 { font-size: 1.4rem; } .pd-price-row .sale { font-size: 1.2rem; } .related-grid { grid-template-columns: repeat(2, 1fr); } .pd-add-cart { width: 100%; text-align: center; } .pd-tab-links { gap: 20px; } }
+        @media (max-width: 480px) {
+            .pd-wrap { margin-top: 66px; padding: 0 4%; }
+            .pd-info h1 { font-size: 1.3rem; }
+            .pd-desc { font-size: 0.88rem; }
+            .pd-pincode { flex-direction: column; align-items: stretch; }
+            .pd-pincode input { max-width: 100%; }
+            .pd-pincode button { width: 100%; }
+            .pd-tab-links { gap: 14px; flex-wrap: wrap; }
+            .pd-tab-links a { font-size: 0.85rem; }
+            .related { padding-bottom: 50px; }
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="logo"><a href="index.html"><img src="assets/cropped-Vadhanya-logo-1-x-1-in-1-300x110.webp" alt="Vadhanya Logo"></a></div>
+        <button class="hamburger" id="hamburger" aria-label="Toggle menu">
+            <span></span>
+            <span></span>
+            <span></span>
+        </button>
+        <nav class="navbar"><ul class="nav-links" id="navLinks">
+            <li><a href="index.html">Home</a></li>
+            <li><a href="traditional-oils.html">Traditional Oils</a></li>
+            <li><a href="spices-mixes.html">Spices &amp; Mixes</a></li>
+            <li><a href="health-mixes.html">Health Mixes</a></li>
+            <li><a href="all-products.html">All Products</a></li>
+        </ul></nav>
+        <div class="header-icons">
+            <button class="icon-btn" aria-label="Search">🔍</button>
+            <button class="cart-btn-wrap" id="cartBtn" aria-label="Shopping Cart">
+                🛒<span class="cart-badge">0</span>
+            </button>
+            <a class="login-btn" href="login.html">Login</a>
+        </div>
+    </header>
+
+    <div class="pd-wrap">
+        <div class="pd-gallery">
+            <a href="traditional-oils.html" class="back-link">← Back to Traditional Oils</a>
+            <img src="assets/Vadhanya-Organic-farm-Ghee-.webp" alt="Pure Cow Ghee">
+        </div>
+        <div class="pd-info">
+            <span class="pd-cat">Traditional Oils</span>
+            <h1>Pure Cow Ghee</h1>
+            <div class="pd-price-row">
+                <span class="orig">₹1,699.00</span>
+                <span class="sale">₹1,334.00</span>
+            </div>
+            <div class="pd-free">+ Free Shipping</div>
+            <p class="pd-desc">Grass-fed, slow-churned, golden pure cow ghee made using traditional methods.</p>
+            <div class="pd-qty">
+                <label>Quantity</label>
+                <select><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select>
+            </div>
+            <a href="#" class="pd-add-cart">Add to Cart</a>
+            <div class="pd-meta"><span>Category:</span> Traditional Oils</div>
+            <div class="pd-pincode">
+                <input type="text" placeholder="Enter Pincode" maxlength="6">
+                <button>Check</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="pd-tabs">
+        <div class="pd-tab-links">
+            <a href="#" class="active" data-tab="desc">Description</a>
+            <a href="#" data-tab="info">Additional Information</a>
+            <a href="#" data-tab="reviews">Reviews (0)</a>
+        </div>
+        <div class="pd-tab-content active" id="tab-desc">
+            <p>Pure cow ghee made from grass-fed cows using traditional slow-churning methods.</p>
+            <ul>
+                <li>Made from grass-fed cow milk</li>
+                <li>Slow-churned traditional process</li>
+                <li>Rich, golden colour & aroma</li>
+                <li>No additives or preservatives</li>
+            </ul>
+        </div>
+        <div class="pd-tab-content" id="tab-info">
+            <p><strong>Weight:</strong> 500ml / 1L<br><strong>Shelf Life:</strong> 12 months<br><strong>Storage:</strong> Store in a cool, dry place</p>
+        </div>
+        <div class="pd-tab-content" id="tab-reviews">
+            <p>No reviews yet. Be the first to review this product!</p>
+        </div>
+    </div>
+
+    <section class="related">
+        <h2>Related Products</h2>
+        <div class="related-grid">
+            <a href="product-groundnut-oil.html" class="rel-card">
+                <div class="rel-img"><img src="assets/6.webp" alt="Groundnut Oil"></div>
+                <div class="rel-info">
+                    <span class="rel-cat">Cold Pressed Oils</span>
+                    <h3>Groundnut Oil</h3>
+                    <div class="rel-price-row"><span class="orig">₹399</span><span class="sale">₹333</span></div>
+                    <span class="rel-add">Add to Cart</span>
+                </div>
+            </a>
+            <a href="product-coconut-oil.html" class="rel-card">
+                <div class="rel-img"><img src="assets/oil2.webp" alt="Natural Coconut Oil"></div>
+                <div class="rel-info">
+                    <span class="rel-cat">Cold Pressed Oils</span>
+                    <h3>Natural Coconut Oil</h3>
+                    <div class="rel-price-row"><span class="orig">₹653</span><span class="sale">₹432</span></div>
+                    <span class="rel-add">Add to Cart</span>
+                </div>
+            </a>
+        </div>
+    </section>
+
+    <script>
+        document.querySelectorAll('.pd-tab-links a').forEach(link => {
+            link.addEventListener('click', e => {
+                e.preventDefault();
+                document.querySelectorAll('.pd-tab-links a').forEach(a => a.classList.remove('active'));
+                document.querySelectorAll('.pd-tab-content').forEach(c => c.classList.remove('active'));
+                link.classList.add('active');
+                document.getElementById('tab-' + link.dataset.tab).classList.add('active');
+            });
+        });
+    const pdName = document.querySelector('.pd-info h1').textContent;
+    const pdPriceText = document.querySelector('.pd-price-row .sale').textContent.replace('₹','').replace(',','');
+    const pdPrice = parseFloat(pdPriceText);
+    const pdImg = document.querySelector('.pd-gallery img').getAttribute('src');
+    const pdId = pdName.toLowerCase().replace(/[^a-z0-9]+/g,'-');
+
+    document.querySelector('.pd-add-cart').addEventListener('click', function(e) {
+        e.preventDefault();
+        const qty = parseInt(document.querySelector('.pd-qty select').value) || 1;
+        addToCart(pdName, pdPrice, pdImg, pdId, qty);
+    });
+
+    const hamburger = document.getElementById('hamburger');
+    const navLinks = document.getElementById('navLinks');
+    if (hamburger && navLinks) {
+        hamburger.addEventListener('click', () => {
+            navLinks.classList.toggle('open');
+        });
+        document.querySelectorAll('.nav-links a').forEach(link => {
+            link.addEventListener('click', () => {
+                navLinks.classList.remove('open');
+            });
+        });
+    }
+    </script>
+<!-- ─── Cart Sidebar ─── -->
+<div class="cart-overlay" id="cartOverlay">
+    <div class="cart-sidebar">
+        <div class="cart-header">
+            <h2>Shopping Cart</h2>
+            <button class="cart-close" id="cartClose">✕</button>
+        </div>
+        <div class="cart-items" id="cartItems"></div>
+        <div class="cart-footer">
+            <div class="cart-total-row"><span>Total</span><span id="cartTotal">₹0</span></div>
+            <div class="cart-checkout-wrap" style="display:none">
+                <button class="cart-checkout-btn" onclick="showCheckout()">Proceed to Checkout</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Checkout Panel -->
+    <div class="checkout-panel" id="checkoutPanel">
+        <div class="ck-header">
+            <button class="ck-back" onclick="document.getElementById('checkoutPanel').classList.remove('active')">←</button>
+            <h2>Checkout</h2>
+        </div>
+        <div class="ck-body">
+            <div class="ck-field">
+                <label>Full Name</label>
+                <input type="text" id="ckName" placeholder="Your name">
+            </div>
+            <div class="ck-field">
+                <label>Phone Number</label>
+                <input type="tel" id="ckPhone" placeholder="10-digit mobile number">
+            </div>
+            <div class="ck-field">
+                <label>Delivery Address</label>
+                <textarea id="ckAddr" rows="3" placeholder="House / Flat, Street, Area, City, Pincode"></textarea>
+            </div>
+
+            <div class="ck-order-summary">
+                <h3>Order Summary</h3>
+                <div id="orderItems"></div>
+                <div class="ck-total"><span>Total</span><span id="orderTotal"></span></div>
+            </div>
+
+            <div class="ck-payment">
+                <h3>Payment Method</h3>
+                <div class="ck-pay-option" onclick="document.getElementById('payUPI').checked=true;document.getElementById('upiInfo').classList.add('show')">
+                    <input type="radio" name="payment" id="payUPI" value="upi" onchange="document.getElementById('upiInfo').classList.toggle('show',this.checked)">
+                    <label for="payUPI">UPI Payment</label>
+                </div>
+                <div class="ck-upi-info" id="upiInfo">
+                    <div style="font-size:0.8rem;color:#888;">Pay to this UPI ID:</div>
+                    <div class="ck-upi-id">vadhanya@upi</div>
+                    <div style="font-size:0.78rem;color:#aaa;margin-top:2px;">After payment, your order will be confirmed</div>
+                </div>
+                <div class="ck-pay-option" onclick="document.getElementById('payCOD').checked=true;document.getElementById('upiInfo').classList.remove('show')">
+                    <input type="radio" name="payment" id="payCOD" value="cod" checked onchange="document.getElementById('upiInfo').classList.remove('show')">
+                    <label for="payCOD">Cash on Delivery</label>
+                </div>
+            </div>
+
+            <button class="ck-place-btn" onclick="placeOrder()">Place Order</button>
+        </div>
+    </div>
+</div>
+
+<!-- ─── Order Confirmation ─── -->
+<div class="confirm-overlay" id="orderConfirm">
+    <div class="confirm-modal">
+        <div class="confirm-icon">🙏</div>
+        <h2>Thank You!</h2>
+        <p>Your order has been placed successfully.<br>We will contact you shortly to confirm.</p>
+        <div class="confirm-msg">
+            🌿 <strong>From our family to yours</strong> — every product we make is crafted with the same care we give our own loved ones. Thank you for trusting Vadhanya. We promise to deliver the goodness of tradition, right to your doorstep. ❤️
+        </div>
+        <a href="index.html" class="confirm-btn">Continue Shopping</a>
+    </div>
+</div>
+
+<script src="cart.js"></script>
+
+</body>
+</html>

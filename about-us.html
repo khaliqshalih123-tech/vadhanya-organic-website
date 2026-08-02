@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/png" href="favicon.png">
+    <title>About Us - Vadhanya Organic Farm</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Poppins', sans-serif; background: #fbf9f4; overflow-x: hidden; }
+
+        .au-banner {
+            margin-top: 66px;
+            width: 100%;
+            line-height: 0;
+            overflow: hidden;
+        }
+        .au-banner img {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+
+        .au-section { padding: 90px 5%; }
+        .au-eyebrow {
+            display: inline-block;
+            font-size: 0.72rem;
+            font-weight: 700;
+            letter-spacing: 2.5px;
+            text-transform: uppercase;
+            color: #d99e28;
+            margin-bottom: 10px;
+        }
+        .au-sec-head { text-align: center; max-width: 640px; margin: 0 auto 54px; }
+        .au-sec-head h2 {
+            font-family: 'Playfair Display', serif;
+            font-size: clamp(1.8rem, 3.6vw, 2.6rem);
+            color: #1F5E3B;
+            line-height: 1.2;
+        }
+        .au-sec-head p { color: #7d8b83; font-size: 0.95rem; line-height: 1.7; margin-top: 10px; }
+
+        /* ─── Story ─── */
+        .au-story { background: #fff; }
+        .au-story-inner {
+            max-width: 1100px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 60px;
+            align-items: center;
+        }
+        .au-story-media { position: relative; }
+        .au-story-main-img {
+            border-radius: 24px;
+            overflow: hidden;
+            box-shadow: 0 24px 60px rgba(31,94,59,0.18);
+        }
+        .au-story-main-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .au-story-accent {
+            position: absolute;
+            bottom: -22px;
+            left: -22px;
+            width: 200px;
+            height: 140px;
+            border-radius: 18px;
+            overflow: hidden;
+            border: 5px solid #fff;
+            box-shadow: 0 18px 40px rgba(31,94,59,0.22);
+        }
+        .au-story-accent img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .au-story-badge {
+            position: absolute;
+            top: -24px;
+            right: -20px;
+            width: 118px;
+            height: 118px;
+            animation: auSpin 16s linear infinite;
+            filter: drop-shadow(0 8px 18px rgba(31,94,59,0.3));
+        }
+        .au-story-badge text {
+            fill: #1F5E3B;
+            font-size: 10px;
+            font-family: 'Poppins', sans-serif;
+            font-weight: 600;
+            letter-spacing: 1.2px;
+        }
+        @keyframes auSpin { to { transform: rotate(360deg); } }
+        .au-story-copy h2 {
+            font-family: 'Playfair Display', serif;
+            font-size: clamp(1.8rem, 3.4vw, 2.5rem);
+            color: #1F5E3B;
+            line-height: 1.2;
+            margin-bottom: 18px;
+        }
+        .au-story-copy p { color: #66766e; font-size: 0.95rem; line-height: 1.9; margin-bottom: 14px; }
+        .au-story-points { margin-top: 22px; display: grid; gap: 14px; }
+        .au-point {
+            display: flex;
+            gap: 14px;
+            align-items: flex-start;
+        }
+        .au-point .au-point-ico {
+            flex-shrink: 0;
+            width: 42px;
+            height: 42px;
+            border-radius: 12px;
+            background: #e8f2ea;
+            color: #1F5E3B;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.15rem;
+        }
+        .au-point strong { color: #1F5E3B; font-size: 0.95rem; }
+        .au-point p { color: #7d8b83; font-size: 0.84rem; line-height: 1.6; margin: 2px 0 0; }
+
+        /* ─── Values ─── */
+        .au-values { background: linear-gradient(180deg, #f6f3eb, #eef5f0); }
+        .au-values-grid {
+            max-width: 1100px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 24px;
+        }
+        .au-value-card {
+            background: #fff;
+            border-radius: 20px;
+            padding: 32px 26px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(31,94,59,0.07);
+            transition: transform 0.35s ease, box-shadow 0.35s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        .au-value-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 4px;
+            background: linear-gradient(90deg, #f9a825, #d99e28);
+            transform: scaleX(0);
+            transition: transform 0.4s ease;
+        }
+        .au-value-card:hover { transform: translateY(-8px); box-shadow: 0 20px 44px rgba(31,94,59,0.16); }
+        .au-value-card:hover::before { transform: scaleX(1); }
+        .au-value-ico {
+            width: 62px;
+            height: 62px;
+            margin: 0 auto 16px;
+            border-radius: 50%;
+            background: #e8f2ea;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.6rem;
+            transition: background 0.35s, transform 0.35s;
+        }
+        .au-value-card:hover .au-value-ico { background: #1F5E3B; transform: scale(1.08); }
+        .au-value-card h3 { color: #1F5E3B; font-size: 1.05rem; margin-bottom: 8px; }
+        .au-value-card p { color: #7d8b83; font-size: 0.84rem; line-height: 1.7; }
+
+        /* ─── Stats ─── */
+        .au-stats {
+            background: #1F5E3B;
+            position: relative;
+            overflow: hidden;
+            padding: 64px 5%;
+        }
+        .au-stats::before {
+            content: '';
+            position: absolute;
+            top: -140px; right: -100px;
+            width: 360px; height: 360px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(249,168,37,0.18), transparent 70%);
+        }
+        .au-stats-grid {
+            max-width: 1100px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 30px;
+            position: relative;
+            z-index: 1;
+        }
+        .au-stat { text-align: center; color: #fff; }
+        .au-stat-num {
+            font-family: 'Playfair Display', serif;
+            font-size: clamp(2.2rem, 4vw, 3rem);
+            font-weight: 700;
+            color: #f9a825;
+            line-height: 1;
+        }
+        .au-stat-label { color: #cfe3d4; font-size: 0.86rem; margin-top: 8px; }
+
+        /* ─── Founder ─── */
+        .au-founder { background: #fff; }
+        .au-founder-inner {
+            max-width: 1100px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 0.9fr 1.1fr;
+            gap: 60px;
+            align-items: center;
+        }
+        .au-founder-photo {
+            position: relative;
+            border-radius: 26px;
+            overflow: hidden;
+            box-shadow: 0 24px 60px rgba(31,94,59,0.2);
+        }
+        .au-founder-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .au-founder-glass {
+            position: absolute;
+            left: 16px; right: 16px; bottom: 16px;
+            background: rgba(31,94,59,0.72);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.25);
+            border-radius: 16px;
+            padding: 14px 18px;
+            color: #fff;
+        }
+        .au-founder-glass strong { display: block; font-size: 1rem; }
+        .au-founder-glass span { font-size: 0.78rem; color: #e7d7a8; }
+        .au-founder-copy h2 {
+            font-family: 'Playfair Display', serif;
+            font-size: clamp(1.8rem, 3.4vw, 2.5rem);
+            color: #1F5E3B;
+            margin-bottom: 16px;
+        }
+        .au-founder-quote {
+            border-left: 3px solid #f9a825;
+            padding: 6px 0 6px 20px;
+            font-family: 'Playfair Display', serif;
+            font-style: italic;
+            font-size: 1.15rem;
+            color: #4a5a52;
+            line-height: 1.7;
+            margin: 18px 0;
+        }
+        .au-founder-copy p { color: #66766e; font-size: 0.94rem; line-height: 1.85; margin-bottom: 12px; }
+        .au-founder-copy .au-cause {
+            margin-top: 18px;
+            background: #f7f9f5;
+            border: 1px solid #e2eade;
+            border-radius: 14px;
+            padding: 16px 18px;
+            display: flex;
+            gap: 14px;
+            align-items: center;
+        }
+        .au-cause strong { color: #1F5E3B; display: block; font-size: 0.92rem; }
+        .au-cause p { color: #7d8b83; font-size: 0.84rem; margin: 2px 0 0; line-height: 1.6; }
+
+        /* ─── Process ─── */
+        .au-process { background: #f6f3eb; }
+        .au-process-grid {
+            max-width: 1100px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 26px;
+            counter-reset: auStep;
+        }
+        .au-step {
+            position: relative;
+            background: #fff;
+            border-radius: 20px;
+            padding: 30px 24px 26px;
+            box-shadow: 0 10px 30px rgba(31,94,59,0.06);
+            transition: transform 0.3s ease;
+        }
+        .au-step:hover { transform: translateY(-6px); }
+        .au-step-num {
+            counter-increment: auStep;
+            font-family: 'Playfair Display', serif;
+            font-size: 2.6rem;
+            font-weight: 700;
+            color: #e3eee6;
+            line-height: 1;
+            margin-bottom: 8px;
+        }
+        .au-step-num::before { content: "0" counter(auStep); }
+        .au-step-ico { font-size: 1.5rem; margin-bottom: 10px; }
+        .au-step h3 { color: #1F5E3B; font-size: 1rem; margin-bottom: 6px; }
+        .au-step p { color: #7d8b83; font-size: 0.83rem; line-height: 1.7; }
+
+        /* ─── CTA Banner ─── */
+        .au-cta { padding: 0; position: relative; }
+        .au-cta img {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+        .au-cta-content {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            color: #fff;
+            padding: 0 5%;
+            background: linear-gradient(180deg, rgba(15,40,25,0.5), rgba(15,40,25,0.6));
+        }
+        .au-cta-content h2 {
+            font-family: 'Playfair Display', serif;
+            font-size: clamp(1.6rem, 3.4vw, 2.4rem);
+            margin-bottom: 10px;
+            text-shadow: 0 3px 20px rgba(0,0,0,0.4);
+        }
+        .au-cta-content p { max-width: 520px; font-size: 0.95rem; opacity: 0.92; margin-bottom: 22px; }
+        .au-cta-btns { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
+        .au-btn {
+            padding: 13px 30px;
+            border-radius: 30px;
+            font-size: 0.88rem;
+            font-weight: 600;
+            font-family: 'Poppins', sans-serif;
+            text-decoration: none;
+            border: none;
+            cursor: pointer;
+            transition: transform 0.25s, box-shadow 0.25s, background 0.25s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .au-btn-primary { background: #f9a825; color: #1F5E3B; }
+        .au-btn-primary:hover { background: #ffc24b; transform: translateY(-3px); box-shadow: 0 12px 26px rgba(0,0,0,0.2); }
+        .au-btn-ghost { background: rgba(255,255,255,0.14); color: #fff; border: 1px solid rgba(255,255,255,0.5); backdrop-filter: blur(6px); }
+        .au-btn-ghost:hover { background: rgba(255,255,255,0.26); transform: translateY(-3px); }
+
+        .au-reveal { opacity: 0; transform: translateY(30px); transition: opacity 0.7s ease, transform 0.7s ease; }
+        .au-reveal.au-on { opacity: 1; transform: translateY(0); }
+
+        @media (max-width: 900px) {
+            .au-values-grid, .au-stats-grid, .au-process-grid { grid-template-columns: 1fr 1fr; }
+            .au-story-inner, .au-founder-inner { grid-template-columns: 1fr; gap: 44px; }
+            .au-story-media { order: 2; }
+            .au-story-copy { order: 1; }
+        }
+        @media (max-width: 560px) {
+            .au-values-grid, .au-stats-grid, .au-process-grid { grid-template-columns: 1fr; }
+            .au-cta-content h2 { font-size: 1.4rem; }
+            .au-cta-btns { flex-direction: column; align-items: center; }
+            .au-story-accent { left: 6px; bottom: -14px; width: 130px; height: 100px; }
+            .au-story-badge { right: 4px; top: -14px; width: 86px; height: 86px; }
+            .au-section { padding: 56px 5%; }
+            .au-story-copy h2 { font-size: 1.5rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <header class="header">
+        <div class="logo">
+            <a href="index.html">
+                <img src="assets/cropped-Vadhanya-logo-1-x-1-in-1-300x110.webp" alt="Vadhanya Logo">
+            </a>
+        </div>
+        <button class="hamburger" id="hamburger" aria-label="Toggle menu">
+            <span></span>
+            <span></span>
+            <span></span>
+        </button>
+        <nav class="navbar">
+            <ul class="nav-links" id="navLinks">
+                <li><a href="index.html">Home</a></li>
+                <li><a href="traditional-oils.html">Traditional Oils</a></li>
+                <li><a href="spices-mixes.html">Spices &amp; Mixes</a></li>
+                <li><a href="health-mixes.html">Health Mixes</a></li>
+                <li><a href="about-us.html" class="active">About Us</a></li>
+            </ul>
+        </nav>
+        <div class="header-icons">
+            <button class="icon-btn" aria-label="Search" id="searchBtn">🔍</button>
+            <button class="cart-btn-wrap" id="cartBtn" aria-label="Shopping Cart">
+                🛒<span class="cart-badge">0</span>
+            </button>
+            <a class="login-btn" href="login.html">Login</a>
+        </div>
+    </header>
+
+    <!-- ─── Banner ─── -->
+    <section class="au-banner">
+        <img src="assets/banner3.png" alt="Vadhanya Organic Farm">
+    </section>
+
+    <!-- ─── Our Story ─── -->
+    <section class="au-section au-story">
+        <div class="au-story-inner">
+            <div class="au-story-media au-reveal">
+                <div class="au-story-main-img">
+                    <img src="assets/77c1e3d0-3436-4b8a-87bf-9533b82e7e22.png" alt="Vadhanya organic farm heritage">
+                </div>
+                <div class="au-story-accent">
+                    <img src="assets/Vadhanya-pongal-theme-7-scaled.webp" alt="Traditional harvest">
+                </div>
+                <svg class="au-story-badge" viewBox="0 0 120 120">
+                    <defs>
+                        <path id="auCircle" d="M60,60 m-42,0 a42,42 0 1,1 84,0 a42,42 0 1,1 -84,0"/>
+                    </defs>
+                    <text><textPath href="#auCircle">VADHANYA • ORGANIC FARM • PURE FOOD • </textPath></text>
+                </svg>
+            </div>
+            <div class="au-story-copy">
+                <span class="au-eyebrow au-reveal">Our Story</span>
+                <h2 class="au-reveal">Rooted in Tradition,<br>Growing for Tomorrow</h2>
+                <p class="au-reveal">Vadhanya began with one simple belief — that every family deserves pure, chemical-free food grown with honesty and care. What started as a small family farm in Gudiayatham, Vellore has grown into a promise we keep with every jar, bottle and bag.</p>
+                <p class="au-reveal">We still press oil the wooden-mill way, grind spices on stone and hand-craft health mixes the way our grandmothers did. Nothing rushed, nothing artificial — just the slow, honest goodness of tradition.</p>
+                <div class="au-story-points">
+                    <div class="au-point au-reveal">
+                        <span class="au-point-ico">🌾</span>
+                        <div>
+                            <strong>From Our Own Farm</strong>
+                            <p>Grown and harvested on our own organic land — we know exactly what goes into every product.</p>
+                        </div>
+                    </div>
+                    <div class="au-point au-reveal">
+                        <span class="au-point-ico">🏺</span>
+                        <div>
+                            <strong>Made the Traditional Way</strong>
+                            <p>Wooden mills, stone grinding and slow cooking preserve every bit of natural flavour and nutrition.</p>
+                        </div>
+                    </div>
+                    <div class="au-point au-reveal">
+                        <span class="au-point-ico">🤝</span>
+                        <div>
+                            <strong>Honesty in Every Bite</strong>
+                            <p>No chemicals, no shortcuts, no compromises — only food we'd proudly serve our own family.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ─── Values ─── -->
+    <section class="au-section au-values">
+        <div class="au-sec-head">
+            <span class="au-eyebrow au-reveal">What We Stand For</span>
+            <h2 class="au-reveal">Our Values</h2>
+            <p class="au-reveal">Four simple promises that guide everything we do — from seed to your doorstep.</p>
+        </div>
+        <div class="au-values-grid">
+            <div class="au-value-card au-reveal">
+                <div class="au-value-ico">🌱</div>
+                <h3>Purity First</h3>
+                <p>Every product is free from chemicals, preservatives and adulteration — verified, honest and clean.</p>
+            </div>
+            <div class="au-value-card au-reveal">
+                <div class="au-value-ico">🏡</div>
+                <h3>Family Crafted</h3>
+                <p>Made the same way we make food for our own family — with love, patience and zero shortcuts.</p>
+            </div>
+            <div class="au-value-card au-reveal">
+                <div class="au-value-ico">🌍</div>
+                <h3>Sustainable</h3>
+                <p>Traditional farming that cares for the soil, the farmers and the planet for generations to come.</p>
+            </div>
+            <div class="au-value-card au-reveal">
+                <div class="au-value-ico">💚</div>
+                <h3>Giving Back</h3>
+                <p>10% of our profits support the Agaram Foundation, funding education for a better tomorrow.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- ─── Stats ─── -->
+    <section class="au-stats">
+        <div class="au-stats-grid">
+            <div class="au-stat">
+                <div class="au-stat-num" data-target="100" data-suffix="%">0%</div>
+                <div class="au-stat-label">Pure &amp; Natural</div>
+            </div>
+            <div class="au-stat">
+                <div class="au-stat-num" data-target="2000" data-suffix="+">0</div>
+                <div class="au-stat-label">Happy Families Served</div>
+            </div>
+            <div class="au-stat">
+                <div class="au-stat-num" data-target="50" data-suffix="+">0</div>
+                <div class="au-stat-label">Traditional Recipes</div>
+            </div>
+            <div class="au-stat">
+                <div class="au-stat-num" data-target="10" data-suffix="%">0%</div>
+                <div class="au-stat-label">Profit Donated to Education</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ─── Founder ─── -->
+    <section class="au-section au-founder">
+        <div class="au-founder-inner">
+            <div class="au-founder-photo au-reveal">
+                <img src="assets/WhatsApp-Image-2026-01-20-at-21.11.08-768x1024.webp" alt="Nithin Kumar P, Founder of Vadhanya Organic Farm">
+                <div class="au-founder-glass">
+                    <strong>Nithin Kumar P</strong>
+                    <span>Founder, Vadhanya Organic Farm</span>
+                </div>
+            </div>
+            <div class="au-founder-copy">
+                <span class="au-eyebrow au-reveal">A Message From Our Founder</span>
+                <h2 class="au-reveal">Growing Trust Through Nature</h2>
+                <blockquote class="au-founder-quote au-reveal">"Healthy food is not just what we grow — it is the foundation of healthier families, stronger communities, and a better future."</blockquote>
+                <p class="au-reveal">Vadhanya was founded with one simple belief — that every family deserves pure, chemical-free food grown with honesty and care. Under the leadership of Nithin Kumar P, we preserve traditional farming practices while embracing sustainable methods to produce authentic, nutrient-rich food.</p>
+                <p class="au-reveal">More than a business, Vadhanya is a movement dedicated to healthier living, ethical agriculture, and creating lasting social impact.</p>
+                <div class="au-cause au-reveal">
+                    <span style="font-size:1.6rem;">🎓</span>
+                    <div>
+                        <strong>10% of profits → Agaram Foundation</strong>
+                        <p>Every purchase helps fund education and empower future generations. Good food, doing good.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ─── Process ─── -->
+    <section class="au-section au-process">
+        <div class="au-sec-head">
+            <span class="au-eyebrow au-reveal">How It's Made</span>
+            <h2 class="au-reveal">From Farm to Your Table</h2>
+            <p class="au-reveal">A short, honest journey — every step done slowly, the way tradition intended.</p>
+        </div>
+        <div class="au-process-grid">
+            <div class="au-step au-reveal">
+                <div class="au-step-num"></div>
+                <div class="au-step-ico">🌱</div>
+                <h3>Grown Naturally</h3>
+                <p>Seeds sown on our organic farm, nurtured with traditional methods and zero chemicals.</p>
+            </div>
+            <div class="au-step au-reveal">
+                <div class="au-step-num"></div>
+                <div class="au-step-ico">🛖</div>
+                <h3>Harvested by Hand</h3>
+                <p>Every harvest is hand-picked at the perfect time to lock in freshness and nutrients.</p>
+            </div>
+            <div class="au-step au-reveal">
+                <div class="au-step-num"></div>
+                <div class="au-step-ico">⚙️</div>
+                <h3>Pressed &amp; Ground</h3>
+                <p>Cold-pressed on wooden mills and ground on stone to preserve natural flavour and goodness.</p>
+            </div>
+            <div class="au-step au-reveal">
+                <div class="au-step-num"></div>
+                <div class="au-step-ico">🚚</div>
+                <h3>Delivered Fresh</h3>
+                <p>Packaged with care and delivered to your doorstep — fresh and on time.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- ─── CTA Banner ─── -->
+    <section class="au-cta">
+        <img src="assets/46e3c65b-dc4f-40a1-98c6-f14247514e53.png" alt="Vadhanya organic produce">
+        <div class="au-cta-content">
+            <h2>Bring the Goodness Home</h2>
+            <p>Experience the honest taste of tradition — pure, natural and made with love by our family for yours.</p>
+            <div class="au-cta-btns">
+                <a href="all-products.html" class="au-btn au-btn-primary">🛒 Shop All Products</a>
+                <a href="our-story.html" class="au-btn au-btn-ghost">▶ Watch Our Story</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- ─── Footer ─── -->
+    <footer class="site-footer">
+        <div class="ft-support">
+            <div class="ft-support-inner">
+                <div class="ft-support-head">
+                    <span class="ft-eyebrow">We're here to help</span>
+                    <h3>Have questions? <span style="color:#d99e28;">Contact Vadhanya</span></h3>
+                </div>
+                <div class="ft-support-cards">
+                    <div class="ft-card">
+                        <span class="ft-card-ico">📦</span>
+                        <h4>Track Your Order</h4>
+                        <p>Know where your order is and when it reaches you—fresh and on time.</p>
+                        <a href="#" class="ft-card-btn">Track Order <span aria-hidden="true">→</span></a>
+                    </div>
+                    <div class="ft-card">
+                        <span class="ft-card-ico">🔄</span>
+                        <h4>Return &amp; Refund</h4>
+                        <p>Fair returns and refunds, handled with honesty and care.</p>
+                        <a href="#" class="ft-card-btn">Read More <span aria-hidden="true">→</span></a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="ft-main">
+            <div class="ft-col ft-brand">
+                <img src="assets/cropped-Vadhanya-logo-1-x-1-in-1-300x110.webp" alt="Vadhanya">
+                <p>Vadhanya brings you pure, farm-fresh organic goodness — cold-pressed oils, stone-ground spices and wholesome health mixes made with care.</p>
+                <div class="ft-social">
+                    <a href="#" aria-label="Facebook">
+                        <svg viewBox="0 0 24 24" width="15" height="15" fill="#fff"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>
+                    </a>
+                    <a href="#" aria-label="Instagram">
+                        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#fff" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1.2" fill="#fff" stroke="none"/></svg>
+                    </a>
+                    <a href="#" aria-label="YouTube">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="#fff"><path d="M23 12s0-3.9-.5-5.7c-.3-1-1-1.7-2-2C18.7 4 12 4 12 4s-6.7 0-8.5.3c-1 .3-1.7 1-2 2C1 8.1 1 12 1 12s0 3.9.5 5.7c.3 1 1 1.7 2 2C5.3 20 12 20 12 20s6.7 0 8.5-.3c1-.3 1.7-1 2-2 .5-1.8.5-5.7.5-5.7zM10 15.5v-7l6 3.5-6 3.5z"/></svg>
+                    </a>
+                </div>
+            </div>
+
+            <div class="ft-col">
+                <h4>Useful Links</h4>
+                <ul>
+                    <li><a href="about-us.html">About Us</a></li>
+                    <li><a href="#">Contact Us</a></li>
+                    <li><a href="index.html#products">Best Deals</a></li>
+                    <li><a href="#">FAQs</a></li>
+                </ul>
+            </div>
+
+            <div class="ft-col">
+                <h4>Categories</h4>
+                <ul>
+                    <li><a href="traditional-oils.html">Cold pressed oils</a></li>
+                    <li><a href="health-mixes.html">Health mixes</a></li>
+                    <li><a href="spices-mixes.html">Spices &amp; Masalas</a></li>
+                    <li><a href="index.html#products">New Launches</a></li>
+                </ul>
+            </div>
+
+            <div class="ft-col">
+                <h4>Contact Us</h4>
+                <ul class="ft-contact">
+                    <li><span class="ft-ico">📍</span><span>113, K K Nagar, Pichanoor Pet, Gudiayatham, Vellore, Tamil Nadu-632602</span></li>
+                    <li><span class="ft-ico">📞</span><a href="tel:+919940790241" style="color:inherit;text-decoration:none;">+91 99407 90241</a></li>
+                    <li><span class="ft-ico">✉️</span><a href="mailto:Info@vadhanya.com" style="color:inherit;text-decoration:none;">Info@vadhanya.com</a></li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="ft-news-wrap">
+            <div class="ft-news">
+                <div>
+                    <h4>Subscribe Now</h4>
+                    <p>Get fresh offers &amp; healthy recipes in your inbox.</p>
+                </div>
+                <form class="ft-news-form" id="ftNewsForm">
+                    <input type="email" id="ftNewsEmail" placeholder="Email" required>
+                    <button type="submit">Submit</button>
+                </form>
+                <p class="ft-news-msg" id="ftNewsMsg" style="display:none;">Thank you for subscribing! 🎉</p>
+            </div>
+        </div>
+
+        <div class="ft-bottom">
+            <p>Copyright © 2026 <a href="index.html">vadhanya.com</a></p>
+        </div>
+    </footer>
+
+    <!-- ─── Cart Sidebar ─── -->
+    <div class="cart-overlay" id="cartOverlay">
+        <div class="cart-sidebar">
+            <div class="cart-header">
+                <h2>Shopping Cart</h2>
+                <button class="cart-close" id="cartClose">✕</button>
+            </div>
+            <div class="cart-items" id="cartItems"></div>
+            <div class="cart-footer">
+                <div class="cart-total-row"><span>Total</span><span id="cartTotal">₹0</span></div>
+                <div class="cart-checkout-wrap" style="display:none">
+                    <button class="cart-checkout-btn" onclick="showCheckout()">Proceed to Checkout</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="checkout-panel" id="checkoutPanel">
+            <div class="ck-header">
+                <button class="ck-back" onclick="document.getElementById('checkoutPanel').classList.remove('active')">←</button>
+                <h2>Checkout</h2>
+            </div>
+            <div class="ck-body">
+                <div class="ck-field">
+                    <label>Full Name</label>
+                    <input type="text" id="ckName" placeholder="Your name">
+                </div>
+                <div class="ck-field">
+                    <label>Phone Number</label>
+                    <input type="tel" id="ckPhone" placeholder="10-digit mobile number">
+                </div>
+                <div class="ck-field">
+                    <label>Delivery Address</label>
+                    <textarea id="ckAddr" rows="3" placeholder="House / Flat, Street, Area, City, Pincode"></textarea>
+                </div>
+
+                <div class="ck-order-summary">
+                    <h3>Order Summary</h3>
+                    <div id="orderItems"></div>
+                    <div class="ck-total"><span>Total</span><span id="orderTotal"></span></div>
+                </div>
+
+                <div class="ck-payment">
+                    <h3>Payment Method</h3>
+                    <div class="ck-pay-option" onclick="document.getElementById('payUPI').checked=true;document.getElementById('upiInfo').classList.add('show')">
+                        <input type="radio" name="payment" id="payUPI" value="upi" onchange="document.getElementById('upiInfo').classList.toggle('show',this.checked)">
+                        <label for="payUPI">UPI Payment</label>
+                    </div>
+                    <div class="ck-upi-info" id="upiInfo">
+                        <div style="font-size:0.8rem;color:#888;">Pay to this UPI ID:</div>
+                        <div class="ck-upi-id">vadhanya@upi</div>
+                        <div style="font-size:0.78rem;color:#aaa;margin-top:2px;">After payment, your order will be confirmed</div>
+                    </div>
+                    <div class="ck-pay-option" onclick="document.getElementById('payCOD').checked=true;document.getElementById('upiInfo').classList.remove('show')">
+                        <input type="radio" name="payment" id="payCOD" value="cod" checked onchange="document.getElementById('upiInfo').classList.remove('show')">
+                        <label for="payCOD">Cash on Delivery</label>
+                    </div>
+                </div>
+
+                <button class="ck-place-btn" onclick="placeOrder()">Place Order</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ─── Order Confirmation ─── -->
+    <div class="confirm-overlay" id="orderConfirm">
+        <div class="confirm-modal">
+            <div class="confirm-icon">🙏</div>
+            <h2>Thank You!</h2>
+            <p>Your order has been placed successfully.<br>We will contact you shortly to confirm.</p>
+            <div class="confirm-msg">
+                🌿 <strong>From our family to yours</strong> — every product we make is crafted with the same care we give our own loved ones. Thank you for trusting Vadhanya. We promise to deliver the goodness of tradition, right to your doorstep. ❤️
+            </div>
+            <a href="index.html" class="confirm-btn">Continue Shopping</a>
+        </div>
+    </div>
+
+    <!-- ─── Search Overlay ─── -->
+    <div class="search-overlay" id="searchOverlay">
+        <div class="search-modal">
+            <div class="search-top">
+                <input type="text" id="searchInput" placeholder="Search products..." autocomplete="off">
+                <button class="search-close" id="searchClose">✕</button>
+            </div>
+            <div class="search-results" id="searchResults"></div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const hamburger = document.getElementById('hamburger');
+            const navLinks = document.getElementById('navLinks');
+            if (hamburger && navLinks) {
+                hamburger.addEventListener('click', () => {
+                    navLinks.classList.toggle('open');
+                });
+                document.querySelectorAll('.nav-links a').forEach(link => {
+                    link.addEventListener('click', () => {
+                        navLinks.classList.remove('open');
+                    });
+                });
+            }
+        });
+    </script>
+    <script src="cart.js"></script>
+    <script>
+        const products = [
+            { name: "Groundnut Oil", cat: "Cold Pressed Oils", price: "₹333", orig: "₹399", img: "assets/6.webp", link: "product-groundnut-oil.html", desc: "Cold-pressed groundnut oil extracted using traditional wooden mills." },
+            { name: "Natural Coconut Oil", cat: "Cold Pressed Oils", price: "₹432", orig: "₹653", img: "assets/oil2.webp", link: "product-coconut-oil.html", desc: "Pure virgin cold-pressed coconut oil, unrefined and full of natural goodness." },
+            { name: "Pure Cow Ghee", cat: "Traditional Oils", price: "₹1,334", orig: "₹1,699", img: "assets/Vadhanya-Organic-farm-Ghee-.webp", link: "product-pure-cow-ghee.html", desc: "Pure cow ghee made from the milk of grass-fed cows." },
+            { name: "Sathu Maavu Mix", cat: "Health Mixes", price: "₹349", orig: "₹499", img: "assets/sathu maavu.webp", link: "product-sathu-maavu.html", desc: "Traditional nutritious health mix made from millets and grains." },
+            { name: "Millet Kanji Mix", cat: "Health Mixes", price: "₹349", orig: "₹499", img: "assets/14.webp", link: "product-millet-kanji.html", desc: "Healthy millet kanji mix for a nourishing start to your day." },
+            { name: "Chicken Mutton Masala", cat: "Spices & Mixes", price: "₹11.00", orig: "₹13.25", img: "assets/spice 1.webp", link: "product-spice.html?p=chicken-mutton-masala", desc: "Rich, aromatic blend for curries." },
+            { name: "Coriander Powder", cat: "Spices & Mixes", price: "₹15.50", orig: "", img: "assets/spice2.webp", link: "product-spice.html?p=coriander-powder", desc: "Freshly ground, pure coriander powder." },
+            { name: "Curry leaf Podi", cat: "Spices & Mixes", price: "₹234.00", orig: "₹299.00", img: "assets/spice 3.webp", link: "product-spice.html?p=curry-leaf-podi", desc: "Nutritious curry leaf powder mix." },
+            { name: "Garam Masala", cat: "Spices & Mixes", price: "₹189.00", orig: "₹256.00", img: "assets/spice5 copy.webp", link: "product-spice.html?p=garam-masala", desc: "Premium whole-spice blend." },
+            { name: "Idli Podi", cat: "Spices & Mixes", price: "₹234.00", orig: "₹276.00", img: "assets/spice6.webp", link: "product-spice.html?p=idli-podi", desc: "Classic lentil-chili podi for idli." },
+            { name: "Red Chilli Powder", cat: "Spices & Mixes", price: "₹123.00", orig: "₹189.00", img: "assets/spice12.webp", link: "product-spice.html?p=red-chilli-powder", desc: "Pure, vibrant red chili powder." }
+        ];
+
+        const searchBtn = document.getElementById('searchBtn');
+        const searchOverlay = document.getElementById('searchOverlay');
+        const searchClose = document.getElementById('searchClose');
+        const searchInput = document.getElementById('searchInput');
+        const searchResults = document.getElementById('searchResults');
+
+        function openSearch() {
+            searchOverlay.classList.add('active');
+            setTimeout(() => searchInput.focus(), 100);
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeSearch() {
+            searchOverlay.classList.remove('active');
+            document.body.style.overflow = '';
+            searchInput.value = '';
+            searchResults.innerHTML = '';
+        }
+
+        searchBtn.addEventListener('click', openSearch);
+        searchClose.addEventListener('click', closeSearch);
+        searchOverlay.addEventListener('click', e => { if (e.target === searchOverlay) closeSearch(); });
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSearch(); });
+
+        function filterProducts(query) {
+            const q = query.toLowerCase().trim();
+            if (!q) { searchResults.innerHTML = '<div class="sr-hint">Type to search products...</div>'; return; }
+            const matches = products.filter(p =>
+                p.name.toLowerCase().includes(q) ||
+                p.cat.toLowerCase().includes(q) ||
+                p.desc.toLowerCase().includes(q)
+            );
+            if (!matches.length) {
+                searchResults.innerHTML = '<div class="sr-empty">No products found.</div>';
+                return;
+            }
+            let html = '';
+            matches.forEach(p => {
+                html += '<a href="' + p.link + '" class="sr-item" onclick="closeSearch()">';
+                html += '<img src="' + p.img + '" alt="' + p.name + '">';
+                html += '<div class="sr-info">';
+                html += '<span class="sr-cat">' + p.cat + '</span>';
+                html += '<span class="sr-name">' + p.name + '</span>';
+                html += '<span class="sr-prices">' + (p.orig ? '<s>' + p.orig + '</s> ' : '') + p.price + '</span>';
+                html += '</div></a>';
+            });
+            searchResults.innerHTML = html;
+        }
+
+        searchInput.addEventListener('input', function() { filterProducts(this.value); });
+        searchInput.addEventListener('keydown', e => {
+            if (e.key === 'Enter') {
+                const first = searchResults.querySelector('.sr-item');
+                if (first) window.location.href = first.getAttribute('href');
+            }
+        });
+
+        const ftNewsForm = document.getElementById('ftNewsForm');
+        if (ftNewsForm) {
+            ftNewsForm.addEventListener('submit', e => {
+                e.preventDefault();
+                const email = document.getElementById('ftNewsEmail');
+                const msg = document.getElementById('ftNewsMsg');
+                if (!email || !email.value.trim()) return;
+                const btn = ftNewsForm.querySelector('button');
+                btn.textContent = '✓ Subscribed';
+                btn.disabled = true;
+                email.value = '';
+                msg.style.display = 'block';
+                setTimeout(() => {
+                    btn.textContent = 'Submit';
+                    btn.disabled = false;
+                    msg.style.display = 'none';
+                }, 4000);
+            });
+        }
+
+        const revealObserver = new IntersectionObserver(entries => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('au-on');
+                    revealObserver.unobserve(entry.target);
+                }
+            });
+        }, { threshold: 0.12 });
+        document.querySelectorAll('.au-reveal').forEach(el => revealObserver.observe(el));
+
+        const counters = document.querySelectorAll('.au-stat-num');
+        const countObserver = new IntersectionObserver(entries => {
+            entries.forEach(entry => {
+                if (!entry.isIntersecting) return;
+                const el = entry.target;
+                const target = +el.dataset.target;
+                const suffix = el.dataset.suffix || '';
+                const dur = 1800;
+                const start = performance.now();
+                (function tick(now) {
+                    const p = Math.min((now - start) / dur, 1);
+                    const eased = 1 - Math.pow(1 - p, 3);
+                    el.textContent = Math.round(target * eased).toLocaleString() + suffix;
+                    if (p < 1) requestAnimationFrame(tick);
+                })(start);
+                countObserver.unobserve(el);
+            });
+        }, { threshold: 0.4 });
+        counters.forEach(el => countObserver.observe(el));
+    </script>
+
+</body>
+</html>

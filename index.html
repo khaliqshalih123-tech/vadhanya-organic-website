@@ -1,0 +1,1619 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/png" href="favicon.png">
+    <title>Organic Food Store</title>
+
+    <!-- Google Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+    <!-- CSS -->
+    <link rel="stylesheet" href="style.css">
+    <style>
+        /* ─── Heritage Feature ─── */
+        .hmx-story {
+            padding: 90px 5% 100px;
+            background: linear-gradient(180deg, #f7f3ec 0%, #f5faf6 50%, #e6efe8 100%);
+            position: relative;
+            overflow: hidden;
+        }
+        .hmx-story::before {
+            content: '';
+            position: absolute;
+            top: -120px; right: -120px;
+            width: 320px; height: 320px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(31,94,59,0.12), transparent 70%);
+            pointer-events: none;
+        }
+        .hmx-story::after {
+            content: '';
+            position: absolute;
+            bottom: -140px; left: -100px;
+            width: 380px; height: 380px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(184,149,106,0.18), transparent 70%);
+            pointer-events: none;
+        }
+        .hmx-inner {
+            max-width: 1100px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 60px;
+            align-items: center;
+            position: relative;
+            z-index: 1;
+        }
+
+        .hmx-media { position: relative; }
+        .hmx-frame {
+            position: relative;
+            border-radius: 28px;
+            padding: 12px;
+            background: linear-gradient(135deg, #fff, #e6efe8);
+            box-shadow: 0 20px 50px rgba(31,94,59,0.18);
+            transform: rotate(-2deg);
+            transition: transform 0.5s ease, box-shadow 0.5s ease;
+        }
+        .hmx-media:hover .hmx-frame {
+            transform: rotate(0deg) translateY(-6px);
+            box-shadow: 0 30px 60px rgba(31,94,59,0.25);
+        }
+        .hmx-frame img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 20px;
+            display: block;
+            transition: transform 0.6s ease;
+        }
+        .hmx-media:hover .hmx-frame img { transform: scale(1.04); }
+
+        .hmx-badge {
+            position: absolute;
+            top: -28px; right: -28px;
+            width: 118px; height: 118px;
+            z-index: 3;
+            animation: hmx-spin 16s linear infinite;
+            filter: drop-shadow(0 8px 18px rgba(31,94,59,0.25));
+        }
+        @keyframes hmx-spin { to { transform: rotate(360deg); } }
+        .hmx-badge text {
+            fill: #17482d;
+            font-size: 10.5px;
+            font-family: 'Poppins', sans-serif;
+            font-weight: 600;
+            letter-spacing: 1.5px;
+        }
+
+        .hmx-chip {
+            position: absolute;
+            background: #fff;
+            border-radius: 30px;
+            padding: 9px 16px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            color: #1F5E3B;
+            box-shadow: 0 10px 24px rgba(31,94,59,0.16);
+            z-index: 3;
+            animation: hmx-bob 4s ease-in-out infinite;
+        }
+        .hmx-chip1 { bottom: 26px; left: -18px; }
+        .hmx-chip2 { bottom: -16px; right: 26px; animation-delay: 1.5s; }
+        @keyframes hmx-bob {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-8px); }
+        }
+
+        .hmx-eyebrow {
+            display: inline-block;
+            font-size: 0.72rem;
+            font-weight: 700;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: #d99e28;
+            margin-bottom: 12px;
+        }
+        .hmx-content h2 {
+            font-size: 2.1rem;
+            font-weight: 700;
+            color: #1F5E3B;
+            line-height: 1.2;
+            margin-bottom: 14px;
+        }
+        .hmx-lead {
+            font-size: 0.95rem;
+            color: #5f6e58;
+            line-height: 1.8;
+            margin-bottom: 24px;
+        }
+
+        .hmx-features { list-style: none; margin: 0 0 28px; }
+        .hmx-features li {
+            background: #fff;
+            border-radius: 14px;
+            padding: 0 16px;
+            margin-bottom: 10px;
+            border-left: 4px solid transparent;
+            box-shadow: 0 2px 10px rgba(31,94,59,0.05);
+            cursor: pointer;
+            transition: border-color 0.3s, box-shadow 0.3s, transform 0.3s;
+            overflow: hidden;
+        }
+        .hmx-features li.open {
+            border-left-color: #1F5E3B;
+            box-shadow: 0 6px 20px rgba(31,94,59,0.14);
+        }
+        .hmx-features li:hover { transform: translateX(4px); }
+        .hmx-f-top { display: flex; align-items: center; gap: 12px; padding: 14px 0; }
+        .hmx-f-ico {
+            width: 38px; height: 38px;
+            border-radius: 10px;
+            background: #e6efe8;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.1rem;
+            flex-shrink: 0;
+        }
+        .hmx-f-title { font-weight: 600; font-size: 0.9rem; color: #1F5E3B; flex: 1; }
+        .hmx-f-arrow {
+            color: #d99e28;
+            font-size: 1.1rem;
+            font-weight: 700;
+            transition: transform 0.3s, color 0.3s;
+        }
+        .hmx-features li.open .hmx-f-arrow { transform: rotate(45deg); color: #1F5E3B; }
+        .hmx-f-note {
+            max-height: 0;
+            opacity: 0;
+            overflow: hidden;
+            transition: max-height 0.4s ease, opacity 0.4s ease, padding 0.4s ease;
+            font-size: 0.82rem;
+            color: #5f6e58;
+            line-height: 1.7;
+        }
+        .hmx-features li.open .hmx-f-note {
+            max-height: 140px;
+            opacity: 1;
+            padding-bottom: 14px;
+        }
+
+        .hmx-stats {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+            margin-bottom: 30px;
+        }
+        .hmx-stat {
+            background: #fff;
+            border-radius: 14px;
+            padding: 14px 10px;
+            text-align: center;
+            box-shadow: 0 2px 10px rgba(31,94,59,0.05);
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+        .hmx-stat:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 22px rgba(31,94,59,0.16);
+        }
+        .hmx-num { display: block; font-size: 1.5rem; font-weight: 700; color: #1F5E3B; }
+        .hmx-lbl { display: block; font-size: 0.66rem; color: #7a8a70; margin-top: 4px; font-weight: 500; }
+
+        .hmx-cta {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            background: #1F5E3B;
+            color: #fff;
+            text-decoration: none;
+            padding: 14px 30px;
+            border-radius: 30px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            font-family: 'Poppins', sans-serif;
+            transition: background 0.3s, transform 0.2s, box-shadow 0.3s;
+            box-shadow: 0 8px 24px rgba(31,94,59,0.3);
+        }
+        .hmx-cta:hover {
+            background: #17482d;
+            transform: translateY(-2px);
+            box-shadow: 0 12px 30px rgba(23,72,45,0.35);
+        }
+        .hmx-cta span { transition: transform 0.3s; }
+        .hmx-cta:hover span { transform: translateX(5px); }
+
+        .hmx-reveal {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: opacity 0.7s ease, transform 0.7s ease;
+        }
+        .hmx-reveal.in { opacity: 1; transform: none; }
+
+        @media (max-width: 900px) {
+            .hmx-inner { grid-template-columns: 1fr; gap: 70px; }
+            .hmx-media { max-width: 520px; margin: 0 auto; }
+            .hmx-badge { right: -6px; top: -20px; }
+        }
+        @media (max-width: 768px) {
+            .hmx-stats { grid-template-columns: repeat(2, 1fr); gap: 18px; }
+        }
+        @media (max-width: 480px) {
+            .hmx-story { padding: 60px 5% 70px; }
+            .hmx-content h2 { font-size: 1.6rem; }
+            .hmx-stats { grid-template-columns: repeat(2, 1fr); }
+            .hmx-chip1 { left: 6px; bottom: 18px; }
+            .hmx-chip2 { right: 6px; }
+            .hmx-f-note { font-size: 0.8rem; }
+        }
+
+        /* ─── Bottom Image Banner ─── */
+        .hm-img-sec {
+            width: 100%;
+            overflow: hidden;
+            line-height: 0;
+        }
+        .hm-img-sec img {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+        @media (max-width: 768px) {
+            .hm-img-sec { height: 220px; }
+            .hm-img-sec img { height: 100%; object-fit: cover; }
+        }
+
+        /* ─── Footer ─── */
+        .site-footer {
+            background: #1F5E3B;
+            color: #eaf3ec;
+        }
+        .ft-support {
+            background: #f9f5ec;
+            padding: 46px 5% 42px;
+        }
+        .ft-support-inner { max-width: 1100px; margin: 0 auto; }
+        .ft-support-head { text-align: center; margin-bottom: 28px; }
+        .ft-support-head .ft-eyebrow {
+            display: inline-block;
+            font-size: 0.72rem;
+            font-weight: 700;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: #d99e28;
+            margin-bottom: 8px;
+        }
+        .ft-support-head h3 {
+            font-size: 1.7rem;
+            font-weight: 700;
+            color: #1F5E3B;
+        }
+        .ft-support-cards {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 22px;
+        }
+        .ft-card {
+            background: #fff;
+            border-radius: 18px;
+            padding: 26px 28px;
+            box-shadow: 0 6px 22px rgba(31,94,59,0.08);
+            transition: transform 0.3s, box-shadow 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+        .ft-card::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: linear-gradient(90deg, #f9a825, #d99e28);
+        }
+        .ft-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 30px rgba(31,94,59,0.14);
+        }
+        .ft-card-ico {
+            width: 46px;
+            height: 46px;
+            border-radius: 12px;
+            background: #e8f2ea;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.3rem;
+            margin-bottom: 12px;
+        }
+        .ft-card h4 { font-size: 1.05rem; font-weight: 700; color: #1F5E3B; margin-bottom: 6px; }
+        .ft-card p { font-size: 0.85rem; color: #6b7a70; line-height: 1.6; margin-bottom: 14px; }
+        .ft-card-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            color: #d99e28;
+            font-weight: 600;
+            font-size: 0.85rem;
+            text-decoration: none;
+            transition: gap 0.3s, color 0.3s;
+        }
+        .ft-card-btn:hover { gap: 10px; color: #1F5E3B; }
+
+        .ft-main {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 56px 5% 40px;
+            display: grid;
+            grid-template-columns: 1.4fr 1fr 1fr 1.2fr;
+            gap: 40px;
+        }
+        .ft-brand img { height: 44px; margin-bottom: 14px; }
+        .ft-brand p {
+            font-size: 0.85rem;
+            line-height: 1.7;
+            color: #cfe3d4;
+            max-width: 280px;
+        }
+        .ft-social { display: flex; gap: 10px; margin-top: 16px; }
+        .ft-social a {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.1);
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-decoration: none;
+            transition: background 0.3s, transform 0.2s;
+        }
+        .ft-social a:hover { background: #f9a825; transform: translateY(-2px); }
+
+        .ft-col h4 {
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: #fff;
+            margin-bottom: 16px;
+            position: relative;
+            padding-bottom: 8px;
+        }
+        .ft-col h4::after {
+            content: '';
+            position: absolute;
+            left: 0;
+            bottom: 0;
+            width: 26px;
+            height: 2px;
+            background: #f9a825;
+        }
+        .ft-col ul { list-style: none; }
+        .ft-col ul li { margin-bottom: 10px; }
+        .ft-col ul li a {
+            color: #cfe3d4;
+            text-decoration: none;
+            font-size: 0.85rem;
+            transition: color 0.3s, padding-left 0.3s;
+        }
+        .ft-col ul li a:hover { color: #f9a825; padding-left: 5px; }
+        .ft-contact li {
+            color: #cfe3d4;
+            font-size: 0.85rem;
+            line-height: 1.7;
+            display: flex;
+            gap: 10px;
+        }
+        .ft-contact li + li { margin-top: 12px; }
+        .ft-contact .ft-ico { color: #f9a825; flex-shrink: 0; }
+
+        .ft-news-wrap {
+            background: #17482d;
+            padding: 34px 5%;
+        }
+        .ft-news {
+            max-width: 1100px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 24px;
+            flex-wrap: wrap;
+        }
+        .ft-news h4 { color: #fff; font-size: 1.1rem; font-weight: 700; }
+        .ft-news p { color: #cfe3d4; font-size: 0.82rem; margin-top: 4px; }
+        .ft-news-form {
+            display: flex;
+            gap: 10px;
+            flex: 1;
+            max-width: 460px;
+        }
+        .ft-news-form input {
+            flex: 1;
+            padding: 13px 18px;
+            border: none;
+            border-radius: 12px;
+            font-size: 0.85rem;
+            font-family: 'Poppins', sans-serif;
+            outline: none;
+            min-width: 0;
+        }
+        .ft-news-form button {
+            padding: 13px 26px;
+            border: none;
+            border-radius: 12px;
+            background: #f9a825;
+            color: #1F5E3B;
+            font-weight: 700;
+            font-size: 0.85rem;
+            font-family: 'Poppins', sans-serif;
+            cursor: pointer;
+            transition: background 0.3s, transform 0.2s;
+            white-space: nowrap;
+        }
+        .ft-news-form button:hover { background: #ffc24b; transform: scale(1.03); }
+        .ft-news-msg { color: #ffd97a; font-size: 0.82rem; margin-top: 6px; flex-basis: 100%; }
+
+        .ft-bottom {
+            border-top: 1px solid rgba(255,255,255,0.12);
+            padding: 18px 5%;
+            text-align: center;
+            background: #17482d;
+        }
+        .ft-bottom p { color: #bcd8c4; font-size: 0.8rem; }
+        .ft-bottom p a { color: #f9a825; text-decoration: none; }
+
+        @media (max-width: 900px) {
+            .ft-main { grid-template-columns: 1fr 1fr; }
+            .ft-brand { grid-column: 1 / -1; }
+        }
+        @media (max-width: 560px) {
+            .ft-main { grid-template-columns: 1fr; gap: 26px; }
+            .ft-support-cards { grid-template-columns: 1fr; }
+            .ft-news { flex-direction: column; align-items: flex-start; }
+            .ft-news-form { width: 100%; max-width: 100%; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ===== Header ===== -->
+    <header class="header">
+
+        <!-- Logo -->
+        <div class="logo">
+            <a href="#">
+                <img src="assets/cropped-Vadhanya-logo-1-x-1-in-1-300x110.webp" alt="Organic Food Logo">
+            </a>
+        </div>
+
+        <!-- Hamburger (mobile) -->
+        <button class="hamburger" id="hamburger" aria-label="Toggle menu">
+            <span></span>
+            <span></span>
+            <span></span>
+        </button>
+
+        <!-- Navigation -->
+        <nav class="navbar">
+            <ul class="nav-links" id="navLinks">
+                <li><a href="#home" class="active">Home</a></li>
+                <li><a href="traditional-oils.html">Traditional Oils</a></li>
+                <li><a href="spices-mixes.html">Spices &amp; Mixes</a></li>
+                <li><a href="health-mixes.html">Health Mixes</a></li>
+                <li><a href="about-us.html">About Us</a></li>
+            </ul>
+        </nav>
+
+        <!-- Right Side Icons -->
+        <div class="header-icons">
+
+            <button class="icon-btn" id="searchBtn" aria-label="Search">
+                🔍
+            </button>
+
+        
+
+            <button class="cart-btn-wrap" id="cartBtn" aria-label="Shopping Cart">
+                🛒<span class="cart-badge">0</span>
+            </button>
+
+            <a class="login-btn" href="login.html">
+                Login
+            </a>
+
+        </div>
+
+    </header>
+
+    <!-- ===========================
+        HERO SECTION START
+============================ -->
+<section class="hero" id="home">
+
+    <div class="hero-video">
+        <video src="assets/pixverse_mp4_media_web_ori_10c218db-1ed7-4ddf-b193-6df113cf496f_seed2105391310.mp4"
+               autoplay muted loop playsinline></video>
+        <div class="hero-overlay"></div>
+    </div>
+
+    <div class="hero-content">
+
+        <span class="hero-tag">
+            🌿 100% Natural & Organic Foods
+        </span>
+
+        <h1>
+            Made With Love❤️<br>
+            Grown With Care🫶🏻
+        </h1>
+
+        <p>
+            Discover traditional cold-pressed oils, authentic spices,
+            homemade mixes, and healthy organic groceries sourced directly
+            from trusted farmers.
+        </p>
+
+        <div class="hero-buttons">
+            <a href="all-products.html" class="btn primary-btn">🛒 Shop Now</a>
+            <a href="all-products.html" class="btn secondary-btn">Explore Products →</a>
+        </div>
+
+        <div class="hero-features">
+
+            <div class="feature">
+                🌱
+                <span>100% Organic</span>
+            </div>
+
+            <div class="feature">
+                🚚
+                <span>Fast Delivery</span>
+            </div>
+
+            <div class="feature">
+                ❤️
+                <span>Healthy Living</span>
+            </div>
+
+        </div>
+
+    </div>
+
+</section>
+
+<!-- ===========================
+        HERO SECTION END
+============================ -->
+
+<!-- ===========================
+    BANNER SECTION START
+============================ -->
+<section class="banner">
+    <div class="banner-bg">
+        <img src="assets/Vadhanya-pongal-theme-11-scaled.webp" alt="">
+    </div>
+    <div class="banner-overlay"></div>
+    <div class="banner-content">
+        <span class="banner-tag">🌿 Farm Direct</span>
+        <h2>From Our Fields<br>To Your Table</h2>
+        <p>Every product is handpicked, cold-pressed, or stone-ground —<br>preserving nature's purest goodness since day one.</p>
+        <a href="#" class="banner-btn">Know More</a>
+    </div>
+</section>
+<!-- ===========================
+    BANNER SECTION END
+============================ -->
+
+<!-- ===========================
+    BEST SELLERS SECTION START
+============================ -->
+<section class="bestsellers" id="products">
+    <div class="section-header">
+        <span class="section-tag">🔥 Best Sellers</span>
+        <h2>Our Best Sellers</h2>
+        <p>Handpicked organic essentials our customers adore</p>
+    </div>
+
+    <div class="product-grid">
+        <div class="product-card reveal" style="transition-delay:0.05s" data-href="all-products.html">
+            <div class="product-img">
+                <img src="assets/10.webp" alt="Wheat Flour">
+                <span class="shine"></span>
+                <button class="quick-add" data-name="Wheat Flour" data-price="48" data-img="assets/10.webp" data-id="wheat-flour" aria-label="Add to cart">+</button>
+            </div>
+            <div class="product-info">
+                <h3>Wheat Flour</h3>
+                <div class="bs-price"><s>₹65</s> <span>₹48</span> <em class="save-tag">Save 26%</em></div>
+                <span class="badge">Best Seller</span>
+            </div>
+        </div>
+
+        <div class="product-card reveal" style="transition-delay:0.12s" data-href="product-millet-kanji.html">
+            <div class="product-img">
+                <img src="assets/14.webp" alt="Millet Kanji Masala">
+                <span class="shine"></span>
+                <button class="quick-add" data-name="Millet Kanji Masala" data-price="349" data-img="assets/14.webp" data-id="millet-kanji-masala" aria-label="Add to cart">+</button>
+            </div>
+            <div class="product-info">
+                <h3>Millet Kanji Masala</h3>
+                <div class="bs-price"><s>₹499</s> <span>₹349</span> <em class="save-tag">Save 30%</em></div>
+                <span class="badge">Best Seller</span>
+            </div>
+        </div>
+
+        <div class="product-card reveal" style="transition-delay:0.19s" data-href="all-products.html">
+            <div class="product-img">
+                <img src="assets/19.webp" alt="Fish Curry Masala">
+                <span class="shine"></span>
+                <button class="quick-add" data-name="Fish Curry Masala" data-price="143" data-img="assets/19.webp" data-id="fish-curry-masala" aria-label="Add to cart">+</button>
+            </div>
+            <div class="product-info">
+                <h3>Fish Curry Masala</h3>
+                <div class="bs-price"><s>₹199</s> <span>₹143</span> <em class="save-tag">Save 28%</em></div>
+                <span class="badge">Best Seller</span>
+            </div>
+        </div>
+
+        <div class="product-card reveal" style="transition-delay:0.26s" data-href="product-groundnut-oil.html">
+            <div class="product-img">
+                <img src="assets/6.webp" alt="Groundnut Oil">
+                <span class="shine"></span>
+                <button class="quick-add" data-name="Groundnut Oil" data-price="333" data-img="assets/6.webp" data-id="groundnut-oil" aria-label="Add to cart">+</button>
+            </div>
+            <div class="product-info">
+                <h3>Groundnut Oil</h3>
+                <div class="bs-price"><s>₹399</s> <span>₹333</span> <em class="save-tag">Save 17%</em></div>
+                <span class="badge">Best Seller</span>
+            </div>
+        </div>
+
+        <div class="product-card featured reveal" style="transition-delay:0.33s" data-href="product-pure-cow-ghee.html">
+            <div class="product-img">
+                <img src="assets/Vadhanya-Organic-farm-Ghee-.webp" alt="Pure Ghee">
+                <span class="badge highlight">⭐ Top Rated</span>
+                <span class="shine"></span>
+                <button class="quick-add" data-name="Pure Cow Ghee" data-price="1334" data-img="assets/Vadhanya-Organic-farm-Ghee-.webp" data-id="pure-cow-ghee" aria-label="Add to cart">+</button>
+            </div>
+            <div class="product-info">
+                <h3>Pure Ghee</h3>
+                <div class="bs-price"><s>₹1,699</s> <span>₹1,334</span> <em class="save-tag">Save 21%</em></div>
+                <span class="badge">Best Seller</span>
+            </div>
+        </div>
+
+        <div class="product-card reveal" style="transition-delay:0.4s" data-href="product-coconut-oil.html">
+            <div class="product-img">
+                <img src="assets/Organic-Coconut-Oil-.jpg" alt="Coconut Oil">
+                <span class="shine"></span>
+                <button class="quick-add" data-name="Natural Coconut Oil" data-price="432" data-img="assets/oil2.webp" data-id="natural-coconut-oil" aria-label="Add to cart">+</button>
+            </div>
+            <div class="product-info">
+                <h3>Coconut Oil</h3>
+                <div class="bs-price"><s>₹653</s> <span>₹432</span> <em class="save-tag">Save 34%</em></div>
+                <span class="badge">Best Seller</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="view-all-wrap">
+        <a href="all-products.html" class="view-all-btn">View All Products <i>→</i></a>
+    </div>
+</section>
+<!-- ===========================
+    BEST SELLERS SECTION END
+============================ -->
+
+<!-- ===========================
+    COLLECTIONS SECTION START
+============================ -->
+<section class="collections" id="collections">
+    <div class="section-header">
+        <span class="section-tag">🌿 Our Collections</span>
+        <h2>Most Loved Products</h2>
+        <p>Handpicked collections crafted with tradition, care &amp; love</p>
+    </div>
+
+    <div class="collection-grid">
+        <a href="health-mixes.html" class="collection-card reveal" style="transition-delay:0.05s">
+            <div class="collection-img">
+                <img src="assets/Vadhanya-Organic-farm-product-images-2.webp" alt="Homemade Health Mix Essentials">
+                <div class="collection-overlay"></div>
+            </div>
+            <div class="collection-info">
+                <span class="collection-tag">🥣 Homemade</span>
+                <h3>Health Mix<br>Essentials</h3>
+                <p>Wholesome millet &amp; grain nourishment for your family</p>
+                <span class="collection-btn">Essentials Mixes <i>→</i></span>
+            </div>
+        </a>
+
+        <a href="traditional-oils.html" class="collection-card reveal" style="transition-delay:0.15s">
+            <div class="collection-img">
+                <img src="assets/g541e80f32c1e0056e3a9e1d0b59e76591eeb27821122834f3de5425d839cb15806e249ae9f36cf85d4da38745e17e34e_1280-850336.webp" alt="Cold Pressed Traditional Oils">
+                <div class="collection-overlay"></div>
+            </div>
+            <div class="collection-info">
+                <span class="collection-tag">🛢️ Cold Pressed</span>
+                <h3>Traditional<br>Oils</h3>
+                <p>Healthy oils pressed the pure, traditional way</p>
+                <span class="collection-btn">Healthy Oils <i>→</i></span>
+            </div>
+        </a>
+
+        <a href="spices-mixes.html" class="collection-card reveal" style="transition-delay:0.25s">
+            <div class="collection-img">
+                <img src="assets/pexels-photo-3040873-3040873-scaled.webp" alt="Traditionally Made Spices & Mixes">
+                <div class="collection-overlay"></div>
+            </div>
+            <div class="collection-info">
+                <span class="collection-tag">🌶️ Traditionally Made</span>
+                <h3>Spices &amp;<br>Mixes</h3>
+                <p>The soul of Indian cooking, in every pinch</p>
+                <span class="collection-btn">Spicy Shopping <i>→</i></span>
+            </div>
+        </a>
+    </div>
+</section>
+<!-- ===========================
+    COLLECTIONS SECTION END
+=========================== -->
+
+<!-- ===========================
+    TRUST STRIP SECTION START
+============================ -->
+<section class="trust-strip">
+    <div class="trust-item reveal" style="transition-delay:0s">
+        <span class="trust-icon">🏡</span>
+        <div><strong>Farm Direct</strong><small>From our farm to your kitchen</small></div>
+    </div>
+    <div class="trust-item reveal" style="transition-delay:0.1s">
+        <span class="trust-icon">🌿</span>
+        <div><strong>100% Natural</strong><small>No chemicals, no shortcuts</small></div>
+    </div>
+    <div class="trust-item reveal" style="transition-delay:0.2s">
+        <span class="trust-icon">🛢️</span>
+        <div><strong>Cold Pressed</strong><small>Traditional wood-press methods</small></div>
+    </div>
+    <div class="trust-item reveal" style="transition-delay:0.3s">
+        <span class="trust-icon">🚫</span>
+        <div><strong>No Preservatives</strong><small>Small batches, pure goodness</small></div>
+    </div>
+</section>
+<!-- ===========================
+    TRUST STRIP SECTION END
+============================ -->
+
+<!-- ===========================
+    FOUNDER SECTION START
+============================ -->
+<section class="founder" id="founder">
+    <div class="section-header">
+        <h2>A Message From Our Founder</h2>
+        <p>Pure, honest food — grown with heart and tradition</p>
+    </div>
+
+    <div class="founder-wrap">
+        <div class="founder-media">
+            <div class="founder-photo" id="founderPhoto">
+                <img src="assets/WhatsApp-Image-2026-01-20-at-21.11.08-768x1024.webp" alt="Nithin Kumar P, Founder of Vadhanya Organic Farm">
+                <span class="leaf leaf-a">🍃</span>
+                <span class="leaf leaf-b">🌿</span>
+                <span class="leaf leaf-c">🍂</span>
+                <span class="leaf leaf-d">🌾</span>
+                <div class="founder-glass">
+                    <strong>Nithin Kumar P</strong>
+                    <span>Founder, Vadhanya Organic Farm</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="founder-content">
+            <span class="founder-label reveal">🌿 OUR FOUNDER</span>
+            <h2 class="reveal" style="transition-delay:0.05s">Growing Trust Through Nature</h2>
+
+            <blockquote class="founder-quote reveal" style="transition-delay:0.1s">
+                <span class="fq-text" id="founderQuote"></span>
+                <cite>— Nithin Kumar P</cite>
+            </blockquote>
+
+            <div class="founder-story reveal" style="transition-delay:0.15s">
+                <p>Vadhanya Organic Farm was founded with one simple belief—that every family deserves pure, chemical-free food grown with honesty and care.</p>
+                <p>Under the leadership of Nithin Kumar P, Vadhanya preserves traditional farming practices while embracing sustainable methods to produce authentic, nutrient-rich food.</p>
+                <p>More than a business, Vadhanya is a movement dedicated to healthier living, ethical agriculture, and creating lasting social impact.</p>
+                <p>As part of this mission, <strong>10% of Vadhanya's profits</strong> are proudly donated to the <strong>Agaram Foundation</strong>, supporting education and empowering future generations.</p>
+            </div>
+
+            <div class="founder-stats">
+                <div class="fstat reveal" style="transition-delay:0.2s"><span class="fstat-icon">🌱</span><strong>100% Natural</strong></div>
+                <div class="fstat reveal" style="transition-delay:0.28s"><span class="fstat-icon">🌾</span><strong>Traditional Farming</strong></div>
+                <div class="fstat reveal" style="transition-delay:0.36s"><span class="fstat-icon">❤️</span><strong>10% Profit for Education</strong></div>
+                <div class="fstat reveal" style="transition-delay:0.44s"><span class="fstat-icon">🤝</span><strong>Trusted by Families</strong></div>
+            </div>
+
+            <div class="founder-cta reveal" style="transition-delay:0.5s">
+                <button class="fbtn fbtn-primary" id="watchStoryBtn">▶ Watch Our Story</button>
+                <a href="all-products.html" class="fbtn fbtn-secondary">Explore Our Products</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- ─── Customer Reviews ─── -->
+    <div class="reviews" id="reviews">
+        <div class="reviews-header">
+            <span class="reviews-tag">💚 WHAT OUR CUSTOMERS SAY</span>
+            <h2>Loved by Families Across India</h2>
+            <div class="reviews-rating">
+                <strong>4.9</strong>
+                <span class="stars">★★★★★</span>
+                <span>Trusted by <strong>2,000+</strong> happy families</span>
+            </div>
+        </div>
+
+        <div class="reviews-grid">
+            <article class="review-card" style="--d:.05s">
+                <div class="rc-inner">
+                    <div class="review-top">
+                        <img class="review-avatar" src="assets/Vadhanya-pongal-theme-3-150x150.webp" alt="Lakshmi R">
+                        <div class="review-who">
+                            <strong>Lakshmi R.</strong>
+                            <span class="review-verified">✓ Verified Buyer</span>
+                        </div>
+                    </div>
+                    <div class="review-stars">★★★★★</div>
+                    <p>The cold-pressed groundnut oil smells exactly like the one my grandmother used to make. Our pongal and dosa taste so much better now!</p>
+                    <div class="review-actions">
+                        <span class="review-buy">Bought: Cold Pressed Groundnut Oil <i>→</i></span>
+                        <button class="review-like" type="button" aria-label="Like this review"><span class="like-heart">♡</span></button>
+                    </div>
+                </div>
+            </article>
+
+            <article class="review-card" style="--d:.15s">
+                <div class="rc-inner">
+                    <div class="review-top">
+                        <img class="review-avatar" src="assets/Vadhanya-pongal-theme-4-150x150.webp" alt="Murugan K">
+                        <div class="review-who">
+                            <strong>Murugan K.</strong>
+                            <span class="review-verified">✓ Verified Buyer</span>
+                        </div>
+                    </div>
+                    <div class="review-stars">★★★★★</div>
+                    <p>As a diabetic, I'm very careful with food. Vadhanya's millet kanji mix has become our daily breakfast for the past three months — completely natural, no chemicals, and such a wholesome taste. It's one of the few brands I trust completely.</p>
+                    <div class="review-actions">
+                        <span class="review-buy">Bought: Millet Kanji Mix <i>→</i></span>
+                        <button class="review-like" type="button" aria-label="Like this review"><span class="like-heart">♡</span></button>
+                    </div>
+                </div>
+            </article>
+
+            <article class="review-card" style="--d:.25s">
+                <div class="rc-inner">
+                    <div class="review-top">
+                        <img class="review-avatar" src="assets/Vadhanya-pongal-theme-6-150x150.webp" alt="Priya S">
+                        <div class="review-who">
+                            <strong>Priya S.</strong>
+                            <span class="review-verified">✓ Verified Buyer</span>
+                        </div>
+                    </div>
+                    <div class="review-stars">★★★★★</div>
+                    <p>The pure cow ghee is so rich and golden — you can tell it's made the traditional way. My whole family has switched to Vadhanya and we all love it.</p>
+                    <div class="review-actions">
+                        <span class="review-buy">Bought: Pure Cow Ghee <i>→</i></span>
+                        <button class="review-like" type="button" aria-label="Like this review"><span class="like-heart">♡</span></button>
+                    </div>
+                </div>
+            </article>
+
+            <article class="review-card" style="--d:.35s">
+                <div class="rc-inner">
+                    <div class="review-top">
+                        <img class="review-avatar" src="assets/Vadhanya-pongal-theme-5-150x150.webp" alt="Ravi Kumar">
+                        <div class="review-who">
+                            <strong>Ravi Kumar</strong>
+                            <span class="review-verified">✓ Verified Buyer</span>
+                        </div>
+                    </div>
+                    <div class="review-stars">★★★★★</div>
+                    <p>Genuine traditional sathu maavu, just like what my mother used to prepare. Healthy for my kids, and it's a relief to finally find a brand I can trust completely. The quality has been consistent on every single order.</p>
+                    <div class="review-actions">
+                        <span class="review-buy">Bought: Sathu Maavu Mix <i>→</i></span>
+                        <button class="review-like" type="button" aria-label="Like this review"><span class="like-heart">♡</span></button>
+                    </div>
+                </div>
+            </article>
+
+            <article class="review-card" style="--d:.45s">
+                <div class="rc-inner">
+                    <div class="review-top">
+                        <img class="review-avatar" src="assets/Vadhanya-pongal-theme-4-150x150.webp" alt="Akash">
+                        <div class="review-who">
+                            <strong>Akash</strong>
+                            <span class="review-verified">✓ Verified Buyer</span>
+                        </div>
+                    </div>
+                    <div class="review-stars">★★★★★</div>
+                    <p>The fish curry masala brings back the exact flavour of home-cooked Tamil food. Fresh and aromatic — no fillers at all.</p>
+                    <div class="review-actions">
+                        <span class="review-buy">Bought: Fish Curry Masala <i>→</i></span>
+                        <button class="review-like" type="button" aria-label="Like this review"><span class="like-heart">♡</span></button>
+                    </div>
+                </div>
+            </article>
+
+            <article class="review-card" style="--d:.55s">
+                <div class="rc-inner">
+                    <div class="review-top">
+                        <img class="review-avatar" src="assets/Vadhanya-pongal-theme-6-150x150.webp" alt="Varshini">
+                        <div class="review-who">
+                            <strong>Varshini</strong>
+                            <span class="review-verified">✓ Verified Buyer</span>
+                        </div>
+                    </div>
+                    <div class="review-stars">★★★★★</div>
+                    <p>Ordered the coconut oil and it's pure and thick with a lovely natural smell. Perfect for hair and skin — definitely ordering again!</p>
+                    <div class="review-actions">
+                        <span class="review-buy">Bought: Natural Coconut Oil <i>→</i></span>
+                        <button class="review-like" type="button" aria-label="Like this review"><span class="like-heart">♡</span></button>
+                    </div>
+                </div>
+            </article>
+        </div>
+
+        <!-- ─── Share Your Experience ─── -->
+        <div class="review-interact reveal">
+            <span class="interact-icon">💚</span>
+            <h3>Share Your Experience</h3>
+            <p>How was your Vadhanya experience?</p>
+            <div class="rating-stars" id="ratingStars">
+                <span class="rate-star" data-val="1">★</span>
+                <span class="rate-star" data-val="2">★</span>
+                <span class="rate-star" data-val="3">★</span>
+                <span class="rate-star" data-val="4">★</span>
+                <span class="rate-star" data-val="5">★</span>
+            </div>
+            <div class="rating-feedback" id="ratingFeedback">Tap a star to rate us</div>
+            <div class="rating-count" id="ratingCount"><strong>2,000+</strong> happy families and counting</div>
+        </div>
+    </div>
+
+    <span class="bg-leaf bg1">🍃</span>
+    <span class="bg-leaf bg2">🌿</span>
+    <span class="bg-leaf bg3">🍂</span>
+</section>
+<!-- ===========================
+    FOUNDER SECTION END
+============================ -->
+
+    <!-- ─── Heritage Feature ─── -->
+    <section class="hmx-story">
+        <div class="hmx-inner">
+
+            <div class="hmx-media hmx-reveal">
+                <div class="hmx-frame">
+                    <img src="assets/77c1e3d0-3436-4b8a-87bf-9533b82e7e22.png" alt="Vadhanya farm heritage">
+                    <div class="hmx-badge">
+                        <svg viewBox="0 0 120 120" width="118" height="118">
+                            <defs>
+                                <path id="hmxCircle" d="M60,60 m-45,0 a45,45 0 1,1 90,0 a45,45 0 1,1 -90,0"/>
+                            </defs>
+                            <circle cx="60" cy="60" r="59" fill="#f5faf6" stroke="#d5e4d8" stroke-width="1.5"/>
+                            <circle cx="60" cy="60" r="32" fill="#1F5E3B"/>
+                            <text font-size="20" x="60" y="68" text-anchor="middle">🌿</text>
+                            <text>
+                                <textPath href="#hmxCircle">100% ORGANIC · NO PRESERVATIVES · FAMILY CRAFTED · </textPath>
+                            </text>
+                        </svg>
+                    </div>
+                    <span class="hmx-chip hmx-chip1">🌾 Farm Fresh</span>
+                    <span class="hmx-chip hmx-chip2">❤️ Family Crafted</span>
+                </div>
+            </div>
+
+            <div class="hmx-content">
+                <span class="hmx-eyebrow hmx-reveal">Our Heritage</span>
+                <h2 class="hmx-reveal">From Our Farm<br>Straight to Your Family</h2>
+                <p class="hmx-lead hmx-reveal">At Vadhanya, every jar, bottle and bag carries the goodness of our own organic farm — grown, pressed and ground the traditional way, so your family gets nothing but honest, wholesome food.</p>
+
+                <ul class="hmx-features hmx-reveal">
+                    <li>
+                        <div class="hmx-f-top"><span class="hmx-f-ico">🌱</span><span class="hmx-f-title">Farm-Fresh, Always</span><span class="hmx-f-arrow">+</span></div>
+                        <p class="hmx-f-note">Sourced straight from our own organic farm and prepared within days — nothing sits in a warehouse.</p>
+                    </li>
+                    <li>
+                        <div class="hmx-f-top"><span class="hmx-f-ico">🏺</span><span class="hmx-f-title">Traditional Methods</span><span class="hmx-f-arrow">+</span></div>
+                        <p class="hmx-f-note">Cold-pressed oils, stone-ground spices and slow-roasted mixes, just as our ancestors made them.</p>
+                    </li>
+                    <li>
+                        <div class="hmx-f-top"><span class="hmx-f-ico">🚫</span><span class="hmx-f-title">No Preservatives</span><span class="hmx-f-arrow">+</span></div>
+                        <p class="hmx-f-note">No chemicals, no artificial flavours, no shortcuts. Just honest, home-style ingredients.</p>
+                    </li>
+                    <li>
+                        <div class="hmx-f-top"><span class="hmx-f-ico">❤️</span><span class="hmx-f-title">Made With Love</span><span class="hmx-f-arrow">+</span></div>
+                        <p class="hmx-f-note">Every product is made with the same care we give our own family — and it shows in the taste.</p>
+                    </li>
+                </ul>
+
+                <div class="hmx-stats hmx-reveal">
+                    <div class="hmx-stat"><span class="hmx-num" data-count="10">0</span><span class="hmx-lbl">Years of Farming</span></div>
+                    <div class="hmx-stat"><span class="hmx-num" data-count="0">0</span><span class="hmx-lbl">Chemicals Used</span></div>
+                    <div class="hmx-stat"><span class="hmx-num" data-count="100" data-suffix="%">0</span><span class="hmx-lbl">Organic</span></div>
+                    <div class="hmx-stat"><span class="hmx-num" data-count="2000">0</span><span class="hmx-lbl">+ Happy Families</span></div>
+                </div>
+
+                <a href="#products" class="hmx-cta hmx-reveal">Explore Our Products <span>→</span></a>
+            </div>
+
+        </div>
+    </section>
+
+    <script>
+        (function () {
+            var revealEls = document.querySelectorAll('.hmx-reveal');
+            if ('IntersectionObserver' in window) {
+                var io = new IntersectionObserver(function (entries) {
+                    entries.forEach(function (e) {
+                        if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
+                    });
+                }, { threshold: 0.18 });
+                revealEls.forEach(function (el) { io.observe(el); });
+            } else {
+                revealEls.forEach(function (el) { el.classList.add('in'); });
+            }
+
+            var featItems = document.querySelectorAll('.hmx-features li');
+            var firstFeat = featItems[0];
+            if (firstFeat) firstFeat.classList.add('open');
+            featItems.forEach(function (li) {
+                li.addEventListener('click', function () {
+                    var wasOpen = li.classList.contains('open');
+                    featItems.forEach(function (o) { o.classList.remove('open'); });
+                    if (!wasOpen) li.classList.add('open');
+                });
+            });
+
+            var nums = document.querySelectorAll('.hmx-num');
+            function animNum(el) {
+                var target = parseInt(el.getAttribute('data-count'), 10);
+                var suffix = el.getAttribute('data-suffix') || '';
+                var dur = 1300;
+                var start = performance.now();
+                function step(now) {
+                    var p = Math.min((now - start) / dur, 1);
+                    var eased = 1 - Math.pow(1 - p, 3);
+                    el.textContent = Math.round(target * eased) + suffix;
+                    if (p < 1) requestAnimationFrame(step);
+                }
+                requestAnimationFrame(step);
+            }
+            if ('IntersectionObserver' in window) {
+                var so = new IntersectionObserver(function (entries) {
+                    entries.forEach(function (e) {
+                        if (e.isIntersecting) { animNum(e.target); so.unobserve(e.target); }
+                    });
+                }, { threshold: 0.6 });
+                nums.forEach(function (n) { so.observe(n); });
+            } else {
+                nums.forEach(function (n) { animNum(n); });
+            }
+        })();
+    </script>
+
+    <!-- ─── Bottom Image Banner ─── -->
+    <section class="hm-img-sec">
+        <img src="assets/46e3c65b-dc4f-40a1-98c6-f14247514e53.png" alt="Vadhanya">
+    </section>
+
+    <!-- ─── Footer ─── -->
+    <footer class="site-footer">
+        <div class="ft-support">
+            <div class="ft-support-inner">
+                <div class="ft-support-head">
+                    <span class="ft-eyebrow">We're here to help</span>
+                    <h3>Have questions? <span style="color:#d99e28;">Contact Vadhanya</span></h3>
+                </div>
+                <div class="ft-support-cards">
+                    <div class="ft-card">
+                        <span class="ft-card-ico">📦</span>
+                        <h4>Track Your Order</h4>
+                        <p>Know where your order is and when it reaches you—fresh and on time.</p>
+                        <a href="#" class="ft-card-btn">Track Order <span aria-hidden="true">→</span></a>
+                    </div>
+                    <div class="ft-card">
+                        <span class="ft-card-ico">🔄</span>
+                        <h4>Return &amp; Refund</h4>
+                        <p>Fair returns and refunds, handled with honesty and care.</p>
+                        <a href="#" class="ft-card-btn">Read More <span aria-hidden="true">→</span></a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="ft-main">
+            <div class="ft-col ft-brand">
+                <img src="assets/cropped-Vadhanya-logo-1-x-1-in-1-300x110.webp" alt="Vadhanya">
+                <p>Vadhanya brings you pure, farm-fresh organic goodness — cold-pressed oils, stone-ground spices and wholesome health mixes made with care.</p>
+                <div class="ft-social">
+                    <a href="#" aria-label="Facebook">
+                        <svg viewBox="0 0 24 24" width="15" height="15" fill="#fff"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>
+                    </a>
+                    <a href="#" aria-label="Instagram">
+                        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#fff" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1.2" fill="#fff" stroke="none"/></svg>
+                    </a>
+                    <a href="#" aria-label="YouTube">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="#fff"><path d="M23 12s0-3.9-.5-5.7c-.3-1-1-1.7-2-2C18.7 4 12 4 12 4s-6.7 0-8.5.3c-1 .3-1.7 1-2 2C1 8.1 1 12 1 12s0 3.9.5 5.7c.3 1 1 1.7 2 2C5.3 20 12 20 12 20s6.7 0 8.5-.3c1-.3 1.7-1 2-2 .5-1.8.5-5.7.5-5.7zM10 15.5v-7l6 3.5-6 3.5z"/></svg>
+                    </a>
+                </div>
+            </div>
+
+            <div class="ft-col">
+                <h4>Useful Links</h4>
+                <ul>
+                    <li><a href="about-us.html">About Us</a></li>
+                    <li><a href="#">Contact Us</a></li>
+                    <li><a href="index.html#products">Best Deals</a></li>
+                    <li><a href="#">FAQs</a></li>
+                </ul>
+            </div>
+
+            <div class="ft-col">
+                <h4>Categories</h4>
+                <ul>
+                    <li><a href="traditional-oils.html">Cold pressed oils</a></li>
+                    <li><a href="health-mixes.html">Health mixes</a></li>
+                    <li><a href="spices-mixes.html">Spices &amp; Masalas</a></li>
+                    <li><a href="index.html#products">New Launches</a></li>
+                </ul>
+            </div>
+
+            <div class="ft-col">
+                <h4>Contact Us</h4>
+                <ul class="ft-contact">
+                    <li><span class="ft-ico">📍</span><span>113, K K Nagar, Pichanoor Pet, Gudiayatham, Vellore, Tamil Nadu-632602</span></li>
+                    <li><span class="ft-ico">📞</span><a href="tel:+919940790241" style="color:inherit;text-decoration:none;">+91 99407 90241</a></li>
+                    <li><span class="ft-ico">✉️</span><a href="mailto:Info@vadhanya.com" style="color:inherit;text-decoration:none;">Info@vadhanya.com</a></li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="ft-news-wrap">
+            <div class="ft-news">
+                <div>
+                    <h4>Subscribe Now</h4>
+                    <p>Get fresh offers &amp; healthy recipes in your inbox.</p>
+                </div>
+                <form class="ft-news-form" id="ftNewsForm">
+                    <input type="email" id="ftNewsEmail" placeholder="Email" required>
+                    <button type="submit">Submit</button>
+                </form>
+                <p class="ft-news-msg" id="ftNewsMsg" style="display:none;">Thank you for subscribing! 🎉</p>
+            </div>
+        </div>
+
+        <div class="ft-bottom">
+            <p>Copyright © 2026 <a href="index.html">vadhanya.com</a></p>
+        </div>
+    </footer>
+
+    <a href="tel:+919XXXXXXXXX" class="float-icon float-phone" aria-label="Call us">
+    <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M6.62 10.79a15.05 15.05 0 006.59 6.59l2.2-2.2a1 1 0 011.01-.24 11.36 11.36 0 003.58.57 1 1 0 011 1V20a1 1 0 01-1 1A17 17 0 013 4a1 1 0 011-1h3.5a1 1 0 011 1 11.36 11.36 0 00.57 3.58 1 1 0 01-.25 1.01l-2.2 2.2z" stroke="#fff" stroke-width="2" fill="#fff"/>
+    </svg>
+</a>
+
+<!-- ─── Search Overlay ─── -->
+<div class="search-overlay" id="searchOverlay">
+    <div class="search-modal">
+        <div class="search-top">
+            <input type="text" id="searchInput" placeholder="Search products..." autocomplete="off">
+            <button class="search-close" id="searchClose">✕</button>
+        </div>
+        <div class="search-results" id="searchResults"></div>
+    </div>
+</div>
+<a href="https://wa.me/919XXXXXXXXX" class="float-icon float-whatsapp" target="_blank" aria-label="Chat on WhatsApp">
+    <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M4.868 43.303l2.694-9.835C5.9 30.59 5.026 27.324 5.027 23.979 5.03 12.942 13.459 4.5 24.465 4.5c5.344.003 10.364 2.079 14.145 5.854 3.78 3.775 5.856 8.798 5.855 14.141-.004 11.039-8.436 19.48-19.475 19.477-3.362-.001-6.667-.902-9.555-2.628L4.868 43.303zM17.557 14.369c-.411-.911-.844-.931-1.235-.947-.32-.013-.686-.013-1.052-.013-.366 0-.96.137-1.463.686C12.789 15.137 11 16.912 11 20.362c0 3.45 2.333 6.784 2.66 7.252.327.468 4.264 7.048 10.573 9.596 5.073 2.05 6.33 1.708 7.473 1.584.973-.106 2.922-1.248 3.332-2.432s.413-2.216.289-2.432c-.124-.216-.457-.347-.956-.608-.499-.26-2.951-1.479-3.408-1.648-.457-.169-.789-.254-1.123.254-.333.508-1.291 1.648-1.583 1.986-.291.338-.583.381-1.082.127-.499-.254-2.107-.804-4.014-2.575-1.483-1.378-2.485-3.079-2.775-3.598-.291-.519-.031-.8.218-1.059.223-.232.498-.606.747-.909.249-.303.332-.518.498-.864.166-.346.083-.648-.042-.907-.124-.259-1.115-2.614-1.527-3.581z" fill="#fff"/>
+    </svg>
+</a>
+
+<!-- ─── Cart Sidebar ─── -->
+<div class="cart-overlay" id="cartOverlay">
+    <div class="cart-sidebar">
+        <div class="cart-header">
+            <h2>Shopping Cart</h2>
+            <button class="cart-close" id="cartClose">✕</button>
+        </div>
+        <div class="cart-items" id="cartItems"></div>
+        <div class="cart-footer">
+            <div class="cart-total-row"><span>Total</span><span id="cartTotal">₹0</span></div>
+            <div class="cart-checkout-wrap" style="display:none">
+                <button class="cart-checkout-btn" onclick="showCheckout()">Proceed to Checkout</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Checkout Panel -->
+    <div class="checkout-panel" id="checkoutPanel">
+        <div class="ck-header">
+            <button class="ck-back" onclick="document.getElementById('checkoutPanel').classList.remove('active')">←</button>
+            <h2>Checkout</h2>
+        </div>
+        <div class="ck-body">
+            <div class="ck-field">
+                <label>Full Name</label>
+                <input type="text" id="ckName" placeholder="Your name">
+            </div>
+            <div class="ck-field">
+                <label>Phone Number</label>
+                <input type="tel" id="ckPhone" placeholder="10-digit mobile number">
+            </div>
+            <div class="ck-field">
+                <label>Delivery Address</label>
+                <textarea id="ckAddr" rows="3" placeholder="House / Flat, Street, Area, City, Pincode"></textarea>
+            </div>
+
+            <div class="ck-order-summary">
+                <h3>Order Summary</h3>
+                <div id="orderItems"></div>
+                <div class="ck-total"><span>Total</span><span id="orderTotal"></span></div>
+            </div>
+
+            <div class="ck-payment">
+                <h3>Payment Method</h3>
+                <div class="ck-pay-option" onclick="document.getElementById('payUPI').checked=true;document.getElementById('upiInfo').classList.add('show')">
+                    <input type="radio" name="payment" id="payUPI" value="upi" onchange="document.getElementById('upiInfo').classList.toggle('show',this.checked)">
+                    <label for="payUPI">UPI Payment</label>
+                </div>
+                <div class="ck-upi-info" id="upiInfo">
+                    <div style="font-size:0.8rem;color:#888;">Pay to this UPI ID:</div>
+                    <div class="ck-upi-id">vadhanya@upi</div>
+                    <div style="font-size:0.78rem;color:#aaa;margin-top:2px;">After payment, your order will be confirmed</div>
+                </div>
+                <div class="ck-pay-option" onclick="document.getElementById('payCOD').checked=true;document.getElementById('upiInfo').classList.remove('show')">
+                    <input type="radio" name="payment" id="payCOD" value="cod" checked onchange="document.getElementById('upiInfo').classList.remove('show')">
+                    <label for="payCOD">Cash on Delivery</label>
+                </div>
+            </div>
+
+            <button class="ck-place-btn" onclick="placeOrder()">Place Order</button>
+        </div>
+    </div>
+</div>
+
+<!-- ─── Order Confirmation ─── -->
+<div class="confirm-overlay" id="orderConfirm">
+    <div class="confirm-modal">
+        <div class="confirm-icon">🙏</div>
+        <h2>Thank You!</h2>
+        <p>Your order has been placed successfully.<br>We will contact you shortly to confirm.</p>
+        <div class="confirm-msg">
+            🌿 <strong>From our family to yours</strong> — every product we make is crafted with the same care we give our own loved ones. Thank you for trusting Vadhanya. We promise to deliver the goodness of tradition, right to your doorstep. ❤️
+        </div>
+        <a href="index.html" class="confirm-btn">Continue Shopping</a>
+    </div>
+</div>
+
+<script src="cart.js"></script>
+<script>
+    const hamburger = document.getElementById('hamburger');
+    const navLinks = document.getElementById('navLinks');
+
+    hamburger.addEventListener('click', () => {
+        navLinks.classList.toggle('open');
+    });
+
+    document.querySelectorAll('.nav-links a').forEach(link => {
+        link.addEventListener('click', () => {
+            navLinks.classList.remove('open');
+        });
+    });
+
+    const revealObserver = new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                entry.target.classList.add('in-view');
+                setTimeout(() => {
+                    entry.target.classList.remove('reveal');
+                    entry.target.classList.remove('in-view');
+                }, 900);
+                revealObserver.unobserve(entry.target);
+            }
+        });
+    }, { threshold: 0.15 });
+
+    document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
+
+    // ─── Review cards: reveal, tilt + shine, like action ───
+    const rcReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const rcObserver = new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                entry.target.classList.add('rc-in');
+                rcObserver.unobserve(entry.target);
+            }
+        });
+    }, { threshold: 0.15 });
+    document.querySelectorAll('.review-card').forEach(c => rcObserver.observe(c));
+
+    document.querySelectorAll('.review-card').forEach(card => {
+        const inner = card.querySelector('.rc-inner');
+        if (!inner || rcReduced) return;
+        card.addEventListener('mousemove', e => {
+            const r = card.getBoundingClientRect();
+            const px = (e.clientX - r.left) / r.width - 0.5;
+            const py = (e.clientY - r.top) / r.height - 0.5;
+            inner.style.setProperty('--rx', (px * 8).toFixed(2) + 'deg');
+            inner.style.setProperty('--ry', (-py * 8).toFixed(2) + 'deg');
+            const sx = ((e.clientX - r.left) / r.width) * 100;
+            const sy = ((e.clientY - r.top) / r.height) * 100;
+            inner.style.setProperty('--sx', (sx - 75) + '%');
+            inner.style.setProperty('--sy', (sy - 75) + '%');
+        });
+        card.addEventListener('mouseleave', () => {
+            inner.style.setProperty('--rx', '0deg');
+            inner.style.setProperty('--ry', '0deg');
+        });
+    });
+
+    const likeIcons = ['💚', '✨', '❤️'];
+    document.querySelectorAll('.review-like').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const liked = btn.classList.toggle('liked');
+            btn.querySelector('.like-heart').textContent = liked ? '♥' : '♡';
+            if (!liked) return;
+            const n = 6 + Math.floor(Math.random() * 4);
+            for (let i = 0; i < n; i++) {
+                const p = document.createElement('span');
+                p.className = 'like-particle';
+                p.textContent = likeIcons[i % likeIcons.length];
+                const ang = (i / n) * Math.PI * 2;
+                const dist = 28 + Math.random() * 26;
+                p.style.setProperty('--px', Math.cos(ang) * dist + 'px');
+                p.style.setProperty('--py', Math.sin(ang) * dist - 28 + 'px');
+                p.style.setProperty('--rot', (Math.random() * 360 - 180) + 'deg');
+                btn.appendChild(p);
+                setTimeout(() => p.remove(), 900);
+            }
+        });
+    });
+
+    const stars = document.querySelectorAll('.rate-star');
+    const feedback = document.getElementById('ratingFeedback');
+    const countEl = document.getElementById('ratingCount');
+    const interact = document.querySelector('.review-interact');
+    let currentRating = 0;
+    const fbByRating = {
+        1: 'Oh no, we are sorry. We will do better. 💛',
+        2: 'Thanks for your honesty — we are improving. 🌱',
+        3: 'Good to know! We are working to be better. 🤗',
+        4: 'So close to perfect! Thank you. 😊',
+        5: 'We are overjoyed you loved it! 💚'
+    };
+    const particleEmojis = ['⭐', '🌟', '💚', '✨', '💛', '🍃'];
+    const light = n => stars.forEach((s, i) => s.classList.toggle('lit', i < n));
+    if (stars.length && feedback) {
+        stars.forEach(s => {
+            s.addEventListener('mouseenter', () => light(+s.dataset.val));
+            s.addEventListener('click', () => {
+                currentRating = +s.dataset.val;
+                light(currentRating);
+                feedback.textContent = fbByRating[currentRating] || '';
+                feedback.classList.remove('pop');
+                void feedback.offsetWidth;
+                feedback.classList.add('pop');
+                if (countEl) {
+                    countEl.classList.remove('bump');
+                    void countEl.offsetWidth;
+                    countEl.classList.add('bump');
+                }
+                burst(currentRating);
+            });
+        });
+        if (interact) {
+            interact.addEventListener('mouseleave', () => light(currentRating));
+        }
+    }
+    function burst(n) {
+        const count = 8 + n * 2;
+        for (let i = 0; i < count; i++) {
+            const p = document.createElement('span');
+            p.className = 'particle';
+            p.textContent = particleEmojis[Math.floor(Math.random() * particleEmojis.length)];
+            const ang = (Math.PI * 2 * i) / count + Math.random() * 0.5;
+            const dist = 60 + Math.random() * 90;
+            p.style.setProperty('--px', Math.cos(ang) * dist + 'px');
+            p.style.setProperty('--py', Math.sin(ang) * dist - 40 + 'px');
+            p.style.setProperty('--rot', (Math.random() * 360 - 180) + 'deg');
+            interact.appendChild(p);
+            setTimeout(() => p.remove(), 1100);
+        }
+    }
+
+    const founderPhoto = document.getElementById('founderPhoto');
+    const founderQuote = document.getElementById('founderQuote');
+    const watchStoryBtn = document.getElementById('watchStoryBtn');
+
+    const founderObserver = new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+            if (!entry.isIntersecting) return;
+            if (entry.target === founderPhoto) {
+                founderPhoto.classList.add('zoom-in');
+                founderObserver.unobserve(founderPhoto);
+            }
+            if (entry.target === founderQuote) {
+                typeQuote();
+                founderObserver.unobserve(founderQuote);
+            }
+        });
+    }, { threshold: 0.35 });
+
+    if (founderPhoto) founderObserver.observe(founderPhoto);
+    if (founderQuote) founderObserver.observe(founderQuote);
+
+    function typeQuote() {
+        const full = '"Healthy food is not just what we grow—it is the foundation of healthier families, stronger communities, and a better future."';
+        let i = 0;
+        founderQuote.textContent = '';
+        (function tick() {
+            if (i <= full.length) {
+                founderQuote.textContent = full.slice(0, i);
+                i++;
+                setTimeout(tick, 16);
+            }
+        })();
+    }
+
+    if (founderPhoto) {
+        window.addEventListener('scroll', () => {
+            const rect = founderPhoto.getBoundingClientRect();
+            const vh = window.innerHeight;
+            if (rect.top < vh && rect.bottom > 0) {
+                const offset = ((vh / 2) - (rect.top + rect.height / 2)) * 0.045;
+                founderPhoto.style.setProperty('--py', offset.toFixed(1) + 'px');
+            }
+        }, { passive: true });
+    }
+
+    if (watchStoryBtn) {
+        watchStoryBtn.addEventListener('click', () => {
+            window.location.href = 'our-story.html';
+        });
+    }
+
+    document.querySelectorAll('.collection-btn').forEach(btn => {
+        btn.addEventListener('click', e => {
+            e.preventDefault();
+            const card = btn.closest('.collection-card');
+            const href = card.getAttribute('href');
+            card.style.transform = 'scale(0.97)';
+            setTimeout(() => { window.location.href = href; }, 180);
+        });
+    });
+
+    document.querySelectorAll('.quick-add').forEach(btn => {
+        btn.addEventListener('click', e => {
+            e.preventDefault();
+            e.stopPropagation();
+            addToCart(btn.dataset.name, parseFloat(btn.dataset.price), btn.dataset.img, btn.dataset.id);
+            btn.style.background = '#1b5e20';
+            btn.textContent = '✓';
+            setTimeout(() => {
+                btn.style.background = '#2e7d32';
+                btn.textContent = '+';
+            }, 900);
+        });
+    });
+
+    document.querySelectorAll('.product-card[data-href]').forEach(card => {
+        card.addEventListener('click', () => {
+            card.style.transform = 'scale(0.96)';
+            setTimeout(() => { window.location.href = card.dataset.href; }, 150);
+        });
+    });
+
+    const products = [
+        { name: "Groundnut Oil", cat: "Cold Pressed Oils", price: "₹333", orig: "₹399", img: "assets/6.webp", link: "product-groundnut-oil.html", desc: "Cold-pressed groundnut oil extracted using traditional wooden mills." },
+        { name: "Natural Coconut Oil", cat: "Cold Pressed Oils", price: "₹432", orig: "₹653", img: "assets/oil2.webp", link: "product-coconut-oil.html", desc: "Pure virgin cold-pressed coconut oil, unrefined and full of natural goodness." },
+        { name: "Pure Cow Ghee", cat: "Traditional Oils", price: "₹1,334", orig: "₹1,699", img: "assets/Vadhanya-Organic-farm-Ghee-.webp", link: "product-pure-cow-ghee.html", desc: "Pure cow ghee made from the milk of grass-fed cows." },
+        { name: "Sathu Maavu Mix", cat: "Health Mixes", price: "₹349", orig: "₹499", img: "assets/sathu maavu.webp", link: "product-sathu-maavu.html", desc: "Traditional nutritious health mix made from millets and grains." },
+        { name: "Millet Kanji Mix", cat: "Health Mixes", price: "₹349", orig: "₹499", img: "assets/14.webp", link: "product-millet-kanji.html", desc: "Healthy millet kanji mix for a nourishing start to your day." },
+        { name: "Chicken Mutton Masala", cat: "Spices & Mixes", price: "₹11.00", orig: "₹13.25", img: "assets/spice 1.webp", link: "#", desc: "Rich, aromatic blend for curries." },
+        { name: "Coriander Powder", cat: "Spices & Mixes", price: "₹15.50", orig: "", img: "assets/spice2.webp", link: "#", desc: "Freshly ground, pure coriander powder." },
+        { name: "Curry leaf Podi", cat: "Spices & Mixes", price: "₹234.00", orig: "₹299.00", img: "assets/spice 3.webp", link: "#", desc: "Nutritious curry leaf powder mix." },
+        { name: "Fish Curry Masala", cat: "Spices & Mixes", price: "₹143.00", orig: "₹199.00", img: "assets/spice4.webp", link: "#", desc: "Coastal-style aromatic spice mix." },
+        { name: "Garam Masala", cat: "Spices & Mixes", price: "₹189.00", orig: "₹256.00", img: "assets/spice5 copy.webp", link: "#", desc: "Premium whole-spice blend." },
+        { name: "Idli Podi", cat: "Spices & Mixes", price: "₹234.00", orig: "₹276.00", img: "assets/spice6.webp", link: "#", desc: "Classic lentil-chili podi for idli." },
+        { name: "Kuzhambu milagai Thool", cat: "Spices & Mixes", price: "₹143.00", orig: "₹199.00", img: "assets/spice7.webp", link: "#", desc: "Traditional kuzhambu chili powder." },
+        { name: "Mama Veetu Sambar podi", cat: "Spices & Mixes", price: "₹286.00", orig: "₹345.00", img: "assets/spice8.webp", link: "#", desc: "Homestyle sambar masala mix." },
+        { name: "Murungai Keerai leaf Idli Podi", cat: "Spices & Mixes", price: "₹239.00", orig: "₹299.00", img: "assets/spice9.webp", link: "#", desc: "Moringa leaf infused idli podi." },
+        { name: "Parupu Podi", cat: "Spices & Mixes", price: "₹234.00", orig: "₹289.00", img: "assets/spice10.webp", link: "#", desc: "Roasted lentil powder mix." },
+        { name: "Pudina Idli Podi", cat: "Spices & Mixes", price: "₹19.50", orig: "", img: "assets/spice11.webp", link: "#", desc: "Mint-flavoured idli podi." },
+        { name: "Red Chilli Powder", cat: "Spices & Mixes", price: "₹123.00", orig: "₹189.00", img: "assets/spice12.webp", link: "#", desc: "Pure, vibrant red chili powder." },
+        { name: "Turmeric Powder", cat: "Spices & Mixes", price: "₹19.50", orig: "", img: "assets/spice13.webp", link: "#", desc: "Pure, unadulterated turmeric powder." }
+    ];
+
+    const searchBtn = document.getElementById('searchBtn');
+    const searchOverlay = document.getElementById('searchOverlay');
+    const searchClose = document.getElementById('searchClose');
+    const searchInput = document.getElementById('searchInput');
+    const searchResults = document.getElementById('searchResults');
+
+    function openSearch() {
+        searchOverlay.classList.add('active');
+        setTimeout(() => searchInput.focus(), 100);
+        document.body.style.overflow = 'hidden';
+    }
+
+    function closeSearch() {
+        searchOverlay.classList.remove('active');
+        document.body.style.overflow = '';
+        searchInput.value = '';
+        searchResults.innerHTML = '';
+    }
+
+    searchBtn.addEventListener('click', openSearch);
+    searchClose.addEventListener('click', closeSearch);
+    searchOverlay.addEventListener('click', e => { if (e.target === searchOverlay) closeSearch(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSearch(); });
+
+    function filterProducts(query) {
+        const q = query.toLowerCase().trim();
+        if (!q) { searchResults.innerHTML = '<div class="sr-hint">Type to search products...</div>'; return; }
+        const matches = products.filter(p =>
+            p.name.toLowerCase().includes(q) ||
+            p.cat.toLowerCase().includes(q) ||
+            p.desc.toLowerCase().includes(q)
+        );
+        if (!matches.length) {
+            searchResults.innerHTML = '<div class="sr-empty">No products found.</div>';
+            return;
+        }
+        let html = '';
+        matches.forEach(p => {
+            html += '<a href="' + p.link + '" class="sr-item" onclick="closeSearch()">';
+            html += '<img src="' + p.img + '" alt="' + p.name + '">';
+            html += '<div class="sr-info">';
+            html += '<span class="sr-cat">' + p.cat + '</span>';
+            html += '<span class="sr-name">' + p.name + '</span>';
+            html += '<span class="sr-prices">' + (p.orig ? '<s>' + p.orig + '</s> ' : '') + p.price + '</span>';
+            html += '</div></a>';
+        });
+        searchResults.innerHTML = html;
+    }
+
+    searchInput.addEventListener('input', function() { filterProducts(this.value); });
+    searchInput.addEventListener('keydown', e => {
+        if (e.key === 'Enter') {
+            const first = searchResults.querySelector('.sr-item');
+            if (first) window.location.href = first.getAttribute('href');
+        }
+    });
+
+    const ftNewsForm = document.getElementById('ftNewsForm');
+    if (ftNewsForm) {
+        ftNewsForm.addEventListener('submit', e => {
+            e.preventDefault();
+            const email = document.getElementById('ftNewsEmail');
+            const msg = document.getElementById('ftNewsMsg');
+            if (!email || !email.value.trim()) return;
+            const btn = ftNewsForm.querySelector('button');
+            btn.textContent = '✓ Subscribed';
+            btn.disabled = true;
+            email.value = '';
+            msg.style.display = 'block';
+            setTimeout(() => {
+                btn.textContent = 'Submit';
+                btn.disabled = false;
+                msg.style.display = 'none';
+            }, 4000);
+        });
+    }
+</script>
+
+</body>
+</html>
