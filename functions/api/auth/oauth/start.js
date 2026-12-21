@@ -46,13 +46,11 @@ export async function onRequestGet({ request, env }) {
 
   const codeVerifier = randomBase64Url(32);
   const codeChallenge = await sha256Base64Url(codeVerifier);
-  const stateNonce = randomBase64Url(16);
   const callbackUrl = `${reqUrl.origin}/api/auth/oauth/callback`;
 
   const cookiePayload = JSON.stringify({
     flow,
     cv: codeVerifier,
-    n: stateNonce,
     orig: reqUrl.origin,
     at: Date.now()
   });

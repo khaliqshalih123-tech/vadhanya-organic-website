@@ -575,6 +575,13 @@
             .auth-success-card { padding: 38px 26px 32px; }
             .ab-leaf { font-size: 2rem; }
         }
+        @media (max-width: 380px) {
+            .auth-header { padding: 8px 4%; gap: 8px; }
+            .auth-home-btn { padding: 6px 12px; font-size: 0.75rem; }
+            .auth-card { padding: 32px 4% 48px; }
+            .auth-field input { padding: 16px 42px 14px 42px; font-size: 0.9rem; }
+            .auth-row { flex-wrap: wrap; gap: 8px; }
+        }
     </style>
 </head>
 <body>
@@ -1033,6 +1040,21 @@
             document.getElementById('authSuccess').classList.add('show');
         }
         function goHome() { window.location.href = 'index.html'; }
+
+        document.querySelectorAll('.auth-link').forEach(link => {
+            if (/forgot password/i.test(link.textContent || '')) {
+                link.addEventListener('click', e => {
+                    e.preventDefault();
+                    setFormBanner(loginForm, 'Self-service password reset is coming soon. Please sign in with Google or contact Info@vadhanya.com for help.');
+                });
+            }
+        });
+        document.querySelectorAll('.auth-terms a').forEach(link => {
+            link.addEventListener('click', e => {
+                e.preventDefault();
+                setFormBanner(signupForm, 'Terms & Privacy summary: your details are used only to fulfill orders and support your account. Contact Info@vadhanya.com for questions.');
+            });
+        });
     </script>
 
 </body>

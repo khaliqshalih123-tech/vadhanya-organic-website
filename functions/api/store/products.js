@@ -77,7 +77,12 @@ export async function onRequestGet({ request, env }) {
     query = `/rest/v1/products?is_active=eq.true&slug=eq.${encodeURIComponent(slug)}&select=${select}&limit=1`;
   }
 
-  const r = await supabaseService(env, query);
+  let r;
+  try {
+    r = await supabaseService(env, query);
+  } catch (_) {
+    return json({ error: 'Catalog service unreachable right now.' }, 502, NO_CACHE_HEADERS);
+  }
   if (!r.ok || !Array.isArray(r.data)) {
     return json({ error: 'Unable to load storefront catalog right now.' }, 502, NO_CACHE_HEADERS);
   }

@@ -14,12 +14,20 @@ import {
   readJson,
   callRpc,
   cleanText,
-  cleanPhone
+  cleanPhone,
+  sanitizeRpcError
 } from '../../_lib/supabase.js';
 
 const ORDER_NUMBER_RE = /^VDH-\d{4}-\d{4,}$/;
 const PHONE_RAW_RE = /^[+\d\s\-()]{10,18}$/;
 const UPI_REF_RE = /^[A-Za-z0-9\-_/\s]{6,64}$/;
+const SAFE_REF_ERRS = [
+  'valid UPI transaction',
+  'Order not found',
+  'Payment reference submission',
+  'already finalized',
+  'Payment record not found'
+];
 
 export async function onRequestPost({ request, env }) {
   if (!isConfigured(env)) return notConfiguredResponse();
@@ -46,15 +54,20 @@ export async function onRequestPost({ request, env }) {
     return json({ error: 'Enter a valid UPI transaction / UTR reference (6–64 characters).' }, 400);
   }
 
-  const rpcRes = await callRpc(env, 'submit_payment_reference_atomic', {
-    p_order_number: orderNumber,
-    p_phone: phone,
-    p_payment_reference: ref,
-    p_customer_note: note
-  });
+  let rpcRes;
+  try {
+    rpcRes = await callRpc(env, 'submit_payment_reference_atomic', {
+      p_order_number: orderNumber,
+      p_phone: phone,
+      p_payment_reference: ref,
+      p_customer_note: note
+    });
+  } catch (_) {
+    return json({ error: 'Payment service is unreachable right now. Please try again.' }, 502);
+  }
 
   if (!rpcRes.ok) {
-    return json({ error: rpcRes.data?.message || 'Unable to submit payment reference.' }, 400);
+    return json({ error: sanitizeRpcError(rpcRes.data?.message, 'Unable to submit payment reference.', SAFE_REF_ERRS) }, 400);
   }
 
   return json({ ok: true, payment: rpcRes.data });

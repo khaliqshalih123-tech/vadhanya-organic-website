@@ -61,13 +61,18 @@ export async function onRequestGet({ request, env }) {
   }
 
   // Exchange one-time PKCE authorization code server-side using publishable key ONLY via apikey header
-  const tokenRes = await supabaseAuth(env, '/token?grant_type=pkce', {
-    method: 'POST',
-    body: {
-      auth_code: authCode,
-      code_verifier: pkce.cv
-    }
-  });
+  let tokenRes;
+  try {
+    tokenRes = await supabaseAuth(env, '/token?grant_type=pkce', {
+      method: 'POST',
+      body: {
+        auth_code: authCode,
+        code_verifier: pkce.cv
+      }
+    });
+  } catch (_) {
+    return redirectClear(request, makeLoginRedirect('oauth_error', 'server_error'));
+  }
 
   if (!tokenRes.ok || !tokenRes.data?.access_token || !tokenRes.data?.user?.id) {
     return redirectClear(request, makeLoginRedirect('oauth_error', 'exchange_failed'));
@@ -98,7 +103,13 @@ export async function onRequestGet({ request, env }) {
   }
 
   // Customer flow: ensure profile row in public.customers (NEVER touches public.admin_users)
-  const prof = await ensureCustomerProfile(env, user);
+  let prof;
+  try {
+    prof = await ensureCustomerProfile(env, user);
+  } catch (_) {
+    try { await supabaseAuth(env, '/logout', { method: 'POST', bearer: accessToken }); } catch (_) {}
+    return redirectClear(request, makeLoginRedirect('oauth_error', 'server_error'));
+  }
   if (!prof.ok) {
     try { await supabaseAuth(env, '/logout', { method: 'POST', bearer: accessToken }); } catch (_) {}
     return redirectClear(request, makeLoginRedirect('oauth_error', 'profile_failed'));

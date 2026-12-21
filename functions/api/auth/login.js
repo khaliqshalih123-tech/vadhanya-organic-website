@@ -24,10 +24,15 @@ export async function onRequestPost({ request, env }) {
     return json({ error: 'Please enter a valid admin email and password.' }, 400);
   }
 
-  const authRes = await supabaseAuth(env, '/token?grant_type=password', {
-    method: 'POST',
-    body: { email, password }
-  });
+  let authRes;
+  try {
+    authRes = await supabaseAuth(env, '/token?grant_type=password', {
+      method: 'POST',
+      body: { email, password }
+    });
+  } catch (_) {
+    return json({ error: 'Authentication service is unreachable right now. Please try again.' }, 502);
+  }
 
   if (!authRes.ok || !authRes.data?.access_token || !authRes.data?.user?.id) {
     return json({ error: 'Invalid email or password.' }, 401);
@@ -44,7 +49,7 @@ export async function onRequestPost({ request, env }) {
   const admin = adminLookup.admin;
   if (!admin) {
     // Revoke session token so non-admins cannot retain a stray token
-    await supabaseAuth(env, '/logout', { method: 'POST', bearer: authRes.data.access_token });
+    try { await supabaseAuth(env, '/logout', { method: 'POST', bearer: authRes.data.access_token }); } catch (_) {}
     return json({ error: 'This account is not authorized to access the Vadhanya Admin Panel.' }, 403);
   }
 

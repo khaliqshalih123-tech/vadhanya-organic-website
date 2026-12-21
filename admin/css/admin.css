@@ -2175,3 +2175,43 @@ body.sidebar-collapsed .sidebar-user { justify-content: center; padding: 8px; }
   body.admin-body { background: #fff !important; }
   .card { box-shadow: none !important; border: 1px solid #ddd !important; }
 }
+
+/* ── Multi-Device Responsive Polish (PC, Laptop, Tablet, Mobile) ── */
+.table-wrap, .table-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.modal, .modal-card, .drawer {
+  max-height: 92dvh;
+  max-width: calc(100vw - 24px);
+}
+.modal-body, .drawer-body {
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (min-width: 1600px) {
+  .admin-content {
+    max-width: 1520px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+}
+
+@media (max-width: 1280px) {
+  .admin-content { padding: 20px 20px 44px; }
+  .grid-kpi-4 { gap: 14px; }
+}
+
+@media (max-width: 480px) {
+  .topbar-page-title {
+    max-width: 145px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .admin-content { padding: 12px 10px 32px; }
+  .modal, .modal-card { width: calc(100vw - 16px) !important; max-width: calc(100vw - 16px) !important; }
+  .drawer { width: 100vw !important; max-width: 100vw !important; }
+}
+

@@ -173,15 +173,58 @@ export function clearCookie(name, request) {
 export function checkSameOrigin(request, env) {
   const method = request.method.toUpperCase();
   if (method === 'GET' || method === 'HEAD' || method === 'OPTIONS') return true;
-  const origin = request.headers.get('Origin');
-  if (!origin) return true; // non-browser / same-origin form post
   const reqOrigin = new URL(request.url).origin;
-  if (origin === reqOrigin) return true;
-  const allowed = (env.ALLOWED_ORIGINS || '')
+  const allowed = (env?.ALLOWED_ORIGINS || '')
     .split(',')
     .map(s => s.trim())
     .filter(Boolean);
-  return allowed.includes(origin);
+  const origin = request.headers.get('Origin');
+  if (origin) {
+    return origin === reqOrigin || allowed.includes(origin);
+  }
+  const fetchSite = (request.headers.get('Sec-Fetch-Site') || '').toLowerCase();
+  if (fetchSite === 'cross-site') return false;
+  const referer = request.headers.get('Referer');
+  if (referer) {
+    try {
+      const refOrigin = new URL(referer).origin;
+      return refOrigin === reqOrigin || allowed.includes(refOrigin);
+    } catch (_) {
+      return false;
+    }
+  }
+  return true; // non-browser / same-origin client without Origin or Referer
+}
+
+export function isAllowedStorageOrAssetUrl(env, value, options = {}) {
+  const s = String(value || '').trim();
+  if (!s) return false;
+  const allowAssets = options.allowAssets !== false;
+  const buckets = Array.isArray(options.buckets) && options.buckets.length
+    ? options.buckets
+    : ['product-images', 'store-assets'];
+  if (allowAssets && (s.startsWith('assets/') || s.startsWith('/assets/'))) {
+    return !s.includes('..') && !/[\r\n"'<>]/.test(s);
+  }
+  const baseUrl = getSupabaseUrl(env);
+  if (!baseUrl) return false;
+  try {
+    const parsed = new URL(s);
+    const base = new URL(baseUrl);
+    if (parsed.protocol !== 'https:' || parsed.origin !== base.origin) return false;
+    return buckets.some(b => parsed.pathname.startsWith(`/storage/v1/object/public/${b}/`));
+  } catch (_) {
+    return false;
+  }
+}
+
+export function sanitizeRpcError(rawMessage, fallback, allowedPrefixes = []) {
+  const msg = String(rawMessage || '').trim();
+  if (!msg) return fallback;
+  if (allowedPrefixes.some(p => msg.toLowerCase().includes(p.toLowerCase()))) {
+    return msg;
+  }
+  return fallback;
 }
 
 export async function supabaseService(env, path, opts = {}) {

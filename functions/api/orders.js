@@ -17,7 +17,8 @@ import {
   callRpc,
   cleanText,
   cleanPhone,
-  isUuid
+  isUuid,
+  sanitizeRpcError
 } from '../_lib/supabase.js';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -134,18 +135,46 @@ export async function onRequestPost({ request, env }) {
   const cookies = parseCookies(request);
   const user = cookies[CUST_COOKIE] ? await getVerifiedUser(env, cookies[CUST_COOKIE]) : null;
 
-  const rpcRes = await callRpc(env, 'create_order_atomic', {
-    p_auth_user_id: user ? user.id : null,
-    p_shipping: shipping,
-    p_items: safeItems,
-    p_payment_method: paymentMethod,
-    p_payment_reference: upiRef,
-    p_customer_note: typeof body.customer_note === 'string' ? cleanText(body.customer_note, 400) : '',
-    p_coupon_code: typeof body.coupon_code === 'string' ? (cleanText(body.coupon_code, 40) || null) : null
-  });
+  const SAFE_ORDER_ERRS = [
+    'Unsupported payment method',
+    'Order must contain',
+    'Customer name is required',
+    'Valid 10-digit phone',
+    'Delivery address is required',
+    'PIN code must be',
+    'Valid email address',
+    'Cash on Delivery is currently disabled',
+    'Manual UPI payment is not enabled',
+    'Invalid cart item',
+    'Item quantity must be',
+    'Invalid item quantity',
+    'Each cart item must include',
+    'Product unavailable',
+    'Invalid product_id',
+    'Product identifier mismatch',
+    'Inventory record missing',
+    'Insufficient stock',
+    'Unable to resolve customer account',
+    'Invalid aggregated quantity'
+  ];
+
+  let rpcRes;
+  try {
+    rpcRes = await callRpc(env, 'create_order_atomic', {
+      p_auth_user_id: user ? user.id : null,
+      p_shipping: shipping,
+      p_items: safeItems,
+      p_payment_method: paymentMethod,
+      p_payment_reference: upiRef,
+      p_customer_note: typeof body.customer_note === 'string' ? cleanText(body.customer_note, 400) : '',
+      p_coupon_code: typeof body.coupon_code === 'string' ? (cleanText(body.coupon_code, 40) || null) : null
+    });
+  } catch (_) {
+    return json({ error: 'Order service is unreachable right now. Please try again.' }, 502);
+  }
 
   if (!rpcRes.ok) {
-    const msg = rpcRes.data?.message || 'Could not place order.';
+    const msg = sanitizeRpcError(rpcRes.data?.message, 'Could not place order. Please review your cart and try again.', SAFE_ORDER_ERRS);
     return json({ error: msg }, 400);
   }
 

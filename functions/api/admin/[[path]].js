@@ -14,7 +14,8 @@ import {
   buildSecretHeaders,
   isMissingColumnError,
   cleanText,
-  isUuid
+  isUuid,
+  isAllowedStorageOrAssetUrl
 } from '../../_lib/supabase.js';
 
 const ALL_ROLES = ['owner', 'order_manager', 'inventory_staff', 'support'];
@@ -58,7 +59,7 @@ async function handleDashboard(env, admin) {
     supabaseService(env, '/rest/v1/store_settings?key=eq.agaram_mission&select=value&limit=1')
   ]);
   if (isMissingColumnError(notifRes)) {
-    notifRes = await supabaseService(env, '/rest/v1/notifications?select=*&order=created_at.desc&limit=12');
+    notifRes = { ok: true, data: [] };
   }
 
   if (!ordRes.ok || !prodRes.ok) {
@@ -225,6 +226,7 @@ async function handleUpload(request, env, admin) {
 }
 
 export async function onRequest(context) {
+  try {
   const { request, env, params } = context;
   const segments = Array.isArray(params.path) ? params.path : (params.path ? [params.path] : []);
   const method = request.method.toUpperCase();
@@ -248,7 +250,7 @@ export async function onRequest(context) {
       supabaseService(env, `/rest/v1/notifications?${notifScope}&is_read=eq.false&select=id`)
     ]);
     if (isMissingColumnError(notif)) {
-      notif = await supabaseService(env, '/rest/v1/notifications?is_read=eq.false&select=id');
+      notif = { ok: true, data: [] };
     }
     const lowStock = (Array.isArray(inv.data) ? inv.data : []).filter(i => i.quantity_on_hand <= i.low_stock_threshold).length;
     return json({
@@ -276,8 +278,15 @@ export async function onRequest(context) {
     const safeImgUrl = (v) => {
       const s = cleanText(v, 400);
       if (!s) return '';
-      if (s.startsWith('https://') || s.startsWith('assets/') || s.startsWith('/assets/')) return s;
-      return '';
+      return isAllowedStorageOrAssetUrl(env, s, { buckets: ['product-images'], allowAssets: true }) ? s : '';
+    };
+    const parseNonNegInt = (v) => {
+      if (typeof v === 'number') return Number.isInteger(v) && v >= 0 && v <= 2147483647 ? v : null;
+      if (typeof v === 'string' && /^\d+$/.test(v.trim())) {
+        const n = Number(v.trim());
+        return Number.isSafeInteger(n) && n >= 0 && n <= 2147483647 ? n : null;
+      }
+      return null;
     };
     if (method === 'GET') {
       const r = await supabaseService(env, `/rest/v1/products?select=${productSelect}&order=created_at.desc`);
@@ -286,6 +295,16 @@ export async function onRequest(context) {
     if (!['owner', 'inventory_staff'].includes(admin.role)) return json({ error: 'Forbidden.' }, 403);
     if (method === 'DELETE') {
       if (!isUuid(id)) return json({ error: 'Invalid product ID.' }, 400);
+      const mvCheck = await supabaseService(
+        env,
+        `/rest/v1/inventory_movements?product_id=eq.${encodeURIComponent(id)}&select=id&limit=1`
+      );
+      if (!mvCheck.ok) {
+        return json({ error: 'Unable to verify product stock history before deletion.' }, 502);
+      }
+      if (Array.isArray(mvCheck.data) && mvCheck.data.length > 0) {
+        return json({ error: 'This product has stock movement history and cannot be deleted. Set it to Inactive (archive) instead to preserve the audit trail.' }, 409);
+      }
       const r = await supabaseService(env, `/rest/v1/products?id=eq.${encodeURIComponent(id)}`, {
         method: 'DELETE',
         headers: { Prefer: 'return=representation' }
@@ -313,10 +332,16 @@ export async function onRequest(context) {
       if (!Number.isFinite(priceVal) || priceVal < 0) return json({ error: 'Valid non-negative sale price is required.' }, 400);
       const mrpVal = body.mrp_inr === '' || body.mrp_inr == null ? null : Number(body.mrp_inr);
       if (mrpVal !== null && (!Number.isFinite(mrpVal) || mrpVal < 0)) return json({ error: 'MRP must be a valid non-negative number.' }, 400);
+      const costVal = body.cost_inr === '' || body.cost_inr == null ? 0 : Number(body.cost_inr);
+      if (!Number.isFinite(costVal) || costVal < 0) return json({ error: 'Cost price must be a valid non-negative number.' }, 400);
+      const initQty = body.quantity_on_hand === '' || body.quantity_on_hand == null ? 0 : parseNonNegInt(body.quantity_on_hand);
+      if (initQty === null) return json({ error: 'Initial stock quantity must be a valid non-negative integer.' }, 400);
+      const initThresh = body.low_stock_threshold === '' || body.low_stock_threshold == null ? 15 : parseNonNegInt(body.low_stock_threshold);
+      if (initThresh === null) return json({ error: 'Low-stock threshold must be a valid non-negative integer.' }, 400);
       const slug = cleanText(body.slug || name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''), 120);
       if (!slug) return json({ error: 'Valid product slug could not be derived.' }, 400);
       const imgUrl = body.image_url ? safeImgUrl(body.image_url) : '';
-      if (body.image_url && !imgUrl) return json({ error: 'Image URL must use https:// or assets/.' }, 400);
+      if (body.image_url && !imgUrl) return json({ error: 'Image URL must use local assets/ or this Supabase product-images storage bucket.' }, 400);
 
       const ins = await supabaseService(env, '/rest/v1/products', {
         method: 'POST', headers: { Prefer: 'return=representation' },
@@ -328,7 +353,7 @@ export async function onRequest(context) {
           unit_label: cleanText(body.unit_label, 60) || 'Pack',
           price_inr: priceVal,
           mrp_inr: mrpVal,
-          cost_inr: Math.max(0, Number(body.cost_inr) || 0),
+          cost_inr: costVal,
           tags: Array.isArray(body.tags) ? body.tags.map(t => cleanText(t, 32)).filter(Boolean) : [],
           is_active: body.is_active !== false
         }
@@ -338,8 +363,8 @@ export async function onRequest(context) {
       const invIns = await supabaseService(env, '/rest/v1/inventory', {
         method: 'POST', body: {
           product_id: created.id,
-          quantity_on_hand: Math.max(0, parseInt(body.quantity_on_hand, 10) || 0),
-          low_stock_threshold: Math.max(0, parseInt(body.low_stock_threshold, 10) || 15),
+          quantity_on_hand: initQty,
+          low_stock_threshold: initThresh,
           batch_code: cleanText(body.batch_code, 40)
         }
       });
@@ -386,11 +411,16 @@ export async function onRequest(context) {
           patch.mrp_inr = mrpVal;
         }
       }
+      if (body.cost_inr !== undefined) {
+        const costVal = body.cost_inr === '' || body.cost_inr == null ? 0 : Number(body.cost_inr);
+        if (!Number.isFinite(costVal) || costVal < 0) return json({ error: 'Cost price must be a valid non-negative number.' }, 400);
+        patch.cost_inr = costVal;
+      }
       if (body.tags !== undefined) patch.tags = Array.isArray(body.tags) ? body.tags.map(t => cleanText(t, 32)).filter(Boolean) : [];
       if (body.is_active !== undefined) patch.is_active = Boolean(body.is_active);
 
       if (body.image_url !== undefined && body.image_url !== '') {
-        if (!safeImgUrl(body.image_url)) return json({ error: 'Image URL must start with https:// or assets/.' }, 400);
+        if (!safeImgUrl(body.image_url)) return json({ error: 'Image URL must use local assets/ or this Supabase product-images storage bucket.' }, 400);
       }
 
       if (Object.keys(patch).length > 0) {
@@ -403,21 +433,30 @@ export async function onRequest(context) {
         if (!Array.isArray(r.data) || !r.data.length) return json({ error: 'Product not found.' }, 404);
       }
 
-      if (body.low_stock_threshold !== undefined) {
-        const thresh = Math.max(0, parseInt(body.low_stock_threshold, 10) || 0);
-        const invCheck = await supabaseService(env, `/rest/v1/inventory?product_id=eq.${encodeURIComponent(id)}&select=product_id&limit=1`);
-        if (invCheck.ok && Array.isArray(invCheck.data) && invCheck.data.length) {
-          const invUpd = await supabaseService(env, `/rest/v1/inventory?product_id=eq.${encodeURIComponent(id)}`, {
-            method: 'PATCH',
-            body: { low_stock_threshold: thresh }
-          });
-          if (!invUpd.ok) return json({ error: invUpd.data?.message || 'Failed to update low-stock threshold.' }, 502);
-        } else {
-          const invIns = await supabaseService(env, '/rest/v1/inventory', {
+      if (body.low_stock_threshold !== undefined && body.low_stock_threshold !== '') {
+        const thresh = parseNonNegInt(body.low_stock_threshold);
+        if (thresh === null) return json({ error: 'Low-stock threshold must be a valid non-negative integer.' }, 400);
+        const invUpd = await supabaseService(env, `/rest/v1/inventory?product_id=eq.${encodeURIComponent(id)}`, {
+          method: 'PATCH',
+          headers: { Prefer: 'return=representation' },
+          body: { low_stock_threshold: thresh }
+        });
+        if (!invUpd.ok) return json({ error: invUpd.data?.message || 'Failed to update low-stock threshold.' }, 502);
+        if (!Array.isArray(invUpd.data) || !invUpd.data.length) {
+          const invIns = await supabaseService(env, '/rest/v1/inventory?on_conflict=product_id', {
             method: 'POST',
+            headers: { Prefer: 'resolution=ignore-duplicates,return=representation' },
             body: { product_id: id, quantity_on_hand: 0, low_stock_threshold: thresh }
           });
           if (!invIns.ok) return json({ error: invIns.data?.message || 'Failed to initialize inventory record.' }, 502);
+          if (!Array.isArray(invIns.data) || !invIns.data.length) {
+            // Concurrent insert won the race — update threshold without touching quantity_on_hand
+            const retryUpd = await supabaseService(env, `/rest/v1/inventory?product_id=eq.${encodeURIComponent(id)}`, {
+              method: 'PATCH',
+              body: { low_stock_threshold: thresh }
+            });
+            if (!retryUpd.ok) return json({ error: retryUpd.data?.message || 'Failed to update low-stock threshold.' }, 502);
+          }
         }
       }
 
@@ -686,6 +725,7 @@ export async function onRequest(context) {
 
   // ── Offers ──
   if (resource === 'offers') {
+    const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
     if (method === 'GET') {
       const r = await supabaseService(env, '/rest/v1/offers?select=*,categories(name)&order=created_at.desc');
       return r.ok ? json({ items: r.data || [] }) : json({ error: 'Failed to load offers.' }, 502);
@@ -701,21 +741,37 @@ export async function onRequest(context) {
       return json({ ok: true, deleted_id: r.data[0].id });
     }
     const body = await readJson(request);
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      return json({ error: 'Invalid JSON request body.' }, 400);
+    }
     if (method === 'POST') {
-      const code = cleanText(body?.code, 40).toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+      const code = cleanText(body.code, 40).toUpperCase().replace(/[^A-Z0-9_-]/g, '');
       if (!code) return json({ error: 'Coupon code is required.' }, 400);
+      const offerType = ['percentage', 'fixed', 'free_shipping'].includes(body.offer_type) ? body.offer_type : 'percentage';
+      const valNum = body.value_num === '' || body.value_num == null ? 0 : Number(body.value_num);
+      if (!Number.isFinite(valNum) || valNum < 0) return json({ error: 'Offer value must be a valid non-negative number.' }, 400);
+      if (offerType === 'percentage' && valNum > 100) return json({ error: 'Percentage discount cannot exceed 100%.' }, 400);
+      const minOrder = body.min_order_inr === '' || body.min_order_inr == null ? 0 : Number(body.min_order_inr);
+      if (!Number.isFinite(minOrder) || minOrder < 0) return json({ error: 'Minimum order amount must be a valid non-negative number.' }, 400);
+      const usageLimit = body.usage_limit === '' || body.usage_limit == null ? 100 : Number(body.usage_limit);
+      if (!Number.isInteger(usageLimit) || usageLimit < 0 || usageLimit > 1000000) return json({ error: 'Usage limit must be a valid non-negative integer.' }, 400);
+      const startsAt = body.starts_at ? cleanText(body.starts_at, 10) : new Date().toISOString().slice(0, 10);
+      if (!DATE_RE.test(startsAt)) return json({ error: 'Start date must be YYYY-MM-DD.' }, 400);
+      const endsAt = body.ends_at ? cleanText(body.ends_at, 10) : null;
+      if (endsAt && !DATE_RE.test(endsAt)) return json({ error: 'End date must be YYYY-MM-DD.' }, 400);
+      if (endsAt && endsAt < startsAt) return json({ error: 'End date cannot be earlier than start date.' }, 400);
       const r = await supabaseService(env, '/rest/v1/offers', {
         method: 'POST', headers: { Prefer: 'return=representation' },
         body: {
           code,
           title: cleanText(body.title, 120) || code,
           description: cleanText(body.description, 400),
-          offer_type: ['percentage', 'fixed', 'free_shipping'].includes(body.offer_type) ? body.offer_type : 'percentage',
-          value_num: Math.max(0, Number(body.value_num) || 0),
-          min_order_inr: Math.max(0, Number(body.min_order_inr) || 0),
-          usage_limit: Math.max(0, parseInt(body.usage_limit, 10) || 100),
-          starts_at: body.starts_at || new Date().toISOString().slice(0, 10),
-          ends_at: body.ends_at || null,
+          offer_type: offerType,
+          value_num: valNum,
+          min_order_inr: minOrder,
+          usage_limit: usageLimit,
+          starts_at: startsAt,
+          ends_at: endsAt,
           is_active: body.is_active !== false
         }
       });
@@ -723,25 +779,55 @@ export async function onRequest(context) {
     }
     if (method === 'PATCH' && isUuid(id)) {
       const patch = {};
-      if (body?.is_active !== undefined) patch.is_active = Boolean(body.is_active);
-      if (body?.title !== undefined) patch.title = cleanText(body.title, 120);
-      if (body?.description !== undefined) patch.description = cleanText(body.description, 400);
-      if (body?.value_num !== undefined) patch.value_num = Math.max(0, Number(body.value_num) || 0);
-      if (body?.min_order_inr !== undefined) patch.min_order_inr = Math.max(0, Number(body.min_order_inr) || 0);
-      if (body?.usage_limit !== undefined) patch.usage_limit = Math.max(0, parseInt(body.usage_limit, 10) || 0);
-      if (body?.ends_at !== undefined) patch.ends_at = body.ends_at || null;
-      const r = await supabaseService(env, `/rest/v1/offers?id=eq.${id}`, { method: 'PATCH', body: patch });
-      return r.ok ? json({ ok: true }) : json({ error: 'Update failed.' }, 400);
+      if (body.is_active !== undefined) patch.is_active = Boolean(body.is_active);
+      if (body.title !== undefined) patch.title = cleanText(body.title, 120);
+      if (body.description !== undefined) patch.description = cleanText(body.description, 400);
+      if (body.value_num !== undefined) {
+        const valNum = Number(body.value_num);
+        if (!Number.isFinite(valNum) || valNum < 0) return json({ error: 'Offer value must be a valid non-negative number.' }, 400);
+        if (body.offer_type === 'percentage' && valNum > 100) return json({ error: 'Percentage discount cannot exceed 100%.' }, 400);
+        patch.value_num = valNum;
+      }
+      if (body.min_order_inr !== undefined) {
+        const minOrder = Number(body.min_order_inr);
+        if (!Number.isFinite(minOrder) || minOrder < 0) return json({ error: 'Minimum order amount must be a valid non-negative number.' }, 400);
+        patch.min_order_inr = minOrder;
+      }
+      if (body.usage_limit !== undefined) {
+        const usageLimit = Number(body.usage_limit);
+        if (!Number.isInteger(usageLimit) || usageLimit < 0 || usageLimit > 1000000) return json({ error: 'Usage limit must be a valid non-negative integer.' }, 400);
+        patch.usage_limit = usageLimit;
+      }
+      if (body.ends_at !== undefined) {
+        if (body.ends_at === '' || body.ends_at == null) patch.ends_at = null;
+        else {
+          const endsAt = cleanText(body.ends_at, 10);
+          if (!DATE_RE.test(endsAt)) return json({ error: 'End date must be YYYY-MM-DD.' }, 400);
+          patch.ends_at = endsAt;
+        }
+      }
+      const r = await supabaseService(env, `/rest/v1/offers?id=eq.${encodeURIComponent(id)}`, {
+        method: 'PATCH',
+        headers: { Prefer: 'return=representation' },
+        body: patch
+      });
+      if (!r.ok) return json({ error: 'Update failed.' }, 400);
+      if (!Array.isArray(r.data) || !r.data.length) return json({ error: 'Offer not found.' }, 404);
+      return json({ ok: true, item: r.data[0] });
     }
   }
 
-  // ── Notifications (recipient-scoped per admin; legacy null rows still visible to admins) ──
+  // ── Notifications (recipient-scoped per admin; only owner may modify/delete legacy NULL rows) ──
   if (resource === 'notifications') {
-    const notifScope = adminNotifFilter(admin);
+    const uid = encodeURIComponent(admin.user_id);
+    const notifReadScope = adminNotifFilter(admin);
+    const notifWriteScope = admin.role === 'owner'
+      ? notifReadScope
+      : `recipient_scope=eq.admin&recipient_user_id=eq.${uid}`;
     if (method === 'GET') {
-      let r = await supabaseService(env, `/rest/v1/notifications?${notifScope}&select=*&order=created_at.desc&limit=100`);
+      const r = await supabaseService(env, `/rest/v1/notifications?${notifReadScope}&select=*&order=created_at.desc&limit=100`);
       if (isMissingColumnError(r)) {
-        r = await supabaseService(env, '/rest/v1/notifications?select=*&order=created_at.desc&limit=100');
+        return json({ items: [], unread_count: 0, migration_required: true });
       }
       if (!r.ok) return json({ error: 'Failed to load notifications.' }, 502);
       const items = sanitizeAdminNotifs(r.data, admin.role);
@@ -753,28 +839,25 @@ export async function onRequest(context) {
       const markRead = Boolean(body?.is_read ?? true);
       const patch = { is_read: markRead, read_at: markRead ? new Date().toISOString() : null };
       const target = body?.id && isUuid(body.id)
-        ? `/rest/v1/notifications?${notifScope}&id=eq.${encodeURIComponent(body.id)}`
-        : `/rest/v1/notifications?${notifScope}&is_read=eq.false`;
-      let r = await supabaseService(env, target, { method: 'PATCH', body: patch });
+        ? `/rest/v1/notifications?${notifWriteScope}&id=eq.${encodeURIComponent(body.id)}`
+        : `/rest/v1/notifications?${notifWriteScope}&is_read=eq.false`;
+      const r = await supabaseService(env, target, { method: 'PATCH', body: patch });
       if (isMissingColumnError(r)) {
-        const legacyTarget = body?.id && isUuid(body.id)
-          ? `/rest/v1/notifications?id=eq.${encodeURIComponent(body.id)}`
-          : `/rest/v1/notifications?is_read=eq.false`;
-        r = await supabaseService(env, legacyTarget, { method: 'PATCH', body: { is_read: markRead } });
+        return json({ error: 'Apply migration 0004 before modifying notifications.' }, 409);
       }
       return r.ok ? json({ ok: true }) : json({ error: 'Failed to update notifications.' }, 502);
     }
     if (id === 'clear-read' && method === 'DELETE') {
-      let r = await supabaseService(env, `/rest/v1/notifications?${notifScope}&is_read=eq.true`, { method: 'DELETE' });
+      const r = await supabaseService(env, `/rest/v1/notifications?${notifWriteScope}&is_read=eq.true`, { method: 'DELETE' });
       if (isMissingColumnError(r)) {
-        r = await supabaseService(env, '/rest/v1/notifications?is_read=eq.true', { method: 'DELETE' });
+        return json({ error: 'Apply migration 0004 before modifying notifications.' }, 409);
       }
       return r.ok ? json({ ok: true }) : json({ error: 'Failed to clear read notifications.' }, 502);
     }
     if (method === 'DELETE' && isUuid(id)) {
-      let r = await supabaseService(env, `/rest/v1/notifications?${notifScope}&id=eq.${encodeURIComponent(id)}`, { method: 'DELETE' });
+      const r = await supabaseService(env, `/rest/v1/notifications?${notifWriteScope}&id=eq.${encodeURIComponent(id)}`, { method: 'DELETE' });
       if (isMissingColumnError(r)) {
-        r = await supabaseService(env, `/rest/v1/notifications?id=eq.${encodeURIComponent(id)}`, { method: 'DELETE' });
+        return json({ error: 'Apply migration 0004 before modifying notifications.' }, 409);
       }
       return r.ok ? json({ ok: true }) : json({ error: 'Failed to dismiss notification.' }, 502);
     }
@@ -883,8 +966,8 @@ export async function onRequest(context) {
         if (upiEnabled && !/^[A-Za-z0-9.\-_]{2,64}@[A-Za-z]{2,64}$/.test(upiId)) {
           return json({ error: 'Enter a valid UPI ID (e.g. name@bank) before enabling Manual UPI.' }, 400);
         }
-        if (qrUrl && !qrUrl.startsWith('https://')) {
-          return json({ error: 'UPI QR URL must start with https://.' }, 400);
+        if (qrUrl && !isAllowedStorageOrAssetUrl(env, qrUrl, { buckets: ['store-assets'], allowAssets: false })) {
+          return json({ error: 'UPI QR URL must point to this Supabase project store-assets storage bucket.' }, 400);
         }
         val = {
           cod_enabled: Boolean(raw.cod_enabled),
@@ -943,4 +1026,7 @@ export async function onRequest(context) {
   }
 
   return json({ error: `Unknown admin API route: ${method} /api/admin/${segments.join('/')}` }, 404);
+  } catch (_) {
+    return json({ error: 'Upstream service error. Please try again.' }, 502);
+  }
 }
