@@ -9,7 +9,7 @@ import {
   ADMIN_COOKIE,
   isConfigured,
   parseCookies,
-  getVerifiedUser,
+  getVerifiedUserResult,
   getAdminRecordResult,
   clearCookie
 } from '../_lib/supabase.js';
@@ -55,8 +55,17 @@ export async function onRequest(context) {
     });
   }
 
-  const user = await getVerifiedUser(env, token);
-  if (!user) {
+  const userLookup = await getVerifiedUserResult(env, token);
+  if (!userLookup.ok) {
+    if (userLookup.status === 502) {
+      return new Response(null, {
+        status: 302,
+        headers: {
+          Location: new URL('/admin/login/?oauth_error=server_error', url).toString(),
+          'Cache-Control': 'no-store'
+        }
+      });
+    }
     return new Response(null, {
       status: 302,
       headers: {
@@ -66,6 +75,7 @@ export async function onRequest(context) {
       }
     });
   }
+  const user = userLookup.user;
 
   const adminLookup = await getAdminRecordResult(env, user.id);
   if (!adminLookup.ok) {

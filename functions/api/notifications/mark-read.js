@@ -28,7 +28,12 @@ export async function onRequestPost({ request, env }) {
     path += `&is_read=eq.false`;
   }
 
-  const r = await supabaseService(env, path, { method: 'PATCH', body: patch });
+  let r;
+  try {
+    r = await supabaseService(env, path, { method: 'PATCH', body: patch });
+  } catch (_) {
+    return json({ error: 'Unable to update notification status right now.' }, 502);
+  }
   if (isMissingColumnError(r)) {
     return json({ ok: true, migration_required: true });
   }

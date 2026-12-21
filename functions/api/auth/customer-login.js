@@ -24,21 +24,34 @@ export async function onRequestPost({ request, env }) {
     return json({ error: 'Enter a valid email address and password (min 6 characters).' }, 400);
   }
 
-  const authRes = await supabaseAuth(env, '/token?grant_type=password', {
-    method: 'POST',
-    body: { email, password }
-  });
+  let authRes;
+  try {
+    authRes = await supabaseAuth(env, '/token?grant_type=password', {
+      method: 'POST',
+      body: { email, password }
+    });
+  } catch (_) {
+    return json({ error: 'Authentication service is unreachable right now. Please try again.' }, 502);
+  }
 
+  if (authRes.status >= 500 || authRes.status === 429) {
+    return json({ error: 'Authentication service is temporarily unavailable. Please try again.' }, 502);
+  }
   if (!authRes.ok || !authRes.data?.access_token || !authRes.data?.user?.id) {
     return json({ error: 'Invalid email or password.' }, 401);
   }
 
   const user = authRes.data.user;
-  const custRes = await supabaseService(
-    env,
-    `/rest/v1/customers?auth_user_id=eq.${encodeURIComponent(user.id)}&select=full_name,email,phone&limit=1`
-  );
-  const name = (Array.isArray(custRes.data) && custRes.data[0]?.full_name) || user.user_metadata?.full_name || email.split('@')[0];
+  let custRes = null;
+  try {
+    custRes = await supabaseService(
+      env,
+      `/rest/v1/customers?auth_user_id=eq.${encodeURIComponent(user.id)}&select=full_name,email,phone&limit=1`
+    );
+  } catch (_) {
+    custRes = null;
+  }
+  const name = (custRes && Array.isArray(custRes.data) && custRes.data[0]?.full_name) || user.user_metadata?.full_name || email.split('@')[0];
 
   const ttl = Math.min(86400, Math.max(300, Number(authRes.data.expires_in) || 3600));
   return json(

@@ -268,11 +268,26 @@ export async function callRpc(env, fnName, args) {
   });
 }
 
+export async function getVerifiedUserResult(env, token) {
+  if (!token) return { ok: false, status: 401, user: null, error: 'Missing token.' };
+  let r;
+  try {
+    r = await supabaseAuth(env, '/user', { bearer: token });
+  } catch (_) {
+    return { ok: false, status: 502, user: null, error: 'Authentication service is temporarily unreachable.' };
+  }
+  if (r.status >= 500 || r.status === 429) {
+    return { ok: false, status: 502, user: null, error: 'Authentication service is temporarily unavailable.' };
+  }
+  if (!r.ok || !r.data || !r.data.id) {
+    return { ok: false, status: 401, user: null, error: 'Invalid or expired session.' };
+  }
+  return { ok: true, status: 200, user: r.data, error: null };
+}
+
 export async function getVerifiedUser(env, token) {
-  if (!token) return null;
-  const r = await supabaseAuth(env, '/user', { bearer: token });
-  if (!r.ok || !r.data || !r.data.id) return null;
-  return r.data;
+  const res = await getVerifiedUserResult(env, token);
+  return res.ok ? res.user : null;
 }
 
 export function isMissingColumnError(res) {
@@ -326,8 +341,14 @@ export async function requireAdmin(request, env, allowedRoles = null) {
   if (!token) {
     return { ok: false, response: json({ error: 'Authentication required.' }, 401) };
   }
-  const user = await getVerifiedUser(env, token);
-  if (!user) {
+  const userLookup = await getVerifiedUserResult(env, token);
+  if (!userLookup.ok) {
+    if (userLookup.status === 502) {
+      return {
+        ok: false,
+        response: json({ error: userLookup.error }, 502)
+      };
+    }
     return {
       ok: false,
       response: json({ error: 'Invalid or expired session.' }, 401, {
@@ -335,6 +356,7 @@ export async function requireAdmin(request, env, allowedRoles = null) {
       })
     };
   }
+  const user = userLookup.user;
   const adminLookup = await getAdminRecordResult(env, user.id);
   if (!adminLookup.ok) {
     return {
@@ -371,8 +393,14 @@ export async function requireCustomer(request, env) {
   if (!token) {
     return { ok: false, response: json({ error: 'Authentication required.' }, 401) };
   }
-  const user = await getVerifiedUser(env, token);
-  if (!user) {
+  const userLookup = await getVerifiedUserResult(env, token);
+  if (!userLookup.ok) {
+    if (userLookup.status === 502) {
+      return {
+        ok: false,
+        response: json({ error: userLookup.error }, 502)
+      };
+    }
     return {
       ok: false,
       response: json({ error: 'Invalid or expired customer session.' }, 401, {
@@ -380,44 +408,48 @@ export async function requireCustomer(request, env) {
       })
     };
   }
-  return { ok: true, user, token };
+  return { ok: true, user: userLookup.user, token };
 }
 
 export async function ensureCustomerProfile(env, user) {
   if (!user || !user.id) return { ok: false, customer: null };
-  const existing = await supabaseService(
-    env,
-    `/rest/v1/customers?auth_user_id=eq.${encodeURIComponent(user.id)}&select=id,full_name,email,phone&limit=1`
-  );
-  if (existing.ok && Array.isArray(existing.data) && existing.data.length) {
-    return { ok: true, customer: existing.data[0] };
-  }
-  const meta = user.user_metadata || {};
-  const fallbackName = (user.email || 'Customer').split('@')[0];
-  const fullName = cleanText(meta.full_name || meta.name || fallbackName, 120) || 'Customer';
-  const email = cleanText(user.email || '', 180).toLowerCase() || null;
-  const ins = await supabaseService(env, '/rest/v1/customers', {
-    method: 'POST',
-    headers: { Prefer: 'return=representation' },
-    body: {
-      auth_user_id: user.id,
-      full_name: fullName,
-      email,
-      phone: cleanPhone(meta.phone || '')
-    }
-  });
-  if (!ins.ok || !Array.isArray(ins.data) || !ins.data.length) {
-    // Re-check in case a concurrent tab created the row simultaneously
-    const retry = await supabaseService(
+  try {
+    const existing = await supabaseService(
       env,
       `/rest/v1/customers?auth_user_id=eq.${encodeURIComponent(user.id)}&select=id,full_name,email,phone&limit=1`
     );
-    if (retry.ok && Array.isArray(retry.data) && retry.data.length) {
-      return { ok: true, customer: retry.data[0] };
+    if (existing.ok && Array.isArray(existing.data) && existing.data.length) {
+      return { ok: true, customer: existing.data[0] };
     }
-    return { ok: false, customer: null };
+    const meta = user.user_metadata || {};
+    const fallbackName = (user.email || 'Customer').split('@')[0];
+    const fullName = cleanText(meta.full_name || meta.name || fallbackName, 120) || 'Customer';
+    const email = cleanText(user.email || '', 180).toLowerCase() || null;
+    const ins = await supabaseService(env, '/rest/v1/customers', {
+      method: 'POST',
+      headers: { Prefer: 'return=representation' },
+      body: {
+        auth_user_id: user.id,
+        full_name: fullName,
+        email,
+        phone: cleanPhone(meta.phone || '')
+      }
+    });
+    if (!ins.ok || !Array.isArray(ins.data) || !ins.data.length) {
+      // Re-check in case a concurrent tab created the row simultaneously
+      const retry = await supabaseService(
+        env,
+        `/rest/v1/customers?auth_user_id=eq.${encodeURIComponent(user.id)}&select=id,full_name,email,phone&limit=1`
+      );
+      if (retry.ok && Array.isArray(retry.data) && retry.data.length) {
+        return { ok: true, customer: retry.data[0] };
+      }
+      return { ok: false, customer: null };
+    }
+    return { ok: true, customer: ins.data[0] };
+  } catch (_) {
+    return { ok: false, customer: null, networkError: true };
   }
-  return { ok: true, customer: ins.data[0] };
 }
 
 export function base64UrlEncode(bytes) {

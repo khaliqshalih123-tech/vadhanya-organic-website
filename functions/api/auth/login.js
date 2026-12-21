@@ -34,6 +34,9 @@ export async function onRequestPost({ request, env }) {
     return json({ error: 'Authentication service is unreachable right now. Please try again.' }, 502);
   }
 
+  if (authRes.status >= 500 || authRes.status === 429) {
+    return json({ error: 'Authentication service is temporarily unavailable. Please try again.' }, 502);
+  }
   if (!authRes.ok || !authRes.data?.access_token || !authRes.data?.user?.id) {
     return json({ error: 'Invalid email or password.' }, 401);
   }

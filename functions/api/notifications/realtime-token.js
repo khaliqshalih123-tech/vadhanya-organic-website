@@ -34,11 +34,16 @@ export async function onRequestGet({ request, env }) {
 
   const auth = await requireCustomer(request, env);
   if (!auth.ok) return auth.response;
-  const custRes = await supabaseService(
-    env,
-    `/rest/v1/customers?auth_user_id=eq.${encodeURIComponent(auth.user.id)}&select=id&limit=1`
-  );
-  const customerId = custRes.ok && Array.isArray(custRes.data) && custRes.data[0]?.id ? custRes.data[0].id : null;
+  let custRes = null;
+  try {
+    custRes = await supabaseService(
+      env,
+      `/rest/v1/customers?auth_user_id=eq.${encodeURIComponent(auth.user.id)}&select=id&limit=1`
+    );
+  } catch (_) {
+    custRes = null;
+  }
+  const customerId = custRes && custRes.ok && Array.isArray(custRes.data) && custRes.data[0]?.id ? custRes.data[0].id : null;
   return json({
     configured: true,
     scope: 'customer',

@@ -70,10 +70,15 @@ export async function onRequestGet({ request, env }) {
     return json({ error: 'Invalid status filter.' }, 400, NO_CACHE);
   }
 
-  const custRes = await supabaseService(
-    env,
-    `/rest/v1/customers?auth_user_id=eq.${encodeURIComponent(auth.user.id)}&select=id&limit=1`
-  );
+  let custRes;
+  try {
+    custRes = await supabaseService(
+      env,
+      `/rest/v1/customers?auth_user_id=eq.${encodeURIComponent(auth.user.id)}&select=id&limit=1`
+    );
+  } catch (_) {
+    return json({ error: 'Unable to load customer profile right now.' }, 502, NO_CACHE);
+  }
   if (!custRes.ok) {
     return json({ error: 'Unable to load customer profile.' }, 502, NO_CACHE);
   }
@@ -86,10 +91,15 @@ export async function onRequestGet({ request, env }) {
   const select = 'id,order_number,customer_id,status,payment_method,payment_status,subtotal_inr,discount_inr,shipping_inr,total_inr,shipping_name,shipping_phone,shipping_email,shipping_address,shipping_city,shipping_state,shipping_pincode,created_at,updated_at,order_items(product_id,sku_snapshot,product_name_snapshot,unit_price_inr,quantity,line_total_inr,products(slug,product_images(public_url,is_primary,sort_order))),payments(status,method,payment_reference,submitted_at,verified_at),order_status_history(from_status,to_status,note,created_at)';
 
   if (orderId) {
-    const singleRes = await supabaseService(
-      env,
-      `/rest/v1/orders?customer_id=eq.${encodeURIComponent(customerId)}&id=eq.${encodeURIComponent(orderId)}&select=${select}&limit=1`
-    );
+    let singleRes;
+    try {
+      singleRes = await supabaseService(
+        env,
+        `/rest/v1/orders?customer_id=eq.${encodeURIComponent(customerId)}&id=eq.${encodeURIComponent(orderId)}&select=${select}&limit=1`
+      );
+    } catch (_) {
+      return json({ error: 'Unable to load order right now.' }, 502, NO_CACHE);
+    }
     if (!singleRes.ok || !Array.isArray(singleRes.data)) {
       return json({ error: 'Unable to load order.' }, 502, NO_CACHE);
     }
@@ -108,11 +118,16 @@ export async function onRequestGet({ request, env }) {
   }
 
   const offset = (page - 1) * limit;
-  const listRes = await supabaseService(
-    env,
-    `/rest/v1/orders?${filterClause}&select=${select}&order=created_at.desc&limit=${limit}&offset=${offset}`,
-    { headers: { Prefer: 'count=exact' } }
-  );
+  let listRes;
+  try {
+    listRes = await supabaseService(
+      env,
+      `/rest/v1/orders?${filterClause}&select=${select}&order=created_at.desc&limit=${limit}&offset=${offset}`,
+      { headers: { Prefer: 'count=exact' } }
+    );
+  } catch (_) {
+    return json({ error: 'Unable to load orders right now.' }, 502, NO_CACHE);
+  }
   if (!listRes.ok || !Array.isArray(listRes.data)) {
     return json({ error: 'Unable to load orders.' }, 502, NO_CACHE);
   }

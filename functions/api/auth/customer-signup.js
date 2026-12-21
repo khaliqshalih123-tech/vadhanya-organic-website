@@ -33,11 +33,19 @@ export async function onRequestPost({ request, env }) {
   if (!/^[6-9]\d{9}$/.test(phone)) return json({ error: 'Please enter a valid 10-digit mobile number.' }, 400);
   if (password.length < 8) return json({ error: 'Password must be at least 8 characters.' }, 400);
 
-  const authRes = await supabaseAuth(env, '/signup', {
-    method: 'POST',
-    body: { email, password, data: { full_name: name, phone } }
-  });
+  let authRes;
+  try {
+    authRes = await supabaseAuth(env, '/signup', {
+      method: 'POST',
+      body: { email, password, data: { full_name: name, phone } }
+    });
+  } catch (_) {
+    return json({ error: 'Authentication service is unreachable right now. Please try again.' }, 502);
+  }
 
+  if (authRes.status >= 500 || authRes.status === 429) {
+    return json({ error: 'Authentication service is temporarily unavailable. Please try again.' }, 502);
+  }
   if (!authRes.ok || !authRes.data?.user?.id) {
     return json({ error: authRes.data?.msg || authRes.data?.error_description || 'Could not create account.' }, 400);
   }

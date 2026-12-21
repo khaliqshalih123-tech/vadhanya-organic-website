@@ -18,11 +18,16 @@ export async function onRequestGet({ request, env }) {
     return json({ configured: true, authenticated: false }, status, extra);
   }
 
-  const custRes = await supabaseService(
-    env,
-    `/rest/v1/customers?auth_user_id=eq.${encodeURIComponent(check.user.id)}&select=id,full_name,email,phone&limit=1`
-  );
-  const cust = Array.isArray(custRes.data) && custRes.data[0] ? custRes.data[0] : null;
+  let custRes = null;
+  try {
+    custRes = await supabaseService(
+      env,
+      `/rest/v1/customers?auth_user_id=eq.${encodeURIComponent(check.user.id)}&select=id,full_name,email,phone&limit=1`
+    );
+  } catch (_) {
+    custRes = null;
+  }
+  const cust = custRes && Array.isArray(custRes.data) && custRes.data[0] ? custRes.data[0] : null;
   const fallbackName = (check.user.email || 'Customer').split('@')[0];
   const name = (cust && cust.full_name) || check.user.user_metadata?.full_name || check.user.user_metadata?.name || fallbackName;
 

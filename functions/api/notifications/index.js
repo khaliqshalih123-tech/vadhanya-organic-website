@@ -11,10 +11,15 @@ export async function onRequestGet({ request, env }) {
   if (!auth.ok) return auth.response;
 
   const uid = encodeURIComponent(auth.user.id);
-  const r = await supabaseService(
-    env,
-    `/rest/v1/notifications?recipient_scope=eq.customer&recipient_user_id=eq.${uid}&select=id,category,severity,event_type,title,body,link_route,order_id,payload,is_read,read_at,created_at&order=created_at.desc&limit=50`
-  );
+  let r;
+  try {
+    r = await supabaseService(
+      env,
+      `/rest/v1/notifications?recipient_scope=eq.customer&recipient_user_id=eq.${uid}&select=id,category,severity,event_type,title,body,link_route,order_id,payload,is_read,read_at,created_at&order=created_at.desc&limit=50`
+    );
+  } catch (_) {
+    return json({ error: 'Unable to load notifications right now.' }, 502);
+  }
 
   if (isMissingColumnError(r)) {
     return json({ items: [], unread_count: 0, migration_required: true });
