@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/png" href="favicon.png">
+    <title>Track Order — Vadhanya Organic Farm</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        body { background: #faf8f2; color: #26312a; font-family: 'Poppins', sans-serif; margin: 0; }
+        .trk-header {
+            display: flex; align-items: center; justify-content: space-between; gap: 12px;
+            padding: 12px 5%; background: rgba(255,255,255,0.97);
+            box-shadow: 0 2px 20px rgba(0,0,0,0.06); position: sticky; top: 0; z-index: 1000;
+        }
+        .trk-header img { height: 38px; display: block; }
+        .trk-header .vdn-orders-nav-link { display: none !important; }
+        .trk-nav-actions { display: flex; align-items: center; gap: 10px; flex-wrap: nowrap; }
+
+        .trk-wrap { max-width: 1040px; margin: 26px auto 72px; padding: 0 18px; }
+        .trk-back {
+            display: inline-flex; align-items: center; gap: 6px; font-size: 0.83rem; font-weight: 600;
+            color: #1F5E3B; text-decoration: none; margin-bottom: 14px;
+        }
+        .trk-back:hover { text-decoration: underline; }
+
+        .trk-btn {
+            display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+            padding: 8px 16px; border-radius: 999px; border: 1.5px solid #1F5E3B;
+            background: #fff; color: #1F5E3B; font-weight: 600; font-size: 0.82rem;
+            text-decoration: none; cursor: pointer; font-family: 'Poppins', sans-serif;
+            transition: all 0.18s ease; white-space: nowrap;
+        }
+        .trk-btn:hover { background: #1F5E3B; color: #fff; }
+        .trk-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+        .trk-btn.primary { background: #1F5E3B; color: #fff; }
+        .trk-btn.primary:hover { background: #17482d; }
+        .trk-btn.subtle { border-color: #d4dcd4; color: #36473b; }
+        .trk-btn.subtle:hover { background: #eef4ee; color: #1F5E3B; border-color: #1F5E3B; }
+        .trk-btn.sm { padding: 6px 13px; font-size: 0.78rem; }
+
+        .trk-card {
+            background: #fff; border: 1px solid #e2ddd0; border-radius: 16px;
+            padding: 20px 22px; margin-bottom: 18px; box-shadow: 0 4px 18px rgba(31,94,59,0.045);
+            transition: border-color 0.25s, box-shadow 0.25s;
+        }
+        .trk-card.flash { border-color: #d99e28; box-shadow: 0 0 0 4px rgba(217,158,40,0.22); }
+        .trk-card-head {
+            display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; flex-wrap: wrap;
+        }
+        .trk-title { font-family: 'Playfair Display', serif; color: #1F5E3B; font-size: clamp(1.45rem, 2.8vw, 2rem); margin: 0; line-height: 1.2; }
+        .trk-sub { font-size: 0.82rem; color: #647369; margin: 4px 0 0; }
+        .trk-head-right { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+        .trk-badges { display: flex; gap: 7px; flex-wrap: wrap; justify-content: flex-end; }
+        .trk-badge {
+            display: inline-flex; align-items: center; gap: 5px; padding: 4px 12px; border-radius: 999px;
+            font-size: 0.74rem; font-weight: 600; background: #eef2ec; color: #1F5E3B; white-space: nowrap;
+        }
+        .trk-badge.warn { background: #fbf2da; color: #8c5e0f; }
+        .trk-badge.info { background: #e6f0fb; color: #1c588d; }
+        .trk-badge.ok { background: #e2f3e6; color: #1a5e36; }
+        .trk-badge.bad { background: #fbe9e7; color: #9c3428; }
+        .trk-sync-row { display: flex; align-items: center; gap: 10px; font-size: 0.75rem; color: #647369; }
+        .trk-live-pill {
+            display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px;
+            border-radius: 999px; background: #e8f5ea; color: #1F5E3B; font-size: 0.72rem; font-weight: 600;
+        }
+        .trk-live-pill .dot { width: 7px; height: 7px; border-radius: 50%; background: #2e7d32; }
+
+        /* Status Banner */
+        .trk-banner {
+            margin-top: 16px; padding: 14px 16px; border-radius: 12px;
+            background: #f3f9f4; border: 1px solid #cce3d0; color: #184b2e;
+            display: flex; align-items: flex-start; gap: 12px;
+        }
+        .trk-banner.cancelled { background: #fdf0ee; border-color: #ebc3bd; color: #8c2d22; }
+        .trk-banner-icon { font-size: 1.4rem; line-height: 1; flex-shrink: 0; }
+        .trk-banner strong { display: block; font-size: 0.96rem; margin-bottom: 2px; }
+        .trk-banner p { margin: 0; font-size: 0.83rem; line-height: 1.5; }
+
+        /* 5-Step Progress Timeline */
+        .trk-timeline {
+            display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px;
+            margin-top: 24px; position: relative;
+        }
+        .trk-step {
+            display: flex; flex-direction: column; align-items: center; text-align: center;
+            position: relative; z-index: 1; padding: 0 4px;
+        }
+        .trk-step:not(:last-child)::after {
+            content: ''; position: absolute; top: 18px; left: calc(50% + 22px); right: calc(-50% + 22px);
+            height: 4px; border-radius: 999px; background: #e3dfd4; z-index: 0;
+        }
+        .trk-step.done:not(:last-child)::after { background: #1F5E3B; }
+        .trk-step-dot {
+            width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+            font-size: 0.92rem; font-weight: 700; border: 2px solid #d5d1c6; background: #fff; color: #8b948e;
+            position: relative; z-index: 2; transition: all 0.25s ease;
+        }
+        .trk-step.done .trk-step-dot { background: #1F5E3B; border-color: #1F5E3B; color: #fff; }
+        .trk-step.current .trk-step-dot {
+            background: #1F5E3B; border-color: #d99e28; color: #fff;
+            box-shadow: 0 0 0 5px rgba(217, 158, 40, 0.24);
+        }
+        .trk-step-lbl { font-size: 0.8rem; font-weight: 600; color: #7a857e; margin-top: 10px; line-height: 1.25; }
+        .trk-step.done .trk-step-lbl, .trk-step.current .trk-step-lbl { color: #1F5E3B; }
+        .trk-step-time { font-size: 0.7rem; color: #718076; margin-top: 3px; min-height: 16px; }
+
+        /* Cancelled summary box */
+        .trk-cancel-meta { margin-top: 16px; font-size: 0.84rem; color: #61261f; display: flex; flex-direction: column; gap: 4px; }
+
+        /* 2-col details grid */
+        .trk-grid { display: grid; grid-template-columns: 1.25fr 1fr; gap: 18px; }
+        .trk-sec-title { font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: #1F5E3B; margin: 0 0 12px; }
+        .trk-item-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px dashed #ece8dd; }
+        .trk-item-row:last-child { border-bottom: none; }
+        .trk-thumb { width: 58px; height: 58px; border-radius: 10px; object-fit: cover; border: 1px solid #e7e2d6; background: #f6f4ee; flex-shrink: 0; }
+        .trk-item-info { flex: 1; min-width: 0; }
+        .trk-item-name { font-size: 0.88rem; font-weight: 600; color: #1F5E3B; text-decoration: none; }
+        a.trk-item-name:hover { text-decoration: underline; }
+        .trk-item-meta { font-size: 0.77rem; color: #647369; margin-top: 2px; }
+        .trk-item-price { font-size: 0.88rem; font-weight: 700; color: #1e2d24; white-space: nowrap; }
+
+        .trk-totals { margin-top: 12px; padding-top: 10px; border-top: 1px solid #e8e3d6; }
+        .trk-kv { display: flex; justify-content: space-between; gap: 12px; font-size: 0.84rem; padding: 4px 0; }
+        .trk-kv span:first-child { color: #647369; }
+        .trk-kv.total { font-size: 0.98rem; color: #1F5E3B; border-top: 1px solid #e8e3d6; margin-top: 6px; padding-top: 8px; }
+
+        .trk-addr { font-size: 0.85rem; line-height: 1.6; color: #26312a; }
+        .trk-utr-box { margin-top: 12px; padding: 12px 14px; border-radius: 10px; background: #f5faf6; border: 1px solid #cfe0d2; }
+        .trk-utr-box label { display: block; font-size: 0.78rem; font-weight: 600; color: #1F5E3B; margin-bottom: 6px; }
+        .trk-utr-row { display: flex; gap: 8px; flex-wrap: wrap; }
+        .trk-utr-row input { flex: 1; min-width: 160px; padding: 8px 11px; border: 1px solid #c9d5cb; border-radius: 8px; font-family: 'Poppins', sans-serif; font-size: 0.82rem; }
+
+        .trk-log-item { display: flex; gap: 14px; padding: 10px 0; border-bottom: 1px dashed #ece8dd; align-items: flex-start; }
+        .trk-log-item:last-child { border-bottom: none; }
+        .trk-log-dot { width: 10px; height: 10px; border-radius: 50%; background: #1F5E3B; margin-top: 6px; flex-shrink: 0; }
+        .trk-log-dot.bad { background: #9c3428; }
+        .trk-log-main { flex: 1; min-width: 0; }
+        .trk-log-status { font-size: 0.86rem; font-weight: 600; color: #1e2d24; }
+        .trk-log-note { font-size: 0.79rem; color: #56665b; margin-top: 2px; }
+        .trk-log-time { font-size: 0.74rem; color: #6e7b72; white-space: nowrap; }
+
+        .trk-state-card {
+            background: #fff; border: 1px solid #e2ddd0; border-radius: 16px;
+            padding: 46px 24px; text-align: center; color: #56665b;
+            box-shadow: 0 4px 18px rgba(31,94,59,0.04);
+        }
+        .trk-state-icon { font-size: 2.2rem; margin-bottom: 10px; }
+        .trk-state-card h2 { font-family: 'Playfair Display', serif; color: #1F5E3B; margin: 0 0 8px; font-size: 1.45rem; }
+        .trk-state-card p { margin: 0 auto; max-width: 480px; font-size: 0.88rem; line-height: 1.6; }
+
+        .trk-skel {
+            height: 210px; border-radius: 16px; margin-bottom: 16px;
+            background: linear-gradient(90deg, #f0ede4 25%, #f8f6f0 50%, #f0ede4 75%);
+            background-size: 200% 100%; animation: trkShimmer 1.3s infinite linear;
+        }
+        @keyframes trkShimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+
+        @media (max-width: 820px) {
+            .trk-grid { grid-template-columns: 1fr; }
+            .trk-head-right { align-items: flex-start; }
+            .trk-badges { justify-content: flex-start; }
+        }
+        @media (max-width: 680px) {
+            .trk-header { padding: 10px 4%; }
+            .trk-header img { height: 32px; }
+            .trk-nav-actions { gap: 6px; }
+            .trk-nav-actions .trk-btn { padding: 6px 10px; font-size: 0.74rem; }
+            .trk-wrap { margin-top: 18px; padding: 0 12px; }
+            .trk-card { padding: 16px; }
+            /* Vertical stepper on mobile */
+            .trk-timeline { grid-template-columns: 1fr; gap: 0; margin-top: 18px; }
+            .trk-step { flex-direction: row; align-items: flex-start; text-align: left; gap: 14px; padding: 0 0 18px; }
+            .trk-step:last-child { padding-bottom: 0; }
+            .trk-step:not(:last-child)::after {
+                top: 38px; bottom: 0; left: 17px; right: auto; width: 3px; height: auto;
+            }
+            .trk-step-body { display: flex; flex-direction: column; justify-content: center; min-height: 38px; }
+            .trk-step-lbl { margin-top: 2px; }
+            .trk-log-item { flex-direction: column; gap: 4px; }
+            .trk-log-time { padding-left: 24px; }
+        }
+    </style>
+</head>
+<body>
+    <header class="trk-header">
+        <a href="index.html" aria-label="Vadhanya Organic Farm Home">
+            <img src="assets/cropped-vadhanya-logo-1-x-1-in-1-300x110.webp" alt="Vadhanya Logo">
+        </a>
+        <div class="trk-nav-actions">
+            <button class="cart-btn-wrap" id="cartBtn" aria-label="Shopping Cart">
+                🛒<span class="cart-badge">0</span>
+            </button>
+            <a href="orders.html" class="trk-btn subtle sm">My Orders</a>
+            <button type="button" class="trk-btn sm" id="trkLogoutBtn" style="display:none">Sign Out</button>
+            <a href="login.html" class="trk-btn primary sm" id="trkLoginLink">Login</a>
+        </div>
+    </header>
+
+    <main class="trk-wrap">
+        <a href="orders.html" class="trk-back">← Back to My Orders</a>
+        <div id="trkContent">
+            <div class="trk-skel"></div>
+            <div class="trk-skel" style="height:150px"></div>
+        </div>
+    </main>
+
+    <!-- Shopping Cart & Checkout Drawer (shared cart.js markup) -->
+    <div class="cart-overlay" id="cartOverlay">
+        <div class="cart-sidebar">
+            <div class="cart-header">
+                <h2>Shopping Cart</h2>
+                <button class="cart-close" id="cartClose" aria-label="Close cart">✕</button>
+            </div>
+            <div class="cart-items" id="cartItems"></div>
+            <div class="cart-footer">
+                <div class="cart-total-row"><span>Total</span><span id="cartTotal">₹0</span></div>
+                <div class="cart-checkout-wrap" style="display:none">
+                    <button class="cart-checkout-btn" onclick="showCheckout()">Proceed to Checkout</button>
+                </div>
+            </div>
+        </div>
+        <div class="checkout-panel" id="checkoutPanel">
+            <div class="ck-header">
+                <button class="ck-back" onclick="document.getElementById('checkoutPanel').classList.remove('active')">←</button>
+                <h2>Checkout</h2>
+            </div>
+            <div class="ck-body">
+                <div class="ck-field"><label for="ckName">Full Name</label><input type="text" id="ckName" placeholder="Your name"></div>
+                <div class="ck-field"><label for="ckPhone">Phone Number</label><input type="tel" id="ckPhone" placeholder="10-digit mobile number" maxlength="10"></div>
+                <div class="ck-field"><label for="ckAddr">Delivery Address</label><textarea id="ckAddr" rows="3" placeholder="House / Flat, Street, Area, City, Pincode"></textarea></div>
+                <div class="ck-order-summary">
+                    <h3>Order Summary</h3>
+                    <div id="orderItems"></div>
+                    <div class="ck-total"><span>Total</span><span id="orderTotal"></span></div>
+                </div>
+                <div class="ck-payment">
+                    <h3>Payment Method</h3>
+                    <div class="ck-pay-option" data-pay-option="upi" aria-disabled="true">
+                        <input type="radio" name="payment" id="payUPI" value="upi" disabled>
+                        <label for="payUPI">Manual UPI Payment</label>
+                    </div>
+                    <div class="ck-upi-info" id="upiInfo">
+                        <div style="font-size:0.8rem;color:#5f6e58;">Loading payment options...</div>
+                    </div>
+                    <div class="ck-pay-option" data-pay-option="cod">
+                        <input type="radio" name="payment" id="payCOD" value="cod" checked>
+                        <label for="payCOD">Cash on Delivery</label>
+                    </div>
+                </div>
+                <button class="ck-place-btn" onclick="placeOrder()">Place Order</button>
+            </div>
+        </div>
+    </div>
+    <div class="confirm-overlay" id="orderConfirm">
+        <div class="confirm-modal">
+            <div class="confirm-icon">🌿</div>
+            <h2>Thank You!</h2>
+            <p></p>
+            <button type="button" class="confirm-btn" onclick="closeConfirm(); window.location.reload();">Done</button>
+        </div>
+    </div>
+
+    <script src="cart.js"></script>
+    <script>
+        (function () {
+            const DEFAULT_IMG = 'assets/vadhanya-organic-farm-product-images-2.webp';
+            const SLUG_IMG_FALLBACK = {
+                'groundnut-oil': 'assets/6.webp',
+                'natural-coconut-oil': 'assets/oil2.webp',
+                'coconut-oil': 'assets/oil2.webp',
+                'pure-cow-ghee': 'assets/vadhanya-organic-farm-ghee-.webp',
+                'chicken-mutton-masala': 'assets/spice 1.webp',
+                'coriander-powder': 'assets/spice2.webp',
+                'curry-leaf-podi': 'assets/spice 3.webp',
+                'fish-curry-masala': 'assets/spice4.webp',
+                'garam-masala': 'assets/spice5 copy.webp',
+                'idli-podi': 'assets/spice6.webp',
+                'kuzhambu-milagai-thool': 'assets/spice7.webp',
+                'mama-veetu-sambar-podi': 'assets/spice8.webp',
+                'murungai-keerai-leaf-idli-podi': 'assets/spice9.webp',
+                'murungai-keerai-idli-podi': 'assets/spice9.webp',
+                'parupu-podi': 'assets/spice10.webp',
+                'pudina-idli-podi': 'assets/spice11.webp',
+                'red-chilli-powder': 'assets/spice12.webp',
+                'turmeric-powder': 'assets/spice13.webp',
+                'sathu-maavu-mix': 'assets/sathu maavu.webp',
+                'sathu-maavu': 'assets/sathu maavu.webp',
+                'millet-kanji-mix': 'assets/14.webp',
+                'millet-kanji-masala': 'assets/14.webp'
+            };
+
+            const STEPS = [
+                { key: 'pending', label: 'Order Placed' },
+                { key: 'confirmed', label: 'Confirmed' },
+                { key: 'processing', label: 'Packed & Processing' },
+                { key: 'shipped', label: 'Shipped' },
+                { key: 'delivered', label: 'Delivered' }
+            ];
+
+            const STATUS_MESSAGES = {
+                pending: { icon: '📝', title: 'Order Placed', desc: 'Your order has been received and is awaiting confirmation from Vadhanya Organic Farm.' },
+                confirmed: { icon: '✅', title: 'Order Confirmed', desc: 'Your order is confirmed! Our team is preparing your items.' },
+                processing: { icon: '📦', title: 'Packed & Processing', desc: 'Your farm products are being freshly packed and prepared for dispatch.' },
+                shipped: { icon: '🚚', title: 'Shipped', desc: 'Your order has been dispatched and is on its way to your delivery address.' },
+                delivered: { icon: '🌿', title: 'Delivered', desc: 'Your order has been delivered. Thank you for choosing Vadhanya Organic Farm!' },
+                cancelled: { icon: '✕', title: 'Order Cancelled', desc: 'This order has been cancelled. If you have questions about a payment or refund, please contact our support team.' }
+            };
+
+            const esc = (s) => (typeof escHtml === 'function' ? escHtml(s) : String(s == null ? '' : s)
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;').replace(/'/g, '&#39;'));
+
+            const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+            function safeUrl(u) {
+                const s = String(u || '').trim();
+                if (!s) return '';
+                if (s.startsWith('https://') || s.startsWith('assets/') || s.startsWith('/assets/')) return s;
+                return '';
+            }
+
+            function productImg(it) {
+                const live = safeUrl(it?.image_url);
+                if (live) return live;
+                const slug = String(it?.product_slug || '').trim().toLowerCase();
+                if (slug && SLUG_IMG_FALLBACK[slug]) return SLUG_IMG_FALLBACK[slug];
+                const nameKey = String(it?.product_name_snapshot || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+                if (nameKey && SLUG_IMG_FALLBACK[nameKey]) return SLUG_IMG_FALLBACK[nameKey];
+                return DEFAULT_IMG;
+            }
+
+            function productHref(slug) {
+                const s = String(slug || '').trim().toLowerCase();
+                if (!s) return '';
+                if (s === 'natural-coconut-oil') return 'product-coconut-oil.html';
+                if (s === 'groundnut-oil') return 'product-groundnut-oil.html';
+                if (s === 'millet-kanji-mix') return 'product-millet-kanji.html';
+                if (s === 'pure-cow-ghee') return 'product-pure-cow-ghee.html';
+                if (s === 'sathu-maavu-mix') return 'product-sathu-maavu.html';
+                return 'product.html?slug=' + encodeURIComponent(s);
+            }
+
+            function orderStatusLabel(st) {
+                const m = {
+                    pending: 'Order Placed',
+                    confirmed: 'Confirmed',
+                    processing: 'Packed & Processing',
+                    shipped: 'Shipped',
+                    delivered: 'Delivered',
+                    cancelled: 'Cancelled'
+                };
+                return m[String(st || '').toLowerCase()] || String(st || '—');
+            }
+
+            function payLabel(st) {
+                const m = {
+                    cod: 'Cash on Delivery (COD)',
+                    upi_manual: 'Manual UPI',
+                    pending: 'Pending',
+                    cod_pending: 'COD Pending',
+                    cod_collected: 'COD Collected',
+                    submitted: 'UPI Submitted (Awaiting Verification)',
+                    verified: 'UPI Verified',
+                    rejected: 'Payment Rejected',
+                    refunded: 'Refunded'
+                };
+                return m[String(st || '').toLowerCase()] || String(st || '—');
+            }
+
+            function statusCls(st) {
+                const k = String(st || '').toLowerCase();
+                if (['delivered', 'verified', 'cod_collected'].includes(k)) return 'ok';
+                if (['cancelled', 'rejected', 'refunded'].includes(k)) return 'bad';
+                if (['processing', 'shipped', 'confirmed'].includes(k)) return 'info';
+                if (['pending', 'submitted', 'cod_pending'].includes(k)) return 'warn';
+                return '';
+            }
+
+            function fmtDate(iso) {
+                if (!iso) return '—';
+                const d = new Date(iso);
+                return isNaN(d.getTime()) ? String(iso) : d.toLocaleString('en-IN', {
+                    day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
+                });
+            }
+
+            function fmtINR(n) {
+                return '₹' + Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            }
+
+            const content = document.getElementById('trkContent');
+            const loginLink = document.getElementById('trkLoginLink');
+            const logoutBtn = document.getElementById('trkLogoutBtn');
+            const params = new URLSearchParams(window.location.search);
+            const orderId = (params.get('order') || '').trim();
+
+            let authenticated = false;
+            let lastKnownStatus = '';
+
+            function renderStateCard(icon, title, msg, actionHtml) {
+                content.innerHTML = `
+                    <div class="trk-state-card">
+                        <div class="trk-state-icon">${icon}</div>
+                        <h2>${esc(title)}</h2>
+                        <p>${esc(msg)}</p>
+                        ${actionHtml ? `<div style="margin-top:18px">${actionHtml}</div>` : ''}
+                    </div>
+                `;
+            }
+
+            function renderSignedOut() {
+                loginLink.style.display = '';
+                logoutBtn.style.display = 'none';
+                renderStateCard(
+                    '🔒',
+                    'Sign in to track your order',
+                    'Order tracking is private. Sign in with your customer account to view your order status and delivery details.',
+                    '<a class="trk-btn primary" href="login.html">Go to Login →</a>'
+                );
+            }
+
+            function renderOrder(o, flashChange = false) {
+                const histAsc = [...(o.order_status_history || [])].sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+                const histDesc = [...histAsc].reverse();
+                const statusTimeMap = {};
+                histAsc.forEach(h => {
+                    const key = String(h.to_status || '').toLowerCase();
+                    if (key && !statusTimeMap[key]) statusTimeMap[key] = h.created_at;
+                });
+                if (!statusTimeMap.pending && o.created_at) {
+                    statusTimeMap.pending = o.created_at;
+                }
+
+                const curStatus = String(o.status || 'pending').toLowerCase();
+                const isCancelled = curStatus === 'cancelled';
+                const curIdx = STEPS.findIndex(s => s.key === curStatus);
+                const msgInfo = STATUS_MESSAGES[curStatus] || { icon: '📦', title: orderStatusLabel(curStatus), desc: 'Current order status from our system.' };
+                const cancelEvent = histDesc.find(h => String(h.to_status || '').toLowerCase() === 'cancelled');
+                const pay = Array.isArray(o.payments) ? o.payments[0] : o.payments;
+                const canLateUpi = o.payment_method === 'upi_manual' && o.payment_status === 'pending';
+
+                document.title = `Track ${o.order_number} — Vadhanya Organic Farm`;
+
+                content.innerHTML = `
+                    <section class="trk-card ${flashChange ? 'flash' : ''}" id="trkMainCard">
+                        <div class="trk-card-head">
+                            <div>
+                                <h1 class="trk-title">Order ${esc(o.order_number)}</h1>
+                                <p class="trk-sub">Placed on ${esc(fmtDate(o.created_at))}</p>
+                            </div>
+                            <div class="trk-head-right">
+                                <div class="trk-badges">
+                                    <span class="trk-badge ${statusCls(o.status)}">Order: ${esc(orderStatusLabel(o.status))}</span>
+                                    <span class="trk-badge ${statusCls(o.payment_status)}">Payment: ${esc(payLabel(o.payment_status))}</span>
+                                </div>
+                                <div class="trk-sync-row">
+                                    <span class="trk-live-pill"><span class="dot"></span>Live updates active</span>
+                                    <span>Synced ${esc(new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }))}</span>
+                                    <button type="button" class="trk-btn subtle sm" id="trkRefreshBtn">↻ Refresh</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="trk-banner ${isCancelled ? 'cancelled' : ''}">
+                            <span class="trk-banner-icon">${msgInfo.icon}</span>
+                            <div>
+                                <strong>${esc(msgInfo.title)}</strong>
+                                <p>${esc(msgInfo.desc)}</p>
+                                ${isCancelled && cancelEvent ? `
+                                    <div class="trk-cancel-meta">
+                                        <div><strong>Cancelled on:</strong> ${esc(fmtDate(cancelEvent.created_at))}</div>
+                                        ${cancelEvent.note ? `<div><strong>Note:</strong> ${esc(cancelEvent.note)}</div>` : ''}
+                                    </div>
+                                ` : ''}
+                            </div>
+                        </div>
+
+                        ${!isCancelled ? `
+                            <div class="trk-timeline" aria-label="Order progress timeline">
+                                ${STEPS.map((st, idx) => {
+                                    const isDone = curIdx > idx || (curStatus === 'delivered' && idx === curIdx);
+                                    const isCur = curIdx === idx && curStatus !== 'delivered';
+                                    const ts = statusTimeMap[st.key] && (isDone || isCur) ? fmtDate(statusTimeMap[st.key]) : '';
+                                    return `
+                                        <div class="trk-step ${isDone ? 'done' : ''} ${isCur ? 'current' : ''}">
+                                            <div class="trk-step-dot">${isDone ? '✓' : idx + 1}</div>
+                                            <div class="trk-step-body">
+                                                <div class="trk-step-lbl">${esc(st.label)}</div>
+                                                <div class="trk-step-time">${esc(ts)}</div>
+                                            </div>
+                                        </div>
+                                    `;
+                                }).join('')}
+                            </div>
+                        ` : ''}
+                    </section>
+
+                    <div class="trk-grid">
+                        <section class="trk-card">
+                            <h2 class="trk-sec-title">Order Items</h2>
+                            ${(o.order_items || []).map(it => {
+                                const href = productHref(it.product_slug);
+                                return `
+                                    <div class="trk-item-row">
+                                        <img class="trk-thumb" src="${esc(productImg(it))}" alt="${esc(it.product_name_snapshot || 'Product')}" data-fallback="${esc(DEFAULT_IMG)}">
+                                        <div class="trk-item-info">
+                                            ${href
+                                                ? `<a class="trk-item-name" href="${esc(href)}">${esc(it.product_name_snapshot)}</a>`
+                                                : `<div class="trk-item-name">${esc(it.product_name_snapshot)}</div>`}
+                                            <div class="trk-item-meta">Qty ${Number(it.quantity) || 0} × ${esc(fmtINR(it.unit_price_inr))}</div>
+                                        </div>
+                                        <div class="trk-item-price">${esc(fmtINR(it.line_total_inr))}</div>
+                                    </div>
+                                `;
+                            }).join('')}
+                            <div class="trk-totals">
+                                <div class="trk-kv"><span>Subtotal</span><span>${esc(fmtINR(o.subtotal_inr))}</span></div>
+                                ${Number(o.discount_inr || 0) > 0 ? `<div class="trk-kv"><span>Discount</span><span>−${esc(fmtINR(o.discount_inr))}</span></div>` : ''}
+                                <div class="trk-kv"><span>Shipping</span><span>${esc(fmtINR(o.shipping_inr))}</span></div>
+                                <div class="trk-kv total"><strong>Total</strong><strong>${esc(fmtINR(o.total_inr))}</strong></div>
+                            </div>
+                        </section>
+
+                        <div>
+                            <section class="trk-card">
+                                <h2 class="trk-sec-title">Delivery Address</h2>
+                                <div class="trk-addr">
+                                    <div><strong>${esc(o.shipping_name || '—')}</strong></div>
+                                    <div>${esc(o.shipping_address || '')}${o.shipping_city ? ', ' + esc(o.shipping_city) : ''}${o.shipping_state ? ', ' + esc(o.shipping_state) : ''}${o.shipping_pincode ? ' - ' + esc(o.shipping_pincode) : ''}</div>
+                                    <div>Phone: ${esc(o.shipping_phone || '—')}</div>
+                                    ${o.shipping_email ? `<div>Email: ${esc(o.shipping_email)}</div>` : ''}
+                                </div>
+                            </section>
+
+                            <section class="trk-card">
+                                <h2 class="trk-sec-title">Payment Information</h2>
+                                <div class="trk-kv"><span>Method</span><strong>${esc(payLabel(o.payment_method))}</strong></div>
+                                <div class="trk-kv"><span>Status</span><span class="trk-badge ${statusCls(o.payment_status)}">${esc(payLabel(o.payment_status))}</span></div>
+                                ${pay?.payment_reference ? `<div class="trk-kv"><span>UTR Reference</span><span>${esc(pay.payment_reference)}</span></div>` : ''}
+                                ${pay?.submitted_at ? `<div class="trk-kv"><span>Submitted</span><span>${esc(fmtDate(pay.submitted_at))}</span></div>` : ''}
+                                ${pay?.verified_at ? `<div class="trk-kv"><span>Verified</span><span>${esc(fmtDate(pay.verified_at))}</span></div>` : ''}
+                                ${canLateUpi ? `
+                                    <div class="trk-utr-box">
+                                        <label for="trkUtrInput">Submit Manual UPI Reference / UTR</label>
+                                        <div class="trk-utr-row">
+                                            <input type="text" id="trkUtrInput" maxlength="64" placeholder="Enter 12-digit UTR">
+                                            <button type="button" class="trk-btn primary sm" id="trkUtrBtn">Submit Reference</button>
+                                        </div>
+                                        <div id="trkUtrMsg" style="font-size:0.78rem;margin-top:6px;"></div>
+                                    </div>
+                                ` : ''}
+                            </section>
+                        </div>
+                    </div>
+
+                    ${histDesc.length ? `
+                        <section class="trk-card">
+                            <h2 class="trk-sec-title">Order Status Updates</h2>
+                            ${histDesc.map(h => `
+                                <div class="trk-log-item">
+                                    <span class="trk-log-dot ${String(h.to_status || '').toLowerCase() === 'cancelled' ? 'bad' : ''}"></span>
+                                    <div class="trk-log-main">
+                                        <div class="trk-log-status">${esc(orderStatusLabel(h.to_status))}${h.from_status ? ` <span style="font-weight:400;color:#6e7b72">(from ${esc(orderStatusLabel(h.from_status))})</span>` : ''}</div>
+                                        ${h.note ? `<div class="trk-log-note">${esc(h.note)}</div>` : ''}
+                                    </div>
+                                    <div class="trk-log-time">${esc(fmtDate(h.created_at))}</div>
+                                </div>
+                            `).join('')}
+                        </section>
+                    ` : ''}
+                `;
+
+                content.querySelectorAll('img[data-fallback]').forEach(img => {
+                    img.addEventListener('error', function onErr() {
+                        img.removeEventListener('error', onErr);
+                        img.src = img.dataset.fallback || DEFAULT_IMG;
+                    });
+                });
+
+                document.getElementById('trkRefreshBtn')?.addEventListener('click', () => loadOrder(true));
+
+                const utrBtn = document.getElementById('trkUtrBtn');
+                if (utrBtn) {
+                    utrBtn.addEventListener('click', async () => {
+                        const inp = document.getElementById('trkUtrInput');
+                        const msg = document.getElementById('trkUtrMsg');
+                        const ref = inp.value.trim();
+                        if (ref.length < 6) {
+                            msg.textContent = 'Enter a valid 6–64 character UPI / UTR reference.';
+                            msg.style.color = '#9c3428';
+                            return;
+                        }
+                        utrBtn.disabled = true;
+                        msg.textContent = 'Submitting reference...';
+                        msg.style.color = '#56665b';
+                        try {
+                            const r = await fetch('/api/orders/payment-reference', {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                credentials: 'include',
+                                body: JSON.stringify({ order_number: o.order_number, phone: o.shipping_phone, payment_reference: ref })
+                            });
+                            const d = await r.json().catch(() => ({}));
+                            if (!r.ok) {
+                                msg.textContent = d.error || 'Could not submit payment reference.';
+                                msg.style.color = '#9c3428';
+                                utrBtn.disabled = false;
+                                return;
+                            }
+                            msg.textContent = 'Reference submitted — awaiting manual verification.';
+                            msg.style.color = '#1F5E3B';
+                            setTimeout(() => loadOrder(false), 450);
+                        } catch (_) {
+                            msg.textContent = 'Network error — please try again.';
+                            msg.style.color = '#9c3428';
+                            utrBtn.disabled = false;
+                        }
+                    });
+                }
+
+                if (flashChange) {
+                    setTimeout(() => document.getElementById('trkMainCard')?.classList.remove('flash'), 2200);
+                }
+            }
+
+            async function ensureSession() {
+                const sRes = await fetch('/api/auth/customer-session', { credentials: 'include', cache: 'no-store' }).catch(() => null);
+                const sess = sRes ? await sRes.json().catch(() => null) : null;
+                if (!sess || !sess.configured) {
+                    renderStateCard('⚙️', 'Backend Not Connected', 'Connect Supabase & Cloudflare Pages Functions to track orders.', '');
+                    return false;
+                }
+                if (!sess.authenticated) {
+                    authenticated = false;
+                    renderSignedOut();
+                    return false;
+                }
+                authenticated = true;
+                loginLink.style.display = 'none';
+                logoutBtn.style.display = '';
+                return true;
+            }
+
+            async function loadOrder(showSkeleton = false) {
+                if (!authenticated) {
+                    const ok = await ensureSession();
+                    if (!ok) return;
+                }
+                if (!orderId || !UUID_RE.test(orderId)) {
+                    renderStateCard(
+                        '🔎',
+                        'Invalid Order Link',
+                        'We could not identify that order link. Please open an order from My Orders.',
+                        '<a class="trk-btn primary" href="orders.html">Go to My Orders →</a>'
+                    );
+                    return;
+                }
+                if (showSkeleton) {
+                    content.innerHTML = '<div class="trk-skel"></div><div class="trk-skel" style="height:150px"></div>';
+                }
+                const res = await fetch('/api/customer/orders?id=' + encodeURIComponent(orderId), { credentials: 'include', cache: 'no-store' }).catch(() => null);
+                if (res && res.status === 401) {
+                    authenticated = false;
+                    renderSignedOut();
+                    return;
+                }
+                if (res && res.status === 404) {
+                    renderStateCard(
+                        '🔒',
+                        'Order Not Found',
+                        'Order not found or you do not have access to this order.',
+                        '<a class="trk-btn primary" href="orders.html">Return to My Orders →</a>'
+                    );
+                    return;
+                }
+                const data = res ? await res.json().catch(() => null) : null;
+                const ord = data && (data.item || (Array.isArray(data.items) ? data.items[0] : null));
+                if (!res || !res.ok || !ord) {
+                    renderStateCard(
+                        '⚠️',
+                        'Unable to Load Order',
+                        (data && data.error) || 'Please try again shortly.',
+                        '<button type="button" class="trk-btn primary" id="trkRetryBtn">Try Again</button>'
+                    );
+                    document.getElementById('trkRetryBtn')?.addEventListener('click', () => loadOrder(true));
+                    return;
+                }
+                const changed = Boolean(lastKnownStatus && lastKnownStatus !== ord.status);
+                lastKnownStatus = ord.status;
+                renderOrder(ord, changed);
+            }
+
+            logoutBtn.addEventListener('click', async () => {
+                if (typeof window.vadhanyaCustomerLogout === 'function') {
+                    await window.vadhanyaCustomerLogout();
+                } else {
+                    await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' }).catch(() => {});
+                }
+                window.location.href = 'login.html';
+            });
+
+            window.addEventListener('vadhanya:order-update', (ev) => {
+                if (authenticated && ev.detail && ev.detail.id === orderId) {
+                    loadOrder(false);
+                }
+            });
+            window.addEventListener('vadhanya:customer-notification', (ev) => {
+                const rec = ev.detail;
+                const oid = rec?.order_id || rec?.payload?.order_id || '';
+                if (authenticated && (!oid || oid === orderId)) {
+                    loadOrder(false);
+                }
+            });
+            window.addEventListener('vadhanya:realtime-sync', () => {
+                if (authenticated) loadOrder(false);
+            });
+
+            loadOrder(true);
+        })();
+    </script>
+</body>
+</html>

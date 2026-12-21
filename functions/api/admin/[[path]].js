@@ -1,0 +1,946 @@
+/* ==========================================================================
+   VADHANYA — Privileged Admin REST API (/api/admin/*)
+   Every request verifies the HttpOnly session cookie against Supabase Auth
+   AND checks active admin_users role in PostgreSQL BEFORE executing anything.
+   All metrics come strictly from REAL Supabase rows (ZERO fabricated data).
+   ========================================================================== */
+import {
+  requireAdmin,
+  json,
+  readJson,
+  supabaseService,
+  callRpc,
+  getSupabaseUrl,
+  buildSecretHeaders,
+  isMissingColumnError,
+  cleanText,
+  isUuid
+} from '../../_lib/supabase.js';
+
+const ALL_ROLES = ['owner', 'order_manager', 'inventory_staff', 'support'];
+
+function adminNotifFilter(admin) {
+  const uid = encodeURIComponent(admin.user_id);
+  return `recipient_scope=eq.admin&or=(recipient_user_id.eq.${uid},recipient_user_id.is.null)`;
+}
+
+function sanitizeAdminNotifs(items, role) {
+  const arr = Array.isArray(items) ? items : [];
+  if (role !== 'inventory_staff') return arr;
+  return arr.map(n => {
+    if (!n || !n.payload || (!('customer_name' in n.payload) && !('payment_reference' in n.payload))) return n;
+    const { customer_name: _omitName, payment_reference: _omitRef, ...restPayload } = n.payload;
+    return { ...n, payload: restPayload };
+  });
+}
+
+function parseRangeStart(range) {
+  const d = new Date();
+  d.setUTCHours(0, 0, 0, 0);
+  if (range === '7d') d.setUTCDate(d.getUTCDate() - 6);
+  else if (range === '90d') d.setUTCDate(d.getUTCDate() - 89);
+  else if (range === 'ytd') { d.setUTCMonth(0, 1); }
+  else d.setUTCDate(d.getUTCDate() - 29); // default 30d
+  return d;
+}
+
+function formatDayKey(iso) {
+  return String(iso || '').slice(0, 10);
+}
+
+async function handleDashboard(env, admin) {
+  const notifScope = adminNotifFilter(admin);
+  let [ordRes, prodRes, notifRes, payRes, setRes] = await Promise.all([
+    supabaseService(env, '/rest/v1/orders?select=id,order_number,shipping_name,shipping_city,total_inr,payment_method,payment_status,status,created_at,order_items(quantity,product_name_snapshot)&order=created_at.desc&limit=500'),
+    supabaseService(env, '/rest/v1/products?select=id,sku,name,price_inr,is_active,categories(name,theme),inventory(quantity_on_hand,low_stock_threshold,batch_code)&order=name.asc'),
+    supabaseService(env, `/rest/v1/notifications?${notifScope}&select=*&order=created_at.desc&limit=12`),
+    supabaseService(env, '/rest/v1/payments?select=id,status,method,amount_inr'),
+    supabaseService(env, '/rest/v1/store_settings?key=eq.agaram_mission&select=value&limit=1')
+  ]);
+  if (isMissingColumnError(notifRes)) {
+    notifRes = await supabaseService(env, '/rest/v1/notifications?select=*&order=created_at.desc&limit=12');
+  }
+
+  if (!ordRes.ok || !prodRes.ok) {
+    return json({ error: 'Failed to load dashboard data from database.' }, 502);
+  }
+
+  const orders = Array.isArray(ordRes.data) ? ordRes.data : [];
+  const products = Array.isArray(prodRes.data) ? prodRes.data : [];
+  const notifications = sanitizeAdminNotifs(notifRes.data, admin.role);
+  const payments = Array.isArray(payRes.data) ? payRes.data : [];
+  const agaram = (Array.isArray(setRes.data) && setRes.data[0]?.value) || { enabled: true, percent: 10 };
+
+  const todayKey = new Date().toISOString().slice(0, 10);
+  const activeOrders = orders.filter(o => o.status !== 'cancelled');
+  const todayOrdersList = activeOrders.filter(o => formatDayKey(o.created_at) === todayKey);
+  const todayRevenue = todayOrdersList.reduce((s, o) => s + Number(o.total_inr || 0), 0);
+  const pendingOrders = orders.filter(o => o.status === 'pending').length;
+  const awaitingUpiVerify = payments.filter(p => p.status === 'submitted').length;
+
+  const lowStockItems = products
+    .filter(p => {
+      const inv = p.inventory || {};
+      return p.is_active && Number(inv.quantity_on_hand ?? 0) <= Number(inv.low_stock_threshold ?? 15);
+    })
+    .map(p => ({
+      id: p.id, sku: p.sku, name: p.name, theme: p.categories?.theme || 'health',
+      stock: Number(p.inventory?.quantity_on_hand ?? 0),
+      threshold: Number(p.inventory?.low_stock_threshold ?? 15)
+    }))
+    .sort((a, b) => a.stock - b.stock);
+
+  const statusCounts = ['pending', 'confirmed', 'processing', 'shipped', 'delivered', 'cancelled'].map(st => ({
+    status: st,
+    count: orders.filter(o => o.status === st).length
+  }));
+
+  // Build real daily (last 8 hours/today buckets), weekly (last 7 days), monthly (12 months of current year)
+  const dailyLabels = [];
+  const dailyCurrent = [];
+  for (let i = 7; i >= 0; i--) {
+    const dt = new Date();
+    dt.setMinutes(0, 0, 0);
+    dt.setHours(dt.getHours() - i);
+    const key = dt.toISOString().slice(0, 13);
+    dailyLabels.push(`${dt.getUTCHours().toString().padStart(2, '0')}:00`);
+    dailyCurrent.push(activeOrders.filter(o => String(o.created_at).slice(0, 13) === key).reduce((s, o) => s + Number(o.total_inr || 0), 0));
+  }
+
+  const weeklyLabels = [];
+  const weeklyKeys = [];
+  const weeklyCurrent = [];
+  for (let i = 6; i >= 0; i--) {
+    const dt = new Date();
+    dt.setUTCDate(dt.getUTCDate() - i);
+    const key = dt.toISOString().slice(0, 10);
+    weeklyKeys.push(key);
+    weeklyLabels.push(key.slice(5));
+    weeklyCurrent.push(activeOrders.filter(o => formatDayKey(o.created_at) === key).reduce((s, o) => s + Number(o.total_inr || 0), 0));
+  }
+
+  const year = new Date().getUTCFullYear();
+  const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const monthlyCurrent = monthNames.map((_, mIdx) => {
+    const prefix = `${year}-${String(mIdx + 1).padStart(2, '0')}`;
+    return activeOrders.filter(o => String(o.created_at).startsWith(prefix)).reduce((s, o) => s + Number(o.total_inr || 0), 0);
+  });
+
+  // Top selling products from real order_items
+  const soldMap = {};
+  activeOrders.forEach(o => (o.order_items || []).forEach(it => {
+    const k = it.product_name_snapshot || 'Item';
+    soldMap[k] = (soldMap[k] || 0) + Number(it.quantity || 0);
+  }));
+  const topProducts = Object.entries(soldMap)
+    .map(([name, units]) => ({ name, units }))
+    .sort((a, b) => b.units - a.units)
+    .slice(0, 5);
+
+  const verifiedRevenue = activeOrders
+    .filter(o => o.payment_status === 'verified' || o.payment_status === 'cod_collected')
+    .reduce((s, o) => s + Number(o.total_inr || 0), 0);
+
+  return json({
+    kpis: {
+      todayRevenue,
+      todayOrders: todayOrdersList.length,
+      totalOrders: orders.length,
+      pendingOrders,
+      awaitingUpiVerify,
+      totalProducts: products.filter(p => p.is_active).length,
+      lowStockCount: lowStockItems.length,
+      verifiedRevenue,
+      agaramPercent: Number(agaram.percent || 10),
+      agaramEnabled: Boolean(agaram.enabled)
+    },
+    salesSeries: {
+      daily: { labels: dailyLabels, current: dailyCurrent, orders: todayOrdersList.length, label: 'Real Orders — Last 8 Hours (UTC)' },
+      weekly: { labels: weeklyLabels, current: weeklyCurrent, orders: activeOrders.filter(o => formatDayKey(o.created_at) >= weeklyKeys[0]).length, label: 'Real Orders — Last 7 Days' },
+      monthly: { labels: monthNames, current: monthlyCurrent, orders: activeOrders.filter(o => String(o.created_at).startsWith(String(year))).length, label: `Real Orders — ${year} Monthly` }
+    },
+    statusCounts,
+    lowStockItems: lowStockItems.slice(0, 6),
+    topProducts,
+    recentOrders: admin.role === 'inventory_staff'
+      ? orders.slice(0, 8).map(({ shipping_name: _n, shipping_city: _c, ...safe }) => safe)
+      : orders.slice(0, 8),
+    recentActivity: notifications.slice(0, 8)
+  });
+}
+
+async function handleUpload(request, env, admin) {
+  const form = await request.formData().catch(() => null);
+  if (!form) return json({ error: 'Expected multipart form-data upload.' }, 400);
+  const file = form.get('file');
+  const bucket = String(form.get('bucket') || 'product-images');
+  if (bucket !== 'product-images' && bucket !== 'store-assets') {
+    return json({ error: 'Invalid storage bucket.' }, 400);
+  }
+  if (bucket === 'store-assets' && admin.role !== 'owner') {
+    return json({ error: 'Only store owners can upload UPI QR codes.' }, 403);
+  }
+  if (!file || typeof file.arrayBuffer !== 'function') {
+    return json({ error: 'No image file provided.' }, 400);
+  }
+  const allowedTypes = ['image/webp', 'image/jpeg', 'image/png'];
+  if (!allowedTypes.includes(file.type)) {
+    return json({ error: 'Only WebP, JPEG, or PNG images are permitted.' }, 400);
+  }
+  if (file.size > 2 * 1024 * 1024) {
+    return json({ error: 'Image must be 2 MB or smaller.' }, 400);
+  }
+  const buf = new Uint8Array(await file.arrayBuffer());
+  if (buf.length < 12) {
+    return json({ error: 'File contents do not match a valid PNG, JPEG, or WebP image.' }, 400);
+  }
+  // Magic byte verification
+  const isPng = buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4E && buf[3] === 0x47;
+  const isJpg = buf[0] === 0xFF && buf[1] === 0xD8 && buf[2] === 0xFF;
+  const isWebp = buf[0] === 0x52 && buf[1] === 0x49 && buf[2] === 0x46 && buf[3] === 0x46 &&
+                 buf[8] === 0x57 && buf[9] === 0x45 && buf[10] === 0x42 && buf[11] === 0x50;
+  if (!isPng && !isJpg && !isWebp) {
+    return json({ error: 'File contents do not match a valid PNG, JPEG, or WebP image.' }, 400);
+  }
+
+  const ext = isWebp ? 'webp' : isPng ? 'png' : 'jpg';
+  const verifiedMime = isWebp ? 'image/webp' : isPng ? 'image/png' : 'image/jpeg';
+  const safePath = `${bucket === 'store-assets' ? 'qr' : 'prod'}-${Date.now()}-${crypto.randomUUID().slice(0, 8)}.${ext}`;
+  const supabaseUrl = getSupabaseUrl(env);
+  const uploadUrl = `${supabaseUrl}/storage/v1/object/${bucket}/${safePath}`;
+
+  const upRes = await fetch(uploadUrl, {
+    method: 'POST',
+    headers: buildSecretHeaders(env, {
+      'Content-Type': verifiedMime,
+      'x-upsert': 'false'
+    }),
+    body: buf
+  });
+  if (!upRes.ok) {
+    return json({ error: 'Storage upload failed. Verify storage buckets migration was run.' }, 502);
+  }
+  const publicUrl = `${supabaseUrl}/storage/v1/object/public/${bucket}/${safePath}`;
+  return json({ ok: true, bucket, path: safePath, public_url: publicUrl }, 201);
+}
+
+export async function onRequest(context) {
+  const { request, env, params } = context;
+  const segments = Array.isArray(params.path) ? params.path : (params.path ? [params.path] : []);
+  const method = request.method.toUpperCase();
+  const url = new URL(request.url);
+  const resource = segments[0] || '';
+  const id = segments[1] || '';
+  const sub = segments[2] || '';
+
+  // Base admin authentication check (no route bypasses this)
+  const auth = await requireAdmin(request, env, ALL_ROLES);
+  if (!auth.ok) return auth.response;
+  const { admin } = auth;
+
+  // ── Badges (sidebar counts) ──
+  if (resource === 'badges' && method === 'GET') {
+    const notifScope = adminNotifFilter(admin);
+    let [ord, pay, inv, notif] = await Promise.all([
+      supabaseService(env, '/rest/v1/orders?status=eq.pending&select=id'),
+      supabaseService(env, '/rest/v1/payments?status=eq.submitted&select=id'),
+      supabaseService(env, '/rest/v1/inventory?select=quantity_on_hand,low_stock_threshold'),
+      supabaseService(env, `/rest/v1/notifications?${notifScope}&is_read=eq.false&select=id`)
+    ]);
+    if (isMissingColumnError(notif)) {
+      notif = await supabaseService(env, '/rest/v1/notifications?is_read=eq.false&select=id');
+    }
+    const lowStock = (Array.isArray(inv.data) ? inv.data : []).filter(i => i.quantity_on_hand <= i.low_stock_threshold).length;
+    return json({
+      pendingOrders: Array.isArray(ord.data) ? ord.data.length : 0,
+      pendingPayments: Array.isArray(pay.data) ? pay.data.length : 0,
+      lowStock,
+      unreadNotifs: Array.isArray(notif.data) ? notif.data.length : 0
+    });
+  }
+
+  // ── Dashboard ──
+  if (resource === 'dashboard' && method === 'GET') {
+    return handleDashboard(env, admin);
+  }
+
+  // ── Upload (Supabase Storage) ──
+  if (resource === 'upload' && method === 'POST') {
+    if (!['owner', 'inventory_staff'].includes(admin.role)) return json({ error: 'Forbidden.' }, 403);
+    return handleUpload(request, env, admin);
+  }
+
+  // ── Products ──
+  if (resource === 'products') {
+    const productSelect = '*,categories(id,name,slug,theme),inventory(quantity_on_hand,low_stock_threshold,batch_code,expires_on),product_images(id,public_url,is_primary,sort_order)';
+    const safeImgUrl = (v) => {
+      const s = cleanText(v, 400);
+      if (!s) return '';
+      if (s.startsWith('https://') || s.startsWith('assets/') || s.startsWith('/assets/')) return s;
+      return '';
+    };
+    if (method === 'GET') {
+      const r = await supabaseService(env, `/rest/v1/products?select=${productSelect}&order=created_at.desc`);
+      return r.ok ? json({ items: r.data || [] }) : json({ error: 'Failed to load products.' }, 502);
+    }
+    if (!['owner', 'inventory_staff'].includes(admin.role)) return json({ error: 'Forbidden.' }, 403);
+    if (method === 'DELETE') {
+      if (!isUuid(id)) return json({ error: 'Invalid product ID.' }, 400);
+      const r = await supabaseService(env, `/rest/v1/products?id=eq.${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+        headers: { Prefer: 'return=representation' }
+      });
+      if (!r.ok) {
+        const msg = (r.data && (r.data.message || r.data.details || r.data.error)) || 'Delete failed.';
+        return json({ error: msg }, r.status >= 400 && r.status < 600 ? r.status : 502);
+      }
+      if (!Array.isArray(r.data) || !r.data.length) {
+        return json({ error: 'Product not found.' }, 404);
+      }
+      return json({ ok: true, deleted_id: r.data[0].id });
+    }
+    if (method !== 'POST' && method !== 'PATCH') {
+      return json({ error: `Method ${method} not allowed for /api/admin/products.` }, 405);
+    }
+    const body = await readJson(request);
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      return json({ error: 'Invalid JSON request body.' }, 400);
+    }
+    if (method === 'POST') {
+      const name = cleanText(body.name, 140);
+      if (!name) return json({ error: 'Product name is required.' }, 400);
+      const priceVal = Number(body.price_inr);
+      if (!Number.isFinite(priceVal) || priceVal < 0) return json({ error: 'Valid non-negative sale price is required.' }, 400);
+      const mrpVal = body.mrp_inr === '' || body.mrp_inr == null ? null : Number(body.mrp_inr);
+      if (mrpVal !== null && (!Number.isFinite(mrpVal) || mrpVal < 0)) return json({ error: 'MRP must be a valid non-negative number.' }, 400);
+      const slug = cleanText(body.slug || name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''), 120);
+      if (!slug) return json({ error: 'Valid product slug could not be derived.' }, 400);
+      const imgUrl = body.image_url ? safeImgUrl(body.image_url) : '';
+      if (body.image_url && !imgUrl) return json({ error: 'Image URL must use https:// or assets/.' }, 400);
+
+      const ins = await supabaseService(env, '/rest/v1/products', {
+        method: 'POST', headers: { Prefer: 'return=representation' },
+        body: {
+          name, slug,
+          sku: cleanText(body.sku, 40) || ('VAD-' + Date.now().toString().slice(-5)),
+          category_id: isUuid(body.category_id) ? body.category_id : null,
+          description: cleanText(body.description, 1000),
+          unit_label: cleanText(body.unit_label, 60) || 'Pack',
+          price_inr: priceVal,
+          mrp_inr: mrpVal,
+          cost_inr: Math.max(0, Number(body.cost_inr) || 0),
+          tags: Array.isArray(body.tags) ? body.tags.map(t => cleanText(t, 32)).filter(Boolean) : [],
+          is_active: body.is_active !== false
+        }
+      });
+      if (!ins.ok || !ins.data?.[0]) return json({ error: ins.data?.message || 'Could not create product.' }, 400);
+      const created = ins.data[0];
+      const invIns = await supabaseService(env, '/rest/v1/inventory', {
+        method: 'POST', body: {
+          product_id: created.id,
+          quantity_on_hand: Math.max(0, parseInt(body.quantity_on_hand, 10) || 0),
+          low_stock_threshold: Math.max(0, parseInt(body.low_stock_threshold, 10) || 15),
+          batch_code: cleanText(body.batch_code, 40)
+        }
+      });
+      if (!invIns.ok) {
+        return json({ error: invIns.data?.message || 'Product created, but inventory record failed to initialize.' }, 502);
+      }
+      if (imgUrl) {
+        const imgIns = await supabaseService(env, '/rest/v1/product_images', {
+          method: 'POST', body: { product_id: created.id, storage_path: cleanText(body.image_path, 200), public_url: imgUrl, alt_text: name, is_primary: true }
+        });
+        if (!imgIns.ok) {
+          return json({ error: imgIns.data?.message || 'Product created, but image could not be attached.' }, 502);
+        }
+      }
+      const fresh = await supabaseService(env, `/rest/v1/products?id=eq.${encodeURIComponent(created.id)}&select=${productSelect}&limit=1`);
+      return json({ ok: true, item: (fresh.ok && fresh.data?.[0]) || created }, 201);
+    }
+    if (method === 'PATCH') {
+      if (!isUuid(id)) return json({ error: 'Invalid product ID.' }, 400);
+      const patch = {};
+      if (body.name !== undefined) {
+        const cleanName = cleanText(body.name, 140);
+        if (!cleanName) return json({ error: 'Product name cannot be empty.' }, 400);
+        patch.name = cleanName;
+      }
+      if (body.sku !== undefined) {
+        const cleanSku = cleanText(body.sku, 40);
+        if (!cleanSku) return json({ error: 'SKU cannot be empty.' }, 400);
+        patch.sku = cleanSku;
+      }
+      if (body.category_id !== undefined) patch.category_id = isUuid(body.category_id) ? body.category_id : null;
+      if (body.description !== undefined) patch.description = cleanText(body.description, 1000);
+      if (body.unit_label !== undefined) patch.unit_label = cleanText(body.unit_label, 60);
+      if (body.price_inr !== undefined) {
+        const priceVal = Number(body.price_inr);
+        if (!Number.isFinite(priceVal) || priceVal < 0) return json({ error: 'Sale price must be a valid non-negative number.' }, 400);
+        patch.price_inr = priceVal;
+      }
+      if (body.mrp_inr !== undefined) {
+        if (body.mrp_inr === '' || body.mrp_inr == null) patch.mrp_inr = null;
+        else {
+          const mrpVal = Number(body.mrp_inr);
+          if (!Number.isFinite(mrpVal) || mrpVal < 0) return json({ error: 'MRP must be a valid non-negative number.' }, 400);
+          patch.mrp_inr = mrpVal;
+        }
+      }
+      if (body.tags !== undefined) patch.tags = Array.isArray(body.tags) ? body.tags.map(t => cleanText(t, 32)).filter(Boolean) : [];
+      if (body.is_active !== undefined) patch.is_active = Boolean(body.is_active);
+
+      if (body.image_url !== undefined && body.image_url !== '') {
+        if (!safeImgUrl(body.image_url)) return json({ error: 'Image URL must start with https:// or assets/.' }, 400);
+      }
+
+      if (Object.keys(patch).length > 0) {
+        const r = await supabaseService(env, `/rest/v1/products?id=eq.${encodeURIComponent(id)}`, {
+          method: 'PATCH',
+          headers: { Prefer: 'return=representation' },
+          body: patch
+        });
+        if (!r.ok) return json({ error: r.data?.message || 'Product update failed.' }, 400);
+        if (!Array.isArray(r.data) || !r.data.length) return json({ error: 'Product not found.' }, 404);
+      }
+
+      if (body.low_stock_threshold !== undefined) {
+        const thresh = Math.max(0, parseInt(body.low_stock_threshold, 10) || 0);
+        const invCheck = await supabaseService(env, `/rest/v1/inventory?product_id=eq.${encodeURIComponent(id)}&select=product_id&limit=1`);
+        if (invCheck.ok && Array.isArray(invCheck.data) && invCheck.data.length) {
+          const invUpd = await supabaseService(env, `/rest/v1/inventory?product_id=eq.${encodeURIComponent(id)}`, {
+            method: 'PATCH',
+            body: { low_stock_threshold: thresh }
+          });
+          if (!invUpd.ok) return json({ error: invUpd.data?.message || 'Failed to update low-stock threshold.' }, 502);
+        } else {
+          const invIns = await supabaseService(env, '/rest/v1/inventory', {
+            method: 'POST',
+            body: { product_id: id, quantity_on_hand: 0, low_stock_threshold: thresh }
+          });
+          if (!invIns.ok) return json({ error: invIns.data?.message || 'Failed to initialize inventory record.' }, 502);
+        }
+      }
+
+      if (body.quantity_on_hand !== undefined && body.quantity_on_hand !== '') {
+        const targetQty = Math.max(0, parseInt(body.quantity_on_hand, 10));
+        if (!Number.isFinite(targetQty)) return json({ error: 'Stock quantity must be a valid integer.' }, 400);
+        const rpc = await callRpc(env, 'adjust_inventory_atomic', {
+          p_product_id: id,
+          p_admin_user_id: admin.user_id,
+          p_mode: 'set',
+          p_quantity: targetQty,
+          p_reason: 'Admin Product Edit',
+          p_batch_code: null,
+          p_expires_on: null,
+          p_note: 'Updated via Edit Product drawer'
+        });
+        if (!rpc.ok) return json({ error: rpc.data?.message || 'Failed to update stock quantity.' }, 400);
+      }
+
+      if (body.image_url) {
+        const imgUrl = safeImgUrl(body.image_url);
+        const oldImgs = await supabaseService(env, `/rest/v1/product_images?product_id=eq.${encodeURIComponent(id)}&select=id`);
+        const oldIds = (oldImgs.ok && Array.isArray(oldImgs.data)) ? oldImgs.data.map(x => x.id).filter(Boolean) : [];
+        // Insert new primary image BEFORE removing old records so a failed insert never loses the existing image
+        const imgIns = await supabaseService(env, '/rest/v1/product_images', {
+          method: 'POST',
+          headers: { Prefer: 'return=representation' },
+          body: {
+            product_id: id,
+            storage_path: cleanText(body.image_path, 200),
+            public_url: imgUrl,
+            alt_text: patch.name || cleanText(body.name, 140) || 'Product image',
+            is_primary: true
+          }
+        });
+        if (!imgIns.ok || !Array.isArray(imgIns.data) || !imgIns.data.length) {
+          return json({ error: imgIns.data?.message || 'Failed to save new product image.' }, 502);
+        }
+        const newImgId = imgIns.data[0].id;
+        if (oldIds.length) {
+          await supabaseService(
+            env,
+            `/rest/v1/product_images?product_id=eq.${encodeURIComponent(id)}&id=neq.${encodeURIComponent(newImgId)}`,
+            { method: 'DELETE' }
+          );
+        }
+      }
+
+      const fresh = await supabaseService(env, `/rest/v1/products?id=eq.${encodeURIComponent(id)}&select=${productSelect}&limit=1`);
+      if (!fresh.ok || !fresh.data?.[0]) return json({ error: 'Product not found after update.' }, 404);
+      return json({ ok: true, item: fresh.data[0] });
+    }
+  }
+
+  // ── Categories ──
+  if (resource === 'categories') {
+    if (method === 'GET') {
+      const r = await supabaseService(env, '/rest/v1/categories?select=*,products(id,inventory(quantity_on_hand,low_stock_threshold))&order=sort_order.asc');
+      return r.ok ? json({ items: r.data || [] }) : json({ error: 'Failed to load categories.' }, 502);
+    }
+    if (!['owner', 'inventory_staff'].includes(admin.role)) return json({ error: 'Forbidden.' }, 403);
+    const body = await readJson(request);
+    if (method === 'POST') {
+      const name = cleanText(body?.name, 100);
+      if (!name) return json({ error: 'Category name is required.' }, 400);
+      const r = await supabaseService(env, '/rest/v1/categories', {
+        method: 'POST', headers: { Prefer: 'return=representation' },
+        body: {
+          name, slug: cleanText(body.slug || name.toLowerCase().replace(/[^a-z0-9]+/g, '-'), 100),
+          description: cleanText(body.description, 400),
+          theme: ['oils', 'ghee', 'health', 'spices', 'gift'].includes(body.theme) ? body.theme : 'health',
+          icon: cleanText(body.icon, 40) || 'leaf',
+          sort_order: parseInt(body.sort_order, 10) || 1,
+          is_active: body.is_active !== false
+        }
+      });
+      return r.ok ? json({ ok: true, item: r.data?.[0] }, 201) : json({ error: r.data?.message || 'Create failed.' }, 400);
+    }
+    if (method === 'PATCH' && isUuid(id)) {
+      const patch = {};
+      if (body?.name !== undefined) patch.name = cleanText(body.name, 100);
+      if (body?.slug !== undefined) patch.slug = cleanText(body.slug, 100);
+      if (body?.description !== undefined) patch.description = cleanText(body.description, 400);
+      if (body?.theme !== undefined && ['oils', 'ghee', 'health', 'spices', 'gift'].includes(body.theme)) patch.theme = body.theme;
+      if (body?.sort_order !== undefined) patch.sort_order = parseInt(body.sort_order, 10) || 1;
+      if (body?.is_active !== undefined) patch.is_active = Boolean(body.is_active);
+      const r = await supabaseService(env, `/rest/v1/categories?id=eq.${id}`, { method: 'PATCH', body: patch });
+      return r.ok ? json({ ok: true }) : json({ error: 'Update failed.' }, 400);
+    }
+  }
+
+  // ── Inventory ──
+  if (resource === 'inventory') {
+    if (method === 'GET') {
+      const [prods, mvs] = await Promise.all([
+        supabaseService(env, '/rest/v1/products?select=id,sku,name,cost_inr,price_inr,categories(name,theme),inventory(quantity_on_hand,low_stock_threshold,batch_code,expires_on)&order=name.asc'),
+        supabaseService(env, '/rest/v1/inventory_movements?select=*,products(sku,name)&order=created_at.desc&limit=30')
+      ]);
+      return json({ items: prods.data || [], movements: mvs.data || [] });
+    }
+    if (id === 'adjust' && method === 'POST') {
+      if (!['owner', 'inventory_staff'].includes(admin.role)) return json({ error: 'Forbidden.' }, 403);
+      const body = await readJson(request);
+      if (!body || typeof body !== 'object' || Array.isArray(body)) return json({ error: 'Invalid JSON request body.' }, 400);
+      if (!isUuid(body.product_id)) return json({ error: 'Valid product_id required.' }, 400);
+      const mode = cleanText(body.mode, 10);
+      if (!['add', 'sub', 'set'].includes(mode)) return json({ error: 'Mode must be add, sub, or set.' }, 400);
+      const rawQty = body.quantity;
+      const qtyValid = typeof rawQty === 'number'
+        ? (Number.isInteger(rawQty) && rawQty >= 0 && rawQty <= 1000000)
+        : (typeof rawQty === 'string' && /^\d+$/.test(rawQty.trim()) && Number(rawQty.trim()) <= 1000000);
+      if (!qtyValid) return json({ error: 'Quantity must be a valid non-negative integer.' }, 400);
+      const rpc = await callRpc(env, 'adjust_inventory_atomic', {
+        p_product_id: body.product_id,
+        p_admin_user_id: admin.user_id,
+        p_mode: mode,
+        p_quantity: Number(typeof rawQty === 'string' ? rawQty.trim() : rawQty),
+        p_reason: cleanText(body.reason, 80) || 'Manual Adjustment',
+        p_batch_code: cleanText(body.batch_code, 40) || null,
+        p_expires_on: body.expires_on || null,
+        p_note: cleanText(body.note, 300)
+      });
+      return rpc.ok ? json({ ok: true, result: rpc.data }) : json({ error: rpc.data?.message || 'Adjustment failed.' }, 400);
+    }
+  }
+
+  // ── Orders ──
+  if (resource === 'orders') {
+    const canSeePii = ['owner', 'order_manager', 'support'].includes(admin.role);
+    const orderSelect = canSeePii
+      ? '*,customers(email,full_name),order_items(*),payments(*),order_status_history(*)'
+      : 'id,order_number,status,payment_method,payment_status,subtotal_inr,discount_inr,shipping_inr,total_inr,coupon_code,created_at,updated_at,order_items(*),payments(id,method,amount_inr,status,submitted_at,verified_at),order_status_history(id,from_status,to_status,note,changed_by,created_at)';
+    const enrichAdminOrders = async (rows) => {
+      const list = Array.isArray(rows) ? rows : [];
+      const actorIds = [...new Set(list.flatMap(o => (o.order_status_history || []).map(h => h.changed_by).filter(Boolean)))];
+      const actorMap = {};
+      if (actorIds.length) {
+        const admRes = await supabaseService(env, `/rest/v1/admin_users?user_id=in.(${actorIds.map(encodeURIComponent).join(',')})&select=user_id,display_name,role`);
+        if (admRes.ok && Array.isArray(admRes.data)) {
+          admRes.data.forEach(a => { actorMap[a.user_id] = { display_name: a.display_name, role: a.role }; });
+        }
+      }
+      return list.map(o => ({
+        ...o,
+        customer_email: canSeePii ? (o.shipping_email || (o.customers && o.customers.email) || '') : '',
+        order_status_history: (o.order_status_history || [])
+          .map(h => ({
+            ...h,
+            actor_name: h.changed_by && actorMap[h.changed_by] ? actorMap[h.changed_by].display_name : (h.changed_by ? 'Admin' : 'System'),
+            actor_role: h.changed_by && actorMap[h.changed_by] ? actorMap[h.changed_by].role : (h.changed_by ? 'admin' : 'system')
+          }))
+          .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
+      }));
+    };
+
+    if (method === 'GET' && !id) {
+      const r = await supabaseService(env, `/rest/v1/orders?select=${orderSelect}&order=created_at.desc&limit=300`);
+      if (!r.ok) return json({ error: 'Failed to load orders.' }, 502);
+      const items = await enrichAdminOrders(r.data);
+      return json({ items, can_see_pii: canSeePii });
+    }
+    if (method === 'GET' && isUuid(id)) {
+      const r = await supabaseService(env, `/rest/v1/orders?id=eq.${encodeURIComponent(id)}&select=${orderSelect}&limit=1`);
+      if (!r.ok) return json({ error: 'Failed to load order.' }, 502);
+      if (!Array.isArray(r.data) || !r.data[0]) return json({ error: 'Order not found.' }, 404);
+      const [item] = await enrichAdminOrders(r.data);
+      return json({ item, can_see_pii: canSeePii });
+    }
+    if (sub === 'status' && method === 'POST') {
+      if (!isUuid(id)) return json({ error: 'Invalid order ID.' }, 400);
+      if (!['owner', 'order_manager'].includes(admin.role)) return json({ error: 'Forbidden: requires role owner or order_manager.' }, 403);
+      const body = await readJson(request);
+      if (!body || typeof body !== 'object') return json({ error: 'Invalid JSON request body.' }, 400);
+      const nextStatus = cleanText(body.status, 30);
+      if (!['pending', 'confirmed', 'processing', 'shipped', 'delivered', 'cancelled'].includes(nextStatus)) {
+        return json({ error: 'Invalid order status value.' }, 400);
+      }
+      const rpc = await callRpc(env, 'transition_order_status_atomic', {
+        p_order_id: id,
+        p_admin_user_id: admin.user_id,
+        p_next_status: nextStatus,
+        p_note: cleanText(body.note, 400)
+      });
+      if (!rpc.ok) {
+        return json({ error: (rpc.data && rpc.data.message) || 'Invalid order status transition.' }, 400);
+      }
+      const freshRes = await supabaseService(env, `/rest/v1/orders?id=eq.${encodeURIComponent(id)}&select=${orderSelect}&limit=1`);
+      const [freshItem] = (freshRes.ok && Array.isArray(freshRes.data) && freshRes.data.length)
+        ? await enrichAdminOrders(freshRes.data)
+        : [null];
+      return json({ ok: true, result: rpc.data, item: freshItem });
+    }
+    if (sub === 'note' && method === 'PATCH') {
+      if (!isUuid(id)) return json({ error: 'Invalid order ID.' }, 400);
+      if (!['owner', 'order_manager', 'support'].includes(admin.role)) return json({ error: 'Forbidden.' }, 403);
+      const body = await readJson(request);
+      if (!body || typeof body !== 'object') return json({ error: 'Invalid JSON request body.' }, 400);
+      const r = await supabaseService(env, `/rest/v1/orders?id=eq.${encodeURIComponent(id)}`, { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: { admin_note: cleanText(body.note, 1000) } });
+      if (!r.ok) return json({ error: (r.data && r.data.message) || 'Could not save note.' }, 400);
+      if (!Array.isArray(r.data) || !r.data.length) return json({ error: 'Order not found.' }, 404);
+      return json({ ok: true });
+    }
+  }
+
+  // ── Payments (Manual UPI verification & COD collection ONLY) ──
+  if (resource === 'payments') {
+    if (!['owner', 'order_manager', 'support'].includes(admin.role)) {
+      return json({ error: 'Forbidden: requires role owner, order_manager, or support.' }, 403);
+    }
+    if (method === 'GET') {
+      const [payRes, cfgRes] = await Promise.all([
+        supabaseService(env, '/rest/v1/payments?select=*,orders(order_number,shipping_name,shipping_phone,status)&order=created_at.desc&limit=300'),
+        supabaseService(env, '/rest/v1/store_settings?key=eq.payment_config&select=value&limit=1')
+      ]);
+      return json({ items: payRes.data || [], config: cfgRes.data?.[0]?.value || {} });
+    }
+    if (sub === 'verify' && method === 'POST' && isUuid(id)) {
+      if (!['owner', 'order_manager'].includes(admin.role)) return json({ error: 'Forbidden: only owner or order_manager can verify payments.' }, 403);
+      const body = await readJson(request);
+      const action = cleanText(body?.action, 20);
+      if (!['verify', 'reject', 'collect_cod', 'refund'].includes(action)) {
+        return json({ error: 'Invalid action.' }, 400);
+      }
+      const rpc = await callRpc(env, 'verify_manual_payment_atomic', {
+        p_payment_id: id,
+        p_admin_user_id: admin.user_id,
+        p_action: action,
+        p_note: cleanText(body?.note, 500)
+      });
+      return rpc.ok ? json({ ok: true, result: rpc.data }) : json({ error: rpc.data?.message || 'Verification failed.' }, 400);
+    }
+  }
+
+  // ── Customers (H-05: restrict PII reads and note writes to match RLS roles) ──
+  if (resource === 'customers') {
+    if (!['owner', 'order_manager', 'support'].includes(admin.role)) {
+      return json({ error: 'Forbidden: requires role owner, order_manager, or support.' }, 403);
+    }
+    if (method === 'GET') {
+      const r = await supabaseService(env, '/rest/v1/customers?select=*,orders(id,order_number,total_inr,status,payment_status,created_at)&order=created_at.desc&limit=300');
+      return r.ok ? json({ items: r.data || [] }) : json({ error: 'Failed to load customers.' }, 502);
+    }
+    if (sub === 'note' && method === 'PATCH' && isUuid(id)) {
+      const body = await readJson(request);
+      const r = await supabaseService(env, `/rest/v1/customers?id=eq.${id}`, { method: 'PATCH', body: { notes: cleanText(body?.notes, 1000) } });
+      return r.ok ? json({ ok: true }) : json({ error: 'Failed to save note.' }, 400);
+    }
+  }
+
+  // ── Reviews ──
+  if (resource === 'reviews') {
+    if (method === 'GET') {
+      const r = await supabaseService(env, '/rest/v1/reviews?select=*,products(name)&order=created_at.desc&limit=200');
+      return r.ok ? json({ items: r.data || [] }) : json({ error: 'Failed to load reviews.' }, 502);
+    }
+    if (method === 'PATCH' && isUuid(id)) {
+      if (!['owner', 'support'].includes(admin.role)) return json({ error: 'Forbidden.' }, 403);
+      const body = await readJson(request);
+      const patch = {};
+      if (['pending', 'published', 'hidden'].includes(body?.status)) patch.status = body.status;
+      if (body?.admin_reply !== undefined) patch.admin_reply = cleanText(body.admin_reply, 800);
+      const r = await supabaseService(env, `/rest/v1/reviews?id=eq.${id}`, { method: 'PATCH', body: patch });
+      return r.ok ? json({ ok: true }) : json({ error: 'Failed to update review.' }, 400);
+    }
+  }
+
+  // ── Offers ──
+  if (resource === 'offers') {
+    if (method === 'GET') {
+      const r = await supabaseService(env, '/rest/v1/offers?select=*,categories(name)&order=created_at.desc');
+      return r.ok ? json({ items: r.data || [] }) : json({ error: 'Failed to load offers.' }, 502);
+    }
+    if (!['owner', 'order_manager'].includes(admin.role)) return json({ error: 'Forbidden.' }, 403);
+    if (method === 'DELETE' && isUuid(id)) {
+      const r = await supabaseService(env, `/rest/v1/offers?id=eq.${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+        headers: { Prefer: 'return=representation' }
+      });
+      if (!r.ok) return json({ error: (r.data && r.data.message) || 'Delete failed.' }, 400);
+      if (!Array.isArray(r.data) || !r.data.length) return json({ error: 'Offer not found.' }, 404);
+      return json({ ok: true, deleted_id: r.data[0].id });
+    }
+    const body = await readJson(request);
+    if (method === 'POST') {
+      const code = cleanText(body?.code, 40).toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+      if (!code) return json({ error: 'Coupon code is required.' }, 400);
+      const r = await supabaseService(env, '/rest/v1/offers', {
+        method: 'POST', headers: { Prefer: 'return=representation' },
+        body: {
+          code,
+          title: cleanText(body.title, 120) || code,
+          description: cleanText(body.description, 400),
+          offer_type: ['percentage', 'fixed', 'free_shipping'].includes(body.offer_type) ? body.offer_type : 'percentage',
+          value_num: Math.max(0, Number(body.value_num) || 0),
+          min_order_inr: Math.max(0, Number(body.min_order_inr) || 0),
+          usage_limit: Math.max(0, parseInt(body.usage_limit, 10) || 100),
+          starts_at: body.starts_at || new Date().toISOString().slice(0, 10),
+          ends_at: body.ends_at || null,
+          is_active: body.is_active !== false
+        }
+      });
+      return r.ok ? json({ ok: true, item: r.data?.[0] }, 201) : json({ error: r.data?.message || 'Could not create offer.' }, 400);
+    }
+    if (method === 'PATCH' && isUuid(id)) {
+      const patch = {};
+      if (body?.is_active !== undefined) patch.is_active = Boolean(body.is_active);
+      if (body?.title !== undefined) patch.title = cleanText(body.title, 120);
+      if (body?.description !== undefined) patch.description = cleanText(body.description, 400);
+      if (body?.value_num !== undefined) patch.value_num = Math.max(0, Number(body.value_num) || 0);
+      if (body?.min_order_inr !== undefined) patch.min_order_inr = Math.max(0, Number(body.min_order_inr) || 0);
+      if (body?.usage_limit !== undefined) patch.usage_limit = Math.max(0, parseInt(body.usage_limit, 10) || 0);
+      if (body?.ends_at !== undefined) patch.ends_at = body.ends_at || null;
+      const r = await supabaseService(env, `/rest/v1/offers?id=eq.${id}`, { method: 'PATCH', body: patch });
+      return r.ok ? json({ ok: true }) : json({ error: 'Update failed.' }, 400);
+    }
+  }
+
+  // ── Notifications (recipient-scoped per admin; legacy null rows still visible to admins) ──
+  if (resource === 'notifications') {
+    const notifScope = adminNotifFilter(admin);
+    if (method === 'GET') {
+      let r = await supabaseService(env, `/rest/v1/notifications?${notifScope}&select=*&order=created_at.desc&limit=100`);
+      if (isMissingColumnError(r)) {
+        r = await supabaseService(env, '/rest/v1/notifications?select=*&order=created_at.desc&limit=100');
+      }
+      if (!r.ok) return json({ error: 'Failed to load notifications.' }, 502);
+      const items = sanitizeAdminNotifs(r.data, admin.role);
+      const unreadCount = items.filter(n => !n.is_read).length;
+      return json({ items, unread_count: unreadCount });
+    }
+    if (id === 'mark-read' && method === 'POST') {
+      const body = await readJson(request);
+      const markRead = Boolean(body?.is_read ?? true);
+      const patch = { is_read: markRead, read_at: markRead ? new Date().toISOString() : null };
+      const target = body?.id && isUuid(body.id)
+        ? `/rest/v1/notifications?${notifScope}&id=eq.${encodeURIComponent(body.id)}`
+        : `/rest/v1/notifications?${notifScope}&is_read=eq.false`;
+      let r = await supabaseService(env, target, { method: 'PATCH', body: patch });
+      if (isMissingColumnError(r)) {
+        const legacyTarget = body?.id && isUuid(body.id)
+          ? `/rest/v1/notifications?id=eq.${encodeURIComponent(body.id)}`
+          : `/rest/v1/notifications?is_read=eq.false`;
+        r = await supabaseService(env, legacyTarget, { method: 'PATCH', body: { is_read: markRead } });
+      }
+      return r.ok ? json({ ok: true }) : json({ error: 'Failed to update notifications.' }, 502);
+    }
+    if (id === 'clear-read' && method === 'DELETE') {
+      let r = await supabaseService(env, `/rest/v1/notifications?${notifScope}&is_read=eq.true`, { method: 'DELETE' });
+      if (isMissingColumnError(r)) {
+        r = await supabaseService(env, '/rest/v1/notifications?is_read=eq.true', { method: 'DELETE' });
+      }
+      return r.ok ? json({ ok: true }) : json({ error: 'Failed to clear read notifications.' }, 502);
+    }
+    if (method === 'DELETE' && isUuid(id)) {
+      let r = await supabaseService(env, `/rest/v1/notifications?${notifScope}&id=eq.${encodeURIComponent(id)}`, { method: 'DELETE' });
+      if (isMissingColumnError(r)) {
+        r = await supabaseService(env, `/rest/v1/notifications?id=eq.${encodeURIComponent(id)}`, { method: 'DELETE' });
+      }
+      return r.ok ? json({ ok: true }) : json({ error: 'Failed to dismiss notification.' }, 502);
+    }
+  }
+
+  // ── Analytics (REAL aggregates from orders; zero fabrication) ──
+  if (resource === 'analytics' && method === 'GET') {
+    const range = url.searchParams.get('range') || '30d';
+    const since = parseRangeStart(range).toISOString();
+    const r = await supabaseService(
+      env,
+      `/rest/v1/orders?created_at=gte.${encodeURIComponent(since)}&select=id,total_inr,status,payment_method,payment_status,shipping_city,customer_id,created_at,order_items(quantity,line_total_inr,products(categories(name)))&order=created_at.asc`
+    );
+    const all = (Array.isArray(r.data) ? r.data : []).filter(o => o.status !== 'cancelled');
+    const totalRev = all.reduce((s, o) => s + Number(o.total_inr || 0), 0);
+    const aov = all.length ? Math.round(totalRev / all.length) : 0;
+    const custCounts = {};
+    const cityCounts = {};
+    const catRev = {};
+    const dayRev = {};
+    const hourBuckets = [0, 0, 0, 0, 0, 0];
+    all.forEach(o => {
+      if (o.customer_id) custCounts[o.customer_id] = (custCounts[o.customer_id] || 0) + 1;
+      const city = o.shipping_city || 'Unspecified';
+      cityCounts[city] = (cityCounts[city] || 0) + 1;
+      const dk = formatDayKey(o.created_at);
+      dayRev[dk] = (dayRev[dk] || 0) + Number(o.total_inr || 0);
+      const hr = new Date(o.created_at).getUTCHours();
+      hourBuckets[Math.min(5, Math.floor(hr / 4))] += 1;
+      (o.order_items || []).forEach(it => {
+        const cn = it.products?.categories?.name || 'Uncategorized';
+        catRev[cn] = (catRev[cn] || 0) + Number(it.line_total_inr || 0);
+      });
+    });
+    const uniqueCusts = Object.keys(custCounts).length;
+    const returningCusts = Object.values(custCounts).filter(c => c > 1).length;
+    return json({
+      range,
+      totalRevenue: totalRev,
+      orderCount: all.length,
+      aov,
+      returningRate: uniqueCusts ? Math.round((returningCusts / uniqueCusts) * 100) : 0,
+      paymentSplit: [
+        { label: 'Manual UPI', value: all.filter(o => o.payment_method === 'upi_manual').length },
+        { label: 'COD', value: all.filter(o => o.payment_method === 'cod').length }
+      ],
+      timeline: Object.entries(dayRev).map(([label, value]) => ({ label, value })),
+      categories: Object.entries(catRev).map(([label, value]) => ({ label, value })),
+      cities: Object.entries(cityCounts).map(([label, value]) => ({ label, value })).sort((a, b) => b.value - a.value).slice(0, 6),
+      hours: hourBuckets
+    });
+  }
+
+  // ── Reports (real DB exports; H-05: enforce RBAC on PII/payment exports) ──
+  if (resource === 'reports' && method === 'GET') {
+    const type = id || 'orders';
+    if (type === 'orders') {
+      const cols = admin.role === 'inventory_staff'
+        ? 'order_number,payment_method,payment_status,status,subtotal_inr,discount_inr,shipping_inr,total_inr,created_at'
+        : 'order_number,shipping_name,shipping_city,payment_method,payment_status,status,subtotal_inr,discount_inr,shipping_inr,total_inr,created_at';
+      const r = await supabaseService(env, `/rest/v1/orders?select=${cols}&order=created_at.desc&limit=1000`);
+      return json({ type, rows: r.data || [] });
+    }
+    if (type === 'inventory') {
+      const r = await supabaseService(env, '/rest/v1/products?select=sku,name,price_inr,cost_inr,inventory(quantity_on_hand,low_stock_threshold,batch_code,expires_on)&order=name.asc');
+      return json({ type, rows: r.data || [] });
+    }
+    if (type === 'payments') {
+      if (!['owner', 'order_manager'].includes(admin.role)) {
+        return json({ error: 'Forbidden: requires role owner or order_manager.' }, 403);
+      }
+      const r = await supabaseService(env, '/rest/v1/payments?select=method,amount_inr,status,payment_reference,verified_at,created_at,orders(order_number,shipping_name)&order=created_at.desc&limit=1000');
+      return json({ type, rows: r.data || [] });
+    }
+    if (type === 'customers') {
+      if (!['owner', 'order_manager', 'support'].includes(admin.role)) {
+        return json({ error: 'Forbidden: requires role owner, order_manager, or support.' }, 403);
+      }
+      const r = await supabaseService(env, '/rest/v1/customers?select=full_name,email,phone,city,segment,created_at&order=created_at.desc&limit=1000');
+      return json({ type, rows: r.data || [] });
+    }
+    return json({ error: 'Unknown report type.' }, 400);
+  }
+
+  // ── Settings (Owner-only writes; contains configurable Manual UPI ID & QR URL) ──
+  if (resource === 'settings') {
+    if (method === 'GET') {
+      const r = await supabaseService(env, '/rest/v1/store_settings?select=key,value,is_public,updated_at');
+      const map = {};
+      (Array.isArray(r.data) ? r.data : []).forEach(row => { map[row.key] = row.value; });
+      return json({ settings: map, role: admin.role });
+    }
+    if (method === 'PUT') {
+      if (admin.role !== 'owner') return json({ error: 'Forbidden: only store owner can modify store settings.' }, 403);
+      const body = await readJson(request);
+      const key = cleanText(body?.key, 40);
+      if (!['store_profile', 'payment_config', 'shipping_rules', 'agaram_mission', 'alert_preferences'].includes(key)) {
+        return json({ error: 'Invalid settings key.' }, 400);
+      }
+      const raw = body.value && typeof body.value === 'object' ? body.value : {};
+      let val = {};
+      if (key === 'payment_config') {
+        const upiId = cleanText(raw.upi_id, 100);
+        const qrUrl = cleanText(raw.qr_url, 400);
+        const upiEnabled = Boolean(raw.upi_enabled);
+        if (upiEnabled && !/^[A-Za-z0-9.\-_]{2,64}@[A-Za-z]{2,64}$/.test(upiId)) {
+          return json({ error: 'Enter a valid UPI ID (e.g. name@bank) before enabling Manual UPI.' }, 400);
+        }
+        if (qrUrl && !qrUrl.startsWith('https://')) {
+          return json({ error: 'UPI QR URL must start with https://.' }, 400);
+        }
+        val = {
+          cod_enabled: Boolean(raw.cod_enabled),
+          upi_enabled: upiEnabled,
+          upi_id: upiId,
+          payee_name: cleanText(raw.payee_name, 120) || 'Vadhanya Organic Farm',
+          upi_instructions: cleanText(raw.upi_instructions, 600),
+          qr_url: qrUrl
+        };
+      } else if (key === 'shipping_rules') {
+        val = {
+          free_shipping_threshold_inr: Math.max(0, Number(raw.free_shipping_threshold_inr) || 0),
+          flat_shipping_inr: Math.max(0, Number(raw.flat_shipping_inr) || 0),
+          express_south_india: Boolean(raw.express_south_india)
+        };
+      } else if (key === 'agaram_mission') {
+        val = {
+          enabled: Boolean(raw.enabled),
+          percent: Math.min(50, Math.max(1, Number(raw.percent) || 10)),
+          note: cleanText(raw.note, 500)
+        };
+      } else if (key === 'store_profile') {
+        val = {
+          store_name: cleanText(raw.store_name, 120) || 'Vadhanya Organic Farm',
+          contact_email: cleanText(raw.contact_email, 180),
+          contact_phone: cleanText(raw.contact_phone, 40),
+          address: cleanText(raw.address, 400),
+          currency: 'INR',
+          timezone: 'Asia/Kolkata',
+          fssai: cleanText(raw.fssai, 60),
+          tagline: cleanText(raw.tagline, 300)
+        };
+      } else if (key === 'alert_preferences') {
+        val = {
+          alert_new_order: Boolean(raw.alert_new_order),
+          alert_payment_submitted: Boolean(raw.alert_payment_submitted),
+          alert_low_stock: Boolean(raw.alert_low_stock),
+          alert_new_review: Boolean(raw.alert_new_review),
+          default_low_stock_threshold: Math.max(0, parseInt(raw.default_low_stock_threshold, 10) || 15)
+        };
+      }
+      const r = await supabaseService(env, '/rest/v1/store_settings?on_conflict=key', {
+        method: 'POST',
+        headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
+        body: { key, value: val, is_public: key !== 'alert_preferences', updated_by: admin.user_id }
+      });
+      return r.ok ? json({ ok: true, key, value: val }) : json({ error: 'Failed to save settings.' }, 400);
+    }
+  }
+
+  // ── Admin Team (READ-ONLY — no public or UI self-elevation) ──
+  if (resource === 'team' && method === 'GET') {
+    if (admin.role !== 'owner') return json({ items: [admin] });
+    const r = await supabaseService(env, '/rest/v1/admin_users?select=user_id,email,display_name,role,is_active,created_at&order=created_at.asc');
+    return json({ items: r.data || [] });
+  }
+
+  return json({ error: `Unknown admin API route: ${method} /api/admin/${segments.join('/')}` }, 404);
+}

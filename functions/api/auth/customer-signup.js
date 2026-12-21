@@ -1,0 +1,68 @@
+/* POST /api/auth/customer-signup — Public CUSTOMER-ONLY registration (never creates admins!) */
+import {
+  CUST_COOKIE,
+  isConfigured,
+  notConfiguredResponse,
+  checkSameOrigin,
+  json,
+  readJson,
+  supabaseAuth,
+  supabaseService,
+  buildCookie,
+  cleanText,
+  cleanPhone
+} from '../../_lib/supabase.js';
+
+export async function onRequestPost({ request, env }) {
+  if (!isConfigured(env)) return notConfiguredResponse();
+  if (!checkSameOrigin(request, env)) return json({ error: 'Cross-origin request blocked.' }, 403);
+
+  const body = await readJson(request);
+  // Explicitly reject any attempt to request an admin role via public signup
+  if (body?.role || body?.is_admin) {
+    return json({ error: 'Public admin registration is disabled.' }, 403);
+  }
+
+  const name = cleanText(body?.name, 120);
+  const email = cleanText(body?.email, 180).toLowerCase();
+  const phone = cleanPhone(body?.phone);
+  const password = String(body?.password || '');
+
+  if (name.length < 2) return json({ error: 'Please enter your full name.' }, 400);
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return json({ error: 'Please enter a valid email address.' }, 400);
+  if (!/^[6-9]\d{9}$/.test(phone)) return json({ error: 'Please enter a valid 10-digit mobile number.' }, 400);
+  if (password.length < 8) return json({ error: 'Password must be at least 8 characters.' }, 400);
+
+  const authRes = await supabaseAuth(env, '/signup', {
+    method: 'POST',
+    body: { email, password, data: { full_name: name, phone } }
+  });
+
+  if (!authRes.ok || !authRes.data?.user?.id) {
+    return json({ error: authRes.data?.msg || authRes.data?.error_description || 'Could not create account.' }, 400);
+  }
+
+  const userId = authRes.data.user.id;
+  const custRes = await supabaseService(env, '/rest/v1/customers', {
+    method: 'POST',
+    headers: { Prefer: 'return=minimal' },
+    body: { auth_user_id: userId, full_name: name, email, phone }
+  });
+  if (!custRes.ok) {
+    return json({ error: 'Account created, but profile initialization failed. Please contact support before ordering.' }, 502);
+  }
+
+  const token = authRes.data.access_token || authRes.data.session?.access_token;
+  const ttl = Math.min(86400, Math.max(300, Number(authRes.data.expires_in || authRes.data.session?.expires_in) || 3600));
+  const headers = token ? { 'Set-Cookie': buildCookie(CUST_COOKIE, token, request, ttl) } : {};
+
+  return json(
+    {
+      ok: true,
+      needs_verification: !token,
+      customer: { name, email }
+    },
+    201,
+    headers
+  );
+}

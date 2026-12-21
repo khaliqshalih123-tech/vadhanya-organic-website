@@ -1,0 +1,12 @@
+{
+  "name": "vadhanya-organic-farm",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Vadhanya Organic Farm storefront, admin dashboard, and Cloudflare Pages Functions + Supabase backend",
+  "scripts": {
+    "build": "node scripts/build-pages.mjs",
+    "dev": "npm run build && npx --yes wrangler@4.176.0 pages dev dist --compatibility-date=2026-01-01",
+    "deploy": "npm run build && npx --yes wrangler@4.176.0 pages deploy dist --project-name=vadhanya-organic-farm",
+    "check": "node scripts/check-all.mjs"
+  }
+}

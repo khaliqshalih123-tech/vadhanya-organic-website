@@ -1,0 +1,34 @@
+# Local Netlify folder
+.netlify
+
+# Cloudflare Wrangler & local secrets
+.wrangler/
+.dev.vars
+.dev.vars.*
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.secret
+*.credentials.json
+id_rsa
+id_rsa.*
+id_ed25519
+id_ed25519.*
+secrets.*
+.secrets
+
+# Dependencies, build output, quarantine & unrelated local runtime
+node_modules/
+dist/
+.cleanup-quarantine/
+oracleJdk-27/
+
+# OS metadata
+.DS_Store
+Thumbs.db

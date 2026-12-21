@@ -1,0 +1,66 @@
+/* POST /api/auth/login — Admin-only authentication with server-side role verification */
+import {
+  ADMIN_COOKIE,
+  isConfigured,
+  notConfiguredResponse,
+  checkSameOrigin,
+  json,
+  readJson,
+  supabaseAuth,
+  getAdminRecordResult,
+  buildCookie,
+  cleanText
+} from '../../_lib/supabase.js';
+
+export async function onRequestPost({ request, env }) {
+  if (!isConfigured(env)) return notConfiguredResponse();
+  if (!checkSameOrigin(request, env)) return json({ error: 'Cross-origin request blocked.' }, 403);
+
+  const body = await readJson(request);
+  const email = cleanText(body?.email, 180).toLowerCase();
+  const password = String(body?.password || '');
+
+  if (!email || !email.includes('@') || password.length < 6) {
+    return json({ error: 'Please enter a valid admin email and password.' }, 400);
+  }
+
+  const authRes = await supabaseAuth(env, '/token?grant_type=password', {
+    method: 'POST',
+    body: { email, password }
+  });
+
+  if (!authRes.ok || !authRes.data?.access_token || !authRes.data?.user?.id) {
+    return json({ error: 'Invalid email or password.' }, 401);
+  }
+
+  // Strictly verify active admin role in PostgreSQL BEFORE issuing session cookie
+  const adminLookup = await getAdminRecordResult(env, authRes.data.user.id);
+  if (!adminLookup.ok) {
+    return json(
+      { error: 'Unable to verify admin authorization right now (database permission or connectivity error).' },
+      502
+    );
+  }
+  const admin = adminLookup.admin;
+  if (!admin) {
+    // Revoke session token so non-admins cannot retain a stray token
+    await supabaseAuth(env, '/logout', { method: 'POST', bearer: authRes.data.access_token });
+    return json({ error: 'This account is not authorized to access the Vadhanya Admin Panel.' }, 403);
+  }
+
+  const ttl = Math.min(86400, Math.max(300, Number(authRes.data.expires_in) || 3600));
+  return json(
+    {
+      ok: true,
+      admin: {
+        email: admin.email,
+        display_name: admin.display_name,
+        role: admin.role
+      }
+    },
+    200,
+    {
+      'Set-Cookie': buildCookie(ADMIN_COOKIE, authRes.data.access_token, request, ttl)
+    }
+  );
+}

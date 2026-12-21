@@ -1,0 +1,439 @@
+/* ==========================================================================
+   VADHANYA — Shared Supabase Server Helper (Cloudflare Pages Functions)
+   SECURITY:
+   - SUPABASE_SECRET_KEY (or legacy SUPABASE_SERVICE_ROLE_KEY) is read ONLY from env (server secret).
+   - sb_secret_ and sb_publishable_ keys are sent ONLY via the `apikey` header (NEVER Authorization: Bearer).
+   - Authorization: Bearer is reserved strictly for user session JWTs or legacy JWT service_role keys.
+   - NEVER trust client/localStorage role values; always verify JWT + admin_users.
+   - Session tokens are stored strictly in HttpOnly; Secure; SameSite=Lax cookies.
+   ========================================================================== */
+
+export const ADMIN_COOKIE = 'vadhanya_admin_token';
+export const CUST_COOKIE = 'vadhanya_cust_token';
+export const OAUTH_COOKIE = 'vadhanya_oauth_pkce';
+
+function isRealValue(v) {
+  if (typeof v !== 'string') return false;
+  const s = v.trim();
+  if (!s) return false;
+  if (/YOUR_|REPLACE_ME|<|>|\bplaceholder\b/i.test(s)) return false;
+  return true;
+}
+
+export function getSupabaseUrl(env) {
+  if (!env || typeof env.SUPABASE_URL !== 'string') return '';
+  return env.SUPABASE_URL.trim().replace(/\/$/, '');
+}
+
+export function getSupabasePublishableKey(env) {
+  if (!env) return '';
+  if (isRealValue(env.SUPABASE_PUBLISHABLE_KEY)) return env.SUPABASE_PUBLISHABLE_KEY.trim();
+  if (isRealValue(env.SUPABASE_ANON_KEY)) return env.SUPABASE_ANON_KEY.trim();
+  return '';
+}
+
+export function getSupabaseSecretKey(env) {
+  if (!env) return '';
+  if (isRealValue(env.SUPABASE_SECRET_KEY)) return env.SUPABASE_SECRET_KEY.trim();
+  if (isRealValue(env.SUPABASE_SERVICE_ROLE_KEY)) return env.SUPABASE_SERVICE_ROLE_KEY.trim();
+  return '';
+}
+
+export function isLegacyJwt(key) {
+  if (typeof key !== 'string') return false;
+  return /^eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(key.trim());
+}
+
+export function isValidPublishableKey(key) {
+  if (!isRealValue(key)) return false;
+  const k = key.trim();
+  if (k.length <= 20) return false;
+  if (k.startsWith('sb_secret_')) return false;
+  return k.startsWith('sb_publishable_') || isLegacyJwt(k);
+}
+
+export function isValidSecretKey(key) {
+  if (!isRealValue(key)) return false;
+  const k = key.trim();
+  if (k.length <= 20) return false;
+  if (k.startsWith('sb_publishable_')) return false;
+  return k.startsWith('sb_secret_') || isLegacyJwt(k);
+}
+
+export function buildSecretHeaders(env, extra = {}) {
+  const secretKey = getSupabaseSecretKey(env);
+  if (!isValidSecretKey(secretKey)) {
+    throw new Error('Invalid or missing Supabase secret key configuration.');
+  }
+  const headers = {
+    ...extra,
+    apikey: secretKey
+  };
+  // Opaque sb_secret_ keys MUST ONLY use the apikey header — NEVER Authorization: Bearer.
+  // Legacy JWT service_role keys (eyJ...) preserve Authorization: Bearer behavior.
+  if (isLegacyJwt(secretKey)) {
+    if (!('Authorization' in headers) && !('authorization' in headers)) {
+      headers.Authorization = `Bearer ${secretKey}`;
+    }
+  } else {
+    for (const k of Object.keys(headers)) {
+      if (k.toLowerCase() === 'authorization' && /^Bearer\s+sb_(publishable|secret)_/i.test(String(headers[k] || ''))) {
+        delete headers[k];
+      }
+    }
+  }
+  return headers;
+}
+
+export function buildPublishableHeaders(env, bearerToken = '', extra = {}) {
+  const publishableKey = getSupabasePublishableKey(env);
+  if (!isValidPublishableKey(publishableKey)) {
+    throw new Error('Invalid or missing Supabase publishable key configuration.');
+  }
+  const headers = {
+    ...extra,
+    apikey: publishableKey
+  };
+  for (const k of Object.keys(headers)) {
+    if (k.toLowerCase() === 'authorization' && /^Bearer\s+sb_(publishable|secret)_/i.test(String(headers[k] || ''))) {
+      delete headers[k];
+    }
+  }
+  // Authorization: Bearer is strictly for actual user session JWTs (never sb_publishable_ / sb_secret_).
+  const bearer = typeof bearerToken === 'string' ? bearerToken.trim() : '';
+  if (bearer && !bearer.startsWith('sb_publishable_') && !bearer.startsWith('sb_secret_')) {
+    headers.Authorization = `Bearer ${bearer}`;
+  }
+  return headers;
+}
+
+export function isConfigured(env) {
+  if (!env || !isRealValue(env.SUPABASE_URL)) return false;
+  const url = getSupabaseUrl(env);
+  if (!url.startsWith('https://')) return false;
+  const publishableKey = getSupabasePublishableKey(env);
+  const secretKey = getSupabaseSecretKey(env);
+  if (!isValidPublishableKey(publishableKey) || !isValidSecretKey(secretKey)) return false;
+  if (publishableKey === secretKey) return false;
+  return true;
+}
+
+export function json(data, status = 200, extraHeaders = {}) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff',
+      ...extraHeaders
+    }
+  });
+}
+
+export function notConfiguredResponse() {
+  return json(
+    {
+      configured: false,
+      error: 'Backend not configured yet. Set SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, and SUPABASE_SECRET_KEY (or legacy SUPABASE_ANON_KEY / SUPABASE_SERVICE_ROLE_KEY) in Cloudflare Pages environment variables (or .dev.vars locally).'
+    },
+    503
+  );
+}
+
+export function parseCookies(request) {
+  const raw = request.headers.get('Cookie') || '';
+  const out = {};
+  raw.split(';').forEach(pair => {
+    const idx = pair.indexOf('=');
+    if (idx === -1) return;
+    const k = pair.slice(0, idx).trim();
+    const v = pair.slice(idx + 1).trim();
+    try { out[k] = decodeURIComponent(v); } catch (_) { out[k] = v; }
+  });
+  return out;
+}
+
+export function buildCookie(name, value, request, maxAge = 60 * 60 * 8) {
+  const isHttps = new URL(request.url).protocol === 'https:';
+  const attrs = [
+    `${name}=${encodeURIComponent(value)}`,
+    'Path=/',
+    'HttpOnly',
+    'SameSite=Lax',
+    `Max-Age=${maxAge}`
+  ];
+  if (isHttps) attrs.push('Secure');
+  return attrs.join('; ');
+}
+
+export function clearCookie(name, request) {
+  return buildCookie(name, '', request, 0);
+}
+
+export function checkSameOrigin(request, env) {
+  const method = request.method.toUpperCase();
+  if (method === 'GET' || method === 'HEAD' || method === 'OPTIONS') return true;
+  const origin = request.headers.get('Origin');
+  if (!origin) return true; // non-browser / same-origin form post
+  const reqOrigin = new URL(request.url).origin;
+  if (origin === reqOrigin) return true;
+  const allowed = (env.ALLOWED_ORIGINS || '')
+    .split(',')
+    .map(s => s.trim())
+    .filter(Boolean);
+  return allowed.includes(origin);
+}
+
+export async function supabaseService(env, path, opts = {}) {
+  const url = `${getSupabaseUrl(env)}${path}`;
+  const headers = buildSecretHeaders(env, {
+    ...(opts.body ? { 'Content-Type': 'application/json' } : {}),
+    ...(opts.headers || {})
+  });
+  const res = await fetch(url, {
+    method: opts.method || 'GET',
+    headers,
+    body: opts.body ? (typeof opts.body === 'string' ? opts.body : JSON.stringify(opts.body)) : undefined
+  });
+  const text = await res.text();
+  let data = null;
+  try { data = text ? JSON.parse(text) : null; } catch (_) { data = text; }
+  return { ok: res.ok, status: res.status, data, headers: res.headers };
+}
+
+export async function supabaseAuth(env, path, opts = {}) {
+  const url = `${getSupabaseUrl(env)}/auth/v1${path}`;
+  const headers = buildPublishableHeaders(env, opts.bearer, {
+    ...(opts.body ? { 'Content-Type': 'application/json' } : {}),
+    ...(opts.headers || {})
+  });
+  const res = await fetch(url, {
+    method: opts.method || 'GET',
+    headers,
+    body: opts.body ? JSON.stringify(opts.body) : undefined
+  });
+  const text = await res.text();
+  let data = null;
+  try { data = text ? JSON.parse(text) : null; } catch (_) { data = text; }
+  return { ok: res.ok, status: res.status, data };
+}
+
+export async function callRpc(env, fnName, args) {
+  return supabaseService(env, `/rest/v1/rpc/${fnName}`, {
+    method: 'POST',
+    body: args
+  });
+}
+
+export async function getVerifiedUser(env, token) {
+  if (!token) return null;
+  const r = await supabaseAuth(env, '/user', { bearer: token });
+  if (!r.ok || !r.data || !r.data.id) return null;
+  return r.data;
+}
+
+export function isMissingColumnError(res) {
+  return Boolean(res && !res.ok && res.data && (res.data.code === '42703' || res.data.code === 'PGRST204'));
+}
+
+export async function getAdminRecordResult(env, userId) {
+  if (!userId) return { ok: true, admin: null };
+  try {
+    const r = await supabaseService(
+      env,
+      `/rest/v1/admin_users?user_id=eq.${encodeURIComponent(userId)}&is_active=eq.true&select=user_id,email,display_name,role,is_active&limit=1`
+    );
+    if (!r.ok) {
+      return {
+        ok: false,
+        status: r.status,
+        code: (r.data && r.data.code) || null,
+        error: 'Database error while verifying administrator record.'
+      };
+    }
+    if (!Array.isArray(r.data) || !r.data.length) {
+      return { ok: true, admin: null };
+    }
+    return { ok: true, admin: r.data[0] };
+  } catch (_) {
+    return {
+      ok: false,
+      status: 502,
+      code: 'FETCH_ERROR',
+      error: 'Connectivity error while verifying administrator record.'
+    };
+  }
+}
+
+export async function getAdminRecord(env, userId) {
+  const res = await getAdminRecordResult(env, userId);
+  return res.ok ? res.admin : null;
+}
+
+export async function requireAdmin(request, env, allowedRoles = null) {
+  if (!isConfigured(env)) {
+    return { ok: false, response: notConfiguredResponse() };
+  }
+  if (!checkSameOrigin(request, env)) {
+    return { ok: false, response: json({ error: 'Cross-origin request blocked.' }, 403) };
+  }
+  const cookies = parseCookies(request);
+  const authHeader = request.headers.get('Authorization') || '';
+  const token = cookies[ADMIN_COOKIE] || (authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '');
+  if (!token) {
+    return { ok: false, response: json({ error: 'Authentication required.' }, 401) };
+  }
+  const user = await getVerifiedUser(env, token);
+  if (!user) {
+    return {
+      ok: false,
+      response: json({ error: 'Invalid or expired session.' }, 401, {
+        'Set-Cookie': clearCookie(ADMIN_COOKIE, request)
+      })
+    };
+  }
+  const adminLookup = await getAdminRecordResult(env, user.id);
+  if (!adminLookup.ok) {
+    return {
+      ok: false,
+      response: json({ error: 'Unable to verify admin authorization right now (database error).' }, 502)
+    };
+  }
+  const admin = adminLookup.admin;
+  if (!admin) {
+    return {
+      ok: false,
+      response: json({ error: 'Forbidden: account is not an authorized administrator.' }, 403)
+    };
+  }
+  if (allowedRoles && !allowedRoles.includes(admin.role)) {
+    return {
+      ok: false,
+      response: json({ error: `Forbidden: requires role ${allowedRoles.join(' or ')}.` }, 403)
+    };
+  }
+  return { ok: true, user, admin, token };
+}
+
+export async function requireCustomer(request, env) {
+  if (!isConfigured(env)) {
+    return { ok: false, response: notConfiguredResponse() };
+  }
+  if (!checkSameOrigin(request, env)) {
+    return { ok: false, response: json({ error: 'Cross-origin request blocked.' }, 403) };
+  }
+  const cookies = parseCookies(request);
+  const authHeader = request.headers.get('Authorization') || '';
+  const token = cookies[CUST_COOKIE] || (authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '');
+  if (!token) {
+    return { ok: false, response: json({ error: 'Authentication required.' }, 401) };
+  }
+  const user = await getVerifiedUser(env, token);
+  if (!user) {
+    return {
+      ok: false,
+      response: json({ error: 'Invalid or expired customer session.' }, 401, {
+        'Set-Cookie': clearCookie(CUST_COOKIE, request)
+      })
+    };
+  }
+  return { ok: true, user, token };
+}
+
+export async function ensureCustomerProfile(env, user) {
+  if (!user || !user.id) return { ok: false, customer: null };
+  const existing = await supabaseService(
+    env,
+    `/rest/v1/customers?auth_user_id=eq.${encodeURIComponent(user.id)}&select=id,full_name,email,phone&limit=1`
+  );
+  if (existing.ok && Array.isArray(existing.data) && existing.data.length) {
+    return { ok: true, customer: existing.data[0] };
+  }
+  const meta = user.user_metadata || {};
+  const fallbackName = (user.email || 'Customer').split('@')[0];
+  const fullName = cleanText(meta.full_name || meta.name || fallbackName, 120) || 'Customer';
+  const email = cleanText(user.email || '', 180).toLowerCase() || null;
+  const ins = await supabaseService(env, '/rest/v1/customers', {
+    method: 'POST',
+    headers: { Prefer: 'return=representation' },
+    body: {
+      auth_user_id: user.id,
+      full_name: fullName,
+      email,
+      phone: cleanPhone(meta.phone || '')
+    }
+  });
+  if (!ins.ok || !Array.isArray(ins.data) || !ins.data.length) {
+    // Re-check in case a concurrent tab created the row simultaneously
+    const retry = await supabaseService(
+      env,
+      `/rest/v1/customers?auth_user_id=eq.${encodeURIComponent(user.id)}&select=id,full_name,email,phone&limit=1`
+    );
+    if (retry.ok && Array.isArray(retry.data) && retry.data.length) {
+      return { ok: true, customer: retry.data[0] };
+    }
+    return { ok: false, customer: null };
+  }
+  return { ok: true, customer: ins.data[0] };
+}
+
+export function base64UrlEncode(bytes) {
+  let bin = '';
+  const arr = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+  for (let i = 0; i < arr.length; i++) bin += String.fromCharCode(arr[i]);
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+export function randomBase64Url(byteLen = 32) {
+  const bytes = new Uint8Array(byteLen);
+  crypto.getRandomValues(bytes);
+  return base64UrlEncode(bytes);
+}
+
+export async function sha256Base64Url(text) {
+  const encoded = new TextEncoder().encode(String(text || ''));
+  const digest = await crypto.subtle.digest('SHA-256', encoded);
+  return base64UrlEncode(new Uint8Array(digest));
+}
+
+export function parseJwtExp(token) {
+  try {
+    const parts = String(token || '').split('.');
+    if (parts.length !== 3) return null;
+    const pad = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const decoded = JSON.parse(atob(pad + '='.repeat((4 - (pad.length % 4)) % 4)));
+    return typeof decoded.exp === 'number' ? decoded.exp : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+export function parseOAuthProviders(settingsData) {
+  const ext = (settingsData && settingsData.external) || {};
+  return {
+    google_enabled: Boolean(ext.google),
+    email_enabled: Boolean(ext.email ?? true)
+  };
+}
+
+export async function readJson(request) {
+  try {
+    const text = await request.text();
+    if (!text || !text.trim()) return null;
+    return JSON.parse(text);
+  } catch (_) {
+    return null;
+  }
+}
+
+export function cleanText(v, maxLen = 500) {
+  return String(v == null ? '' : v).trim().slice(0, maxLen);
+}
+
+export function cleanPhone(v) {
+  return String(v == null ? '' : v).replace(/\D/g, '').slice(-10);
+}
+
+export function isUuid(v) {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(v || ''));
+}

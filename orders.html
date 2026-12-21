@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/png" href="favicon.png">
+    <title>My Orders — Vadhanya Organic Farm</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        body { background: #faf8f2; color: #26312a; font-family: 'Poppins', sans-serif; margin: 0; }
+        .ord-page-header {
+            display: flex; align-items: center; justify-content: space-between; gap: 12px;
+            padding: 12px 5%; background: rgba(255,255,255,0.97);
+            box-shadow: 0 2px 20px rgba(0,0,0,0.06); position: sticky; top: 0; z-index: 1000;
+        }
+        .ord-page-header img { height: 38px; display: block; }
+        .ord-page-header .vdn-orders-nav-link { display: none !important; }
+        .ord-nav-actions { display: flex; align-items: center; gap: 10px; flex-wrap: nowrap; }
+        .ord-wrap { max-width: 1040px; margin: 30px auto 72px; padding: 0 18px; }
+        .ord-hero { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
+        .ord-hero h1 { font-family: 'Playfair Display', serif; color: #1F5E3B; font-size: clamp(1.7rem, 3.2vw, 2.3rem); margin: 0; line-height: 1.15; }
+        .ord-hero p { color: #56665b; font-size: 0.88rem; margin: 6px 0 0; }
+        .ord-hero-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+        .ord-btn {
+            display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+            padding: 8px 16px; border-radius: 999px; border: 1.5px solid #1F5E3B;
+            background: #fff; color: #1F5E3B; font-weight: 600; font-size: 0.82rem;
+            text-decoration: none; cursor: pointer; font-family: 'Poppins', sans-serif;
+            transition: all 0.18s ease; white-space: nowrap;
+        }
+        .ord-btn:hover { background: #1F5E3B; color: #fff; }
+        .ord-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+        .ord-btn.primary { background: #1F5E3B; color: #fff; }
+        .ord-btn.primary:hover { background: #17482d; border-color: #17482d; }
+        .ord-btn.subtle { border-color: #d4dcd4; color: #36473b; background: #fff; }
+        .ord-btn.subtle:hover { background: #eef4ee; color: #1F5E3B; border-color: #1F5E3B; }
+        .ord-btn.sm { padding: 6px 13px; font-size: 0.78rem; }
+
+        /* Tabs */
+        .ord-tabs {
+            display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px;
+            border-bottom: 1px solid #e5e0d4; padding-bottom: 12px;
+        }
+        .ord-tab {
+            padding: 7px 16px; border-radius: 999px; border: 1px solid #dcd7c9;
+            background: #fff; color: #48584d; font-size: 0.82rem; font-weight: 500;
+            cursor: pointer; font-family: 'Poppins', sans-serif; transition: all 0.18s ease;
+        }
+        .ord-tab:hover { border-color: #1F5E3B; color: #1F5E3B; }
+        .ord-tab.active { background: #1F5E3B; color: #fff; border-color: #1F5E3B; font-weight: 600; }
+
+        .ord-summary-bar {
+            display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;
+            gap: 8px; font-size: 0.8rem; color: #647369; margin-bottom: 14px;
+        }
+        .ord-live-pill {
+            display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px;
+            border-radius: 999px; background: #e8f5ea; color: #1F5E3B; font-size: 0.73rem; font-weight: 600;
+        }
+        .ord-live-pill .dot { width: 7px; height: 7px; border-radius: 50%; background: #2e7d32; }
+
+        /* Order Card (Amazon/Flipkart inspired) */
+        .ord-card {
+            background: #fff; border: 1px solid #e2ddd0; border-radius: 16px;
+            margin-bottom: 18px; overflow: hidden; box-shadow: 0 4px 18px rgba(31,94,59,0.045);
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .ord-card:hover { border-color: #c8d6ca; box-shadow: 0 8px 26px rgba(31,94,59,0.08); }
+        .ord-card.highlighted { border-color: #d99e28; box-shadow: 0 0 0 3px rgba(217,158,40,0.2); }
+
+        .ord-card-top {
+            display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;
+            gap: 12px 24px; padding: 13px 20px; background: #f4f1e8; border-bottom: 1px solid #e5e0d4;
+        }
+        .ord-top-fields { display: flex; flex-wrap: wrap; gap: 14px 28px; align-items: center; }
+        .ord-top-field { display: flex; flex-direction: column; gap: 1px; }
+        .ord-top-label { font-size: 0.67rem; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; color: #6e7b72; }
+        .ord-top-val { font-size: 0.84rem; font-weight: 600; color: #1e2d24; }
+        .ord-top-val.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: #1F5E3B; }
+
+        .ord-badges { display: flex; gap: 7px; flex-wrap: wrap; align-items: center; }
+        .ord-badge {
+            display: inline-flex; align-items: center; gap: 5px; padding: 4px 11px; border-radius: 999px;
+            font-size: 0.72rem; font-weight: 600; background: #eef2ec; color: #1F5E3B; white-space: nowrap;
+        }
+        .ord-badge.warn { background: #fbf2da; color: #8c5e0f; }
+        .ord-badge.info { background: #e6f0fb; color: #1c588d; }
+        .ord-badge.ok { background: #e2f3e6; color: #1a5e36; }
+        .ord-badge.bad { background: #fbe9e7; color: #9c3428; }
+
+        .ord-card-body { padding: 16px 20px; }
+        .ord-items-list { display: flex; flex-direction: column; gap: 12px; }
+        .ord-item-row {
+            display: flex; align-items: center; gap: 14px;
+            padding-bottom: 12px; border-bottom: 1px dashed #ece8dd;
+        }
+        .ord-item-row:last-child { padding-bottom: 0; border-bottom: none; }
+        .ord-thumb {
+            width: 64px; height: 64px; border-radius: 10px; object-fit: cover; flex-shrink: 0;
+            border: 1px solid #e7e2d6; background: #f6f4ee;
+        }
+        .ord-item-info { flex: 1; min-width: 0; }
+        .ord-item-name {
+            font-size: 0.9rem; font-weight: 600; color: #1F5E3B; margin: 0 0 3px;
+            text-decoration: none; display: inline-block; line-height: 1.3;
+        }
+        a.ord-item-name:hover { text-decoration: underline; }
+        .ord-item-meta { font-size: 0.78rem; color: #647369; }
+        .ord-item-price { font-size: 0.88rem; font-weight: 700; color: #1e2d24; white-space: nowrap; }
+
+        .ord-pay-strip {
+            display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center;
+            margin-top: 14px; padding-top: 12px; border-top: 1px solid #efebe1;
+            font-size: 0.79rem; color: #526258;
+        }
+        .ord-pay-strip strong { color: #26312a; }
+
+        .ord-card-foot {
+            display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;
+            gap: 10px; padding: 12px 20px; background: #fcfbf7; border-top: 1px solid #eee9dc;
+        }
+        .ord-foot-note { font-size: 0.78rem; color: #5f6f64; }
+        .ord-foot-note.warn { color: #8c5e0f; font-weight: 500; }
+        .ord-foot-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+        /* Empty / Loading / Error states */
+        .ord-state-card {
+            background: #fff; border: 1px solid #e2ddd0; border-radius: 16px;
+            padding: 46px 24px; text-align: center; color: #56665b;
+            box-shadow: 0 4px 18px rgba(31,94,59,0.04);
+        }
+        .ord-state-icon { font-size: 2.2rem; margin-bottom: 10px; }
+        .ord-state-card h2 { font-family: 'Playfair Display', serif; color: #1F5E3B; margin: 0 0 8px; font-size: 1.45rem; }
+        .ord-state-card p { margin: 0 auto; max-width: 480px; font-size: 0.88rem; line-height: 1.6; }
+
+        /* Skeleton loading */
+        .ord-skel {
+            height: 158px; border-radius: 16px; margin-bottom: 16px;
+            background: linear-gradient(90deg, #f0ede4 25%, #f8f6f0 50%, #f0ede4 75%);
+            background-size: 200% 100%; animation: ordShimmer 1.3s infinite linear;
+        }
+        @keyframes ordShimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+
+        /* Pagination */
+        .ord-pager {
+            display: flex; justify-content: center; align-items: center; gap: 12px;
+            margin-top: 24px; flex-wrap: wrap;
+        }
+        .ord-pager-info { font-size: 0.82rem; color: #56665b; font-weight: 500; }
+
+        /* Order Details Modal */
+        .ord-modal-ov {
+            position: fixed; inset: 0; background: rgba(15, 36, 24, 0.52);
+            backdrop-filter: blur(2px); display: none; align-items: center; justify-content: center;
+            z-index: 2500; padding: 18px;
+        }
+        .ord-modal-ov.open { display: flex; }
+        .ord-modal {
+            background: #fff; border-radius: 18px; width: 100%; max-width: 680px;
+            max-height: 90vh; display: flex; flex-direction: column; overflow: hidden;
+            box-shadow: 0 24px 64px rgba(10, 32, 20, 0.28);
+        }
+        .ord-modal-head {
+            display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;
+            padding: 18px 22px; background: #faf8f2; border-bottom: 1px solid #e5e0d4;
+        }
+        .ord-modal-head h2 { font-family: 'Playfair Display', serif; color: #1F5E3B; margin: 0; font-size: 1.3rem; }
+        .ord-modal-head p { margin: 2px 0 0; font-size: 0.78rem; color: #647369; }
+        .ord-modal-close {
+            background: none; border: none; font-size: 1.25rem; cursor: pointer; color: #5f6e58;
+            width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+        }
+        .ord-modal-close:hover { background: #e8ede8; color: #1F5E3B; }
+        .ord-modal-body { padding: 18px 22px; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; }
+        .ord-modal-sec { border: 1px solid #ebe6da; border-radius: 12px; padding: 14px 16px; background: #fff; }
+        .ord-modal-sec h3 { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.5px; color: #1F5E3B; margin: 0 0 10px; }
+        .ord-kv { display: flex; justify-content: space-between; gap: 12px; font-size: 0.83rem; padding: 4px 0; }
+        .ord-kv span:first-child { color: #647369; }
+        .ord-kv span:last-child, .ord-kv strong:last-child { text-align: right; color: #1e2d24; }
+        .ord-kv.total { border-top: 1px solid #e6e1d4; margin-top: 6px; padding-top: 8px; font-size: 0.94rem; color: #1F5E3B; }
+        .ord-kv.total strong { color: #1F5E3B; }
+
+        .ord-utr-box {
+            padding: 12px 14px; border-radius: 10px; background: #f5faf6; border: 1px solid #cfe0d2;
+        }
+        .ord-utr-box label { display: block; font-size: 0.78rem; font-weight: 600; color: #1F5E3B; margin-bottom: 6px; }
+        .ord-utr-row { display: flex; gap: 8px; flex-wrap: wrap; }
+        .ord-utr-row input {
+            flex: 1; min-width: 170px; padding: 8px 11px; border: 1px solid #c9d5cb;
+            border-radius: 8px; font-family: 'Poppins', sans-serif; font-size: 0.83rem;
+        }
+        .ord-hist-item { display: flex; justify-content: space-between; gap: 10px; font-size: 0.8rem; padding: 6px 0; border-bottom: 1px dashed #ece8dd; }
+        .ord-hist-item:last-child { border-bottom: none; }
+        .ord-hist-note { font-size: 0.75rem; color: #647369; margin-top: 2px; }
+
+        .ord-modal-foot {
+            display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap;
+            padding: 12px 22px; background: #faf8f2; border-top: 1px solid #e5e0d4;
+        }
+
+        @media (max-width: 640px) {
+            .ord-page-header { padding: 10px 4%; }
+            .ord-page-header img { height: 32px; }
+            .ord-nav-actions { gap: 6px; }
+            .ord-nav-actions .ord-btn { padding: 6px 11px; font-size: 0.75rem; }
+            .ord-wrap { margin-top: 20px; padding: 0 12px; }
+            .ord-card-top { padding: 12px 14px; gap: 10px; }
+            .ord-top-fields { gap: 10px 18px; }
+            .ord-card-body, .ord-card-foot { padding: 12px 14px; }
+            .ord-thumb { width: 54px; height: 54px; }
+            .ord-item-row { gap: 10px; }
+            .ord-foot-actions { width: 100%; }
+            .ord-foot-actions .ord-btn { flex: 1; }
+        }
+    </style>
+</head>
+<body>
+    <header class="ord-page-header">
+        <a href="index.html" aria-label="Vadhanya Organic Farm Home">
+            <img src="assets/cropped-vadhanya-logo-1-x-1-in-1-300x110.webp" alt="Vadhanya Logo">
+        </a>
+        <div class="ord-nav-actions">
+            <button class="cart-btn-wrap" id="cartBtn" aria-label="Shopping Cart">
+                🛒<span class="cart-badge">0</span>
+            </button>
+            <a href="all-products.html" class="ord-btn subtle sm">Shop</a>
+            <button type="button" class="ord-btn sm" id="ordLogoutBtn" style="display:none">Sign Out</button>
+            <a href="login.html" class="ord-btn primary sm" id="ordLoginLink">Login</a>
+        </div>
+    </header>
+
+    <main class="ord-wrap">
+        <div class="ord-hero">
+            <div>
+                <h1>My Orders</h1>
+                <p id="ordSubtitle">View your Vadhanya Organic Farm order history and live delivery updates.</p>
+            </div>
+            <div class="ord-hero-actions">
+                <span class="ord-live-pill" id="ordLivePill" style="display:none"><span class="dot"></span>Live updates active</span>
+                <button type="button" class="ord-btn subtle sm" id="ordRefreshBtn" style="display:none">↻ Refresh</button>
+            </div>
+        </div>
+
+        <nav class="ord-tabs" id="ordTabs" aria-label="Filter orders by status" style="display:none">
+            <button type="button" class="ord-tab active" data-status="all">All Orders</button>
+            <button type="button" class="ord-tab" data-status="active">Active</button>
+            <button type="button" class="ord-tab" data-status="delivered">Delivered</button>
+            <button type="button" class="ord-tab" data-status="cancelled">Cancelled</button>
+        </nav>
+
+        <div class="ord-summary-bar" id="ordSummaryBar" style="display:none">
+            <span id="ordCountText"></span>
+            <span id="ordLastSync"></span>
+        </div>
+
+        <div id="ordContent">
+            <div class="ord-skel"></div>
+            <div class="ord-skel"></div>
+        </div>
+
+        <div class="ord-pager" id="ordPager" style="display:none"></div>
+    </main>
+
+    <!-- Order Details Modal -->
+    <div class="ord-modal-ov" id="ordModalOv" role="dialog" aria-modal="true" aria-labelledby="ordModalTitle">
+        <div class="ord-modal">
+            <div class="ord-modal-head">
+                <div>
+                    <h2 id="ordModalTitle">Order Details</h2>
+                    <p id="ordModalSub"></p>
+                </div>
+                <button type="button" class="ord-modal-close" id="ordModalClose" aria-label="Close order details">✕</button>
+            </div>
+            <div class="ord-modal-body" id="ordModalBody"></div>
+            <div class="ord-modal-foot" id="ordModalFoot"></div>
+        </div>
+    </div>
+
+    <!-- Shopping Cart & Checkout Drawer (shared cart.js markup) -->
+    <div class="cart-overlay" id="cartOverlay">
+        <div class="cart-sidebar">
+            <div class="cart-header">
+                <h2>Shopping Cart</h2>
+                <button class="cart-close" id="cartClose" aria-label="Close cart">✕</button>
+            </div>
+            <div class="cart-items" id="cartItems"></div>
+            <div class="cart-footer">
+                <div class="cart-total-row"><span>Total</span><span id="cartTotal">₹0</span></div>
+                <div class="cart-checkout-wrap" style="display:none">
+                    <button class="cart-checkout-btn" onclick="showCheckout()">Proceed to Checkout</button>
+                </div>
+            </div>
+        </div>
+        <div class="checkout-panel" id="checkoutPanel">
+            <div class="ck-header">
+                <button class="ck-back" onclick="document.getElementById('checkoutPanel').classList.remove('active')">←</button>
+                <h2>Checkout</h2>
+            </div>
+            <div class="ck-body">
+                <div class="ck-field"><label for="ckName">Full Name</label><input type="text" id="ckName" placeholder="Your name"></div>
+                <div class="ck-field"><label for="ckPhone">Phone Number</label><input type="tel" id="ckPhone" placeholder="10-digit mobile number" maxlength="10"></div>
+                <div class="ck-field"><label for="ckAddr">Delivery Address</label><textarea id="ckAddr" rows="3" placeholder="House / Flat, Street, Area, City, Pincode"></textarea></div>
+                <div class="ck-order-summary">
+                    <h3>Order Summary</h3>
+                    <div id="orderItems"></div>
+                    <div class="ck-total"><span>Total</span><span id="orderTotal"></span></div>
+                </div>
+                <div class="ck-payment">
+                    <h3>Payment Method</h3>
+                    <div class="ck-pay-option" data-pay-option="upi" aria-disabled="true">
+                        <input type="radio" name="payment" id="payUPI" value="upi" disabled>
+                        <label for="payUPI">Manual UPI Payment</label>
+                    </div>
+                    <div class="ck-upi-info" id="upiInfo">
+                        <div style="font-size:0.8rem;color:#5f6e58;">Loading payment options...</div>
+                    </div>
+                    <div class="ck-pay-option" data-pay-option="cod">
+                        <input type="radio" name="payment" id="payCOD" value="cod" checked>
+                        <label for="payCOD">Cash on Delivery</label>
+                    </div>
+                </div>
+                <button class="ck-place-btn" onclick="placeOrder()">Place Order</button>
+            </div>
+        </div>
+    </div>
+    <div class="confirm-overlay" id="orderConfirm">
+        <div class="confirm-modal">
+            <div class="confirm-icon">🌿</div>
+            <h2>Thank You!</h2>
+            <p></p>
+            <button type="button" class="confirm-btn" onclick="closeConfirm(); window.location.reload();">Done</button>
+        </div>
+    </div>
+
+    <script src="cart.js"></script>
+    <script>
+        (function () {
+            const DEFAULT_IMG = 'assets/vadhanya-organic-farm-product-images-2.webp';
+            const SLUG_IMG_FALLBACK = {
+                'groundnut-oil': 'assets/6.webp',
+                'natural-coconut-oil': 'assets/oil2.webp',
+                'coconut-oil': 'assets/oil2.webp',
+                'pure-cow-ghee': 'assets/vadhanya-organic-farm-ghee-.webp',
+                'chicken-mutton-masala': 'assets/spice 1.webp',
+                'coriander-powder': 'assets/spice2.webp',
+                'curry-leaf-podi': 'assets/spice 3.webp',
+                'fish-curry-masala': 'assets/spice4.webp',
+                'garam-masala': 'assets/spice5 copy.webp',
+                'idli-podi': 'assets/spice6.webp',
+                'kuzhambu-milagai-thool': 'assets/spice7.webp',
+                'mama-veetu-sambar-podi': 'assets/spice8.webp',
+                'murungai-keerai-leaf-idli-podi': 'assets/spice9.webp',
+                'murungai-keerai-idli-podi': 'assets/spice9.webp',
+                'parupu-podi': 'assets/spice10.webp',
+                'pudina-idli-podi': 'assets/spice11.webp',
+                'red-chilli-powder': 'assets/spice12.webp',
+                'turmeric-powder': 'assets/spice13.webp',
+                'sathu-maavu-mix': 'assets/sathu maavu.webp',
+                'sathu-maavu': 'assets/sathu maavu.webp',
+                'millet-kanji-mix': 'assets/14.webp',
+                'millet-kanji-masala': 'assets/14.webp'
+            };
+
+            const esc = (s) => (typeof escHtml === 'function' ? escHtml(s) : String(s == null ? '' : s)
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;').replace(/'/g, '&#39;'));
+
+            function safeUrl(u) {
+                const s = String(u || '').trim();
+                if (!s) return '';
+                if (s.startsWith('https://') || s.startsWith('assets/') || s.startsWith('/assets/')) return s;
+                return '';
+            }
+
+            function productImg(it) {
+                const live = safeUrl(it?.image_url);
+                if (live) return live;
+                const slug = String(it?.product_slug || '').trim().toLowerCase();
+                if (slug && SLUG_IMG_FALLBACK[slug]) return SLUG_IMG_FALLBACK[slug];
+                const nameKey = String(it?.product_name_snapshot || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+                if (nameKey && SLUG_IMG_FALLBACK[nameKey]) return SLUG_IMG_FALLBACK[nameKey];
+                return DEFAULT_IMG;
+            }
+
+            function productHref(slug) {
+                const s = String(slug || '').trim().toLowerCase();
+                if (!s) return '';
+                if (s === 'natural-coconut-oil') return 'product-coconut-oil.html';
+                if (s === 'groundnut-oil') return 'product-groundnut-oil.html';
+                if (s === 'millet-kanji-mix') return 'product-millet-kanji.html';
+                if (s === 'pure-cow-ghee') return 'product-pure-cow-ghee.html';
+                if (s === 'sathu-maavu-mix') return 'product-sathu-maavu.html';
+                return 'product.html?slug=' + encodeURIComponent(s);
+            }
+
+            function orderStatusLabel(st) {
+                const m = {
+                    pending: 'Order Placed',
+                    confirmed: 'Confirmed',
+                    processing: 'Packed & Processing',
+                    shipped: 'Shipped',
+                    delivered: 'Delivered',
+                    cancelled: 'Cancelled'
+                };
+                return m[String(st || '').toLowerCase()] || String(st || '—');
+            }
+
+            function payLabel(st) {
+                const m = {
+                    cod: 'Cash on Delivery (COD)',
+                    upi_manual: 'Manual UPI',
+                    pending: 'Pending',
+                    cod_pending: 'COD Pending',
+                    cod_collected: 'COD Collected',
+                    submitted: 'UPI Submitted (Awaiting Verification)',
+                    verified: 'UPI Verified',
+                    rejected: 'Payment Rejected',
+                    refunded: 'Refunded'
+                };
+                return m[String(st || '').toLowerCase()] || String(st || '—');
+            }
+
+            function statusCls(st) {
+                const k = String(st || '').toLowerCase();
+                if (['delivered', 'verified', 'cod_collected'].includes(k)) return 'ok';
+                if (['cancelled', 'rejected', 'refunded'].includes(k)) return 'bad';
+                if (['processing', 'shipped', 'confirmed'].includes(k)) return 'info';
+                if (['pending', 'submitted', 'cod_pending'].includes(k)) return 'warn';
+                return '';
+            }
+
+            function fmtDate(iso, shortOnly = false) {
+                if (!iso) return '—';
+                const d = new Date(iso);
+                if (isNaN(d.getTime())) return String(iso);
+                return shortOnly
+                    ? d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
+                    : d.toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+            }
+
+            function fmtINR(n) {
+                return '₹' + Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            }
+
+            function fmtTimeNow() {
+                return 'Synced ' + new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+            }
+
+            const PAGE_LIMIT = 10;
+            const params = new URLSearchParams(window.location.search);
+            const focusOrderId = params.get('order') || '';
+
+            const content = document.getElementById('ordContent');
+            const loginLink = document.getElementById('ordLoginLink');
+            const logoutBtn = document.getElementById('ordLogoutBtn');
+            const refreshBtn = document.getElementById('ordRefreshBtn');
+            const subtitle = document.getElementById('ordSubtitle');
+            const livePill = document.getElementById('ordLivePill');
+            const tabsEl = document.getElementById('ordTabs');
+            const summaryBar = document.getElementById('ordSummaryBar');
+            const countText = document.getElementById('ordCountText');
+            const lastSyncEl = document.getElementById('ordLastSync');
+            const pagerEl = document.getElementById('ordPager');
+
+            const modalOv = document.getElementById('ordModalOv');
+            const modalTitle = document.getElementById('ordModalTitle');
+            const modalSub = document.getElementById('ordModalSub');
+            const modalBody = document.getElementById('ordModalBody');
+            const modalFoot = document.getElementById('ordModalFoot');
+            const modalClose = document.getElementById('ordModalClose');
+
+            let state = {
+                status: 'all',
+                page: 1,
+                total: 0,
+                totalPages: 1,
+                items: [],
+                authenticated: false,
+                customer: null,
+                openOrderId: null,
+                scrolledFocus: false
+            };
+
+            function renderSignedOut() {
+                loginLink.style.display = '';
+                logoutBtn.style.display = 'none';
+                refreshBtn.style.display = 'none';
+                livePill.style.display = 'none';
+                tabsEl.style.display = 'none';
+                summaryBar.style.display = 'none';
+                pagerEl.style.display = 'none';
+                closeModal();
+                content.innerHTML = `
+                    <div class="ord-state-card">
+                        <div class="ord-state-icon">🔒</div>
+                        <h2>Sign in to view your orders</h2>
+                        <p>Log in with your Vadhanya customer account to securely view your order history, track deliveries, and receive real-time order updates.</p>
+                        <div style="margin-top:18px">
+                            <a class="ord-btn primary" href="login.html">Go to Login →</a>
+                        </div>
+                    </div>
+                `;
+            }
+
+            function renderError(msg) {
+                pagerEl.style.display = 'none';
+                content.innerHTML = `
+                    <div class="ord-state-card">
+                        <div class="ord-state-icon">⚠️</div>
+                        <h2>Unable to load orders</h2>
+                        <p>${esc(msg || 'Something went wrong while fetching your orders. Please try again.')}</p>
+                        <div style="margin-top:18px">
+                            <button type="button" class="ord-btn primary" id="ordRetryBtn">Try Again</button>
+                        </div>
+                    </div>
+                `;
+                const retry = document.getElementById('ordRetryBtn');
+                if (retry) retry.addEventListener('click', () => loadOrders(true));
+            }
+
+            function renderOrdersList() {
+                const items = state.items;
+                summaryBar.style.display = '';
+                countText.textContent = state.total === 1
+                    ? 'Showing 1 order'
+                    : `Showing ${items.length} of ${state.total} orders`;
+                lastSyncEl.textContent = fmtTimeNow();
+
+                if (!items.length) {
+                    pagerEl.style.display = 'none';
+                    if (state.status !== 'all') {
+                        content.innerHTML = `
+                            <div class="ord-state-card">
+                                <div class="ord-state-icon">📦</div>
+                                <h2>No ${esc(state.status)} orders</h2>
+                                <p>You don't have any orders matching this filter right now.</p>
+                                <div style="margin-top:18px">
+                                    <button type="button" class="ord-btn primary" id="ordShowAllBtn">Show All Orders</button>
+                                </div>
+                            </div>
+                        `;
+                        document.getElementById('ordShowAllBtn')?.addEventListener('click', () => switchTab('all'));
+                    } else {
+                        content.innerHTML = `
+                            <div class="ord-state-card">
+                                <div class="ord-state-icon">🌿</div>
+                                <h2>No orders yet</h2>
+                                <p>When you place an order on Vadhanya Organic Farm, it will appear here automatically with live tracking updates.</p>
+                                <div style="margin-top:18px">
+                                    <a class="ord-btn primary" href="all-products.html">Browse Products →</a>
+                                </div>
+                            </div>
+                        `;
+                    }
+                    return;
+                }
+
+                content.innerHTML = items.map(o => {
+                    const isFocused = focusOrderId && o.id === focusOrderId;
+                    const pay = Array.isArray(o.payments) ? o.payments[0] : o.payments;
+                    const canLateUpi = o.payment_method === 'upi_manual' && o.payment_status === 'pending';
+                    const orderItems = Array.isArray(o.order_items) ? o.order_items : [];
+                    const totalQty = orderItems.reduce((s, x) => s + (Number(x.quantity) || 0), 0);
+                    return `
+                        <article class="ord-card ${isFocused ? 'highlighted' : ''}" id="order-${esc(o.id)}">
+                            <div class="ord-card-top">
+                                <div class="ord-top-fields">
+                                    <div class="ord-top-field">
+                                        <span class="ord-top-label">Order Placed</span>
+                                        <span class="ord-top-val">${esc(fmtDate(o.created_at, true))}</span>
+                                    </div>
+                                    <div class="ord-top-field">
+                                        <span class="ord-top-label">Total</span>
+                                        <span class="ord-top-val">${esc(fmtINR(o.total_inr))}</span>
+                                    </div>
+                                    <div class="ord-top-field">
+                                        <span class="ord-top-label">Order #</span>
+                                        <span class="ord-top-val mono">${esc(o.order_number)}</span>
+                                    </div>
+                                </div>
+                                <div class="ord-badges">
+                                    <span class="ord-badge ${statusCls(o.status)}">${esc(orderStatusLabel(o.status))}</span>
+                                    <span class="ord-badge ${statusCls(o.payment_status)}">Payment: ${esc(payLabel(o.payment_status))}</span>
+                                </div>
+                            </div>
+                            <div class="ord-card-body">
+                                <div class="ord-items-list">
+                                    ${orderItems.map(it => {
+                                        const href = productHref(it.product_slug);
+                                        const imgSrc = productImg(it);
+                                        return `
+                                            <div class="ord-item-row">
+                                                <img class="ord-thumb" src="${esc(imgSrc)}" alt="${esc(it.product_name_snapshot || 'Product')}" data-fallback="${esc(DEFAULT_IMG)}">
+                                                <div class="ord-item-info">
+                                                    ${href
+                                                        ? `<a class="ord-item-name" href="${esc(href)}">${esc(it.product_name_snapshot)}</a>`
+                                                        : `<div class="ord-item-name">${esc(it.product_name_snapshot)}</div>`}
+                                                    <div class="ord-item-meta">Qty: ${Number(it.quantity) || 0} × ${esc(fmtINR(it.unit_price_inr))}</div>
+                                                </div>
+                                                <div class="ord-item-price">${esc(fmtINR(it.line_total_inr))}</div>
+                                            </div>
+                                        `;
+                                    }).join('')}
+                                </div>
+                                <div class="ord-pay-strip">
+                                    <span><strong>Method:</strong> ${esc(payLabel(o.payment_method))}</span>
+                                    <span><strong>Items:</strong> ${totalQty}</span>
+                                    ${pay?.payment_reference ? `<span><strong>UTR Ref:</strong> ${esc(pay.payment_reference)}</span>` : ''}
+                                </div>
+                            </div>
+                            <div class="ord-card-foot">
+                                <div class="ord-foot-note ${canLateUpi ? 'warn' : ''}">
+                                    ${canLateUpi
+                                        ? 'Manual UPI reference pending — open details or track page to submit UTR.'
+                                        : 'Placed ' + esc(fmtDate(o.created_at))}
+                                </div>
+                                <div class="ord-foot-actions">
+                                    <button type="button" class="ord-btn subtle sm" data-view-details="${esc(o.id)}">View Order Details</button>
+                                    <a class="ord-btn primary sm" href="track-order.html?order=${encodeURIComponent(o.id)}">Track Order →</a>
+                                </div>
+                            </div>
+                        </article>
+                    `;
+                }).join('');
+
+                content.querySelectorAll('img[data-fallback]').forEach(img => {
+                    img.addEventListener('error', function onErr() {
+                        img.removeEventListener('error', onErr);
+                        img.src = img.dataset.fallback || DEFAULT_IMG;
+                    });
+                });
+
+                content.querySelectorAll('[data-view-details]').forEach(btn => {
+                    btn.addEventListener('click', () => openDetailsModal(btn.dataset.viewDetails));
+                });
+
+                renderPager();
+
+                if (focusOrderId && !state.scrolledFocus) {
+                    const target = document.getElementById('order-' + focusOrderId);
+                    if (target) {
+                        state.scrolledFocus = true;
+                        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }
+                }
+            }
+
+            function renderPager() {
+                if (state.totalPages <= 1) {
+                    pagerEl.style.display = 'none';
+                    return;
+                }
+                pagerEl.style.display = 'flex';
+                pagerEl.innerHTML = `
+                    <button type="button" class="ord-btn subtle sm" id="ordPrevPage" ${state.page <= 1 ? 'disabled' : ''}>← Previous</button>
+                    <span class="ord-pager-info">Page ${state.page} of ${state.totalPages}</span>
+                    <button type="button" class="ord-btn subtle sm" id="ordNextPage" ${state.page >= state.totalPages ? 'disabled' : ''}>Next →</button>
+                `;
+                document.getElementById('ordPrevPage')?.addEventListener('click', () => {
+                    if (state.page > 1) { state.page--; loadOrders(true); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+                });
+                document.getElementById('ordNextPage')?.addEventListener('click', () => {
+                    if (state.page < state.totalPages) { state.page++; loadOrders(true); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+                });
+            }
+
+            function openDetailsModal(orderId) {
+                const o = state.items.find(x => x.id === orderId);
+                if (!o) return;
+                state.openOrderId = o.id;
+                const pay = Array.isArray(o.payments) ? o.payments[0] : o.payments;
+                const hist = [...(o.order_status_history || [])].sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+                const canLateUpi = o.payment_method === 'upi_manual' && o.payment_status === 'pending';
+
+                modalTitle.textContent = `Order ${o.order_number}`;
+                modalSub.textContent = `Placed on ${fmtDate(o.created_at)}`;
+                modalBody.innerHTML = `
+                    <div class="ord-badges">
+                        <span class="ord-badge ${statusCls(o.status)}">Order: ${esc(orderStatusLabel(o.status))}</span>
+                        <span class="ord-badge ${statusCls(o.payment_status)}">Payment: ${esc(payLabel(o.payment_status))}</span>
+                    </div>
+
+                    <div class="ord-modal-sec">
+                        <h3>Items Ordered</h3>
+                        ${(o.order_items || []).map(it => `
+                            <div class="ord-item-row">
+                                <img class="ord-thumb" style="width:50px;height:50px" src="${esc(productImg(it))}" alt="${esc(it.product_name_snapshot || 'Product')}" data-fallback="${esc(DEFAULT_IMG)}">
+                                <div class="ord-item-info">
+                                    <div class="ord-item-name" style="font-size:0.84rem">${esc(it.product_name_snapshot)}</div>
+                                    <div class="ord-item-meta">Qty ${Number(it.quantity) || 0} × ${esc(fmtINR(it.unit_price_inr))}</div>
+                                </div>
+                                <div class="ord-item-price" style="font-size:0.84rem">${esc(fmtINR(it.line_total_inr))}</div>
+                            </div>
+                        `).join('')}
+                        <div style="margin-top:10px;padding-top:8px;border-top:1px solid #ece8dd">
+                            <div class="ord-kv"><span>Subtotal</span><span>${esc(fmtINR(o.subtotal_inr))}</span></div>
+                            ${Number(o.discount_inr || 0) > 0 ? `<div class="ord-kv"><span>Discount</span><span>−${esc(fmtINR(o.discount_inr))}</span></div>` : ''}
+                            <div class="ord-kv"><span>Shipping</span><span>${esc(fmtINR(o.shipping_inr))}</span></div>
+                            <div class="ord-kv total"><strong>Total</strong><strong>${esc(fmtINR(o.total_inr))}</strong></div>
+                        </div>
+                    </div>
+
+                    <div class="ord-modal-sec">
+                        <h3>Delivery Address</h3>
+                        <div style="font-size:0.84rem;line-height:1.55;color:#26312a">
+                            <div><strong>${esc(o.shipping_name || '—')}</strong></div>
+                            <div>${esc(o.shipping_address || '')}${o.shipping_city ? ', ' + esc(o.shipping_city) : ''}${o.shipping_state ? ', ' + esc(o.shipping_state) : ''}${o.shipping_pincode ? ' - ' + esc(o.shipping_pincode) : ''}</div>
+                            <div>Phone: ${esc(o.shipping_phone || '—')}</div>
+                            ${o.shipping_email ? `<div>Email: ${esc(o.shipping_email)}</div>` : ''}
+                        </div>
+                    </div>
+
+                    <div class="ord-modal-sec">
+                        <h3>Payment Information</h3>
+                        <div class="ord-kv"><span>Payment Method</span><strong>${esc(payLabel(o.payment_method))}</strong></div>
+                        <div class="ord-kv"><span>Payment Status</span><span class="ord-badge ${statusCls(o.payment_status)}">${esc(payLabel(o.payment_status))}</span></div>
+                        ${pay?.payment_reference ? `<div class="ord-kv"><span>UTR Reference</span><span>${esc(pay.payment_reference)}</span></div>` : ''}
+                        ${pay?.submitted_at ? `<div class="ord-kv"><span>Submitted At</span><span>${esc(fmtDate(pay.submitted_at))}</span></div>` : ''}
+                        ${pay?.verified_at ? `<div class="ord-kv"><span>Verified At</span><span>${esc(fmtDate(pay.verified_at))}</span></div>` : ''}
+                        ${canLateUpi ? `
+                            <div class="ord-utr-box" style="margin-top:12px" id="modalUtrBox">
+                                <label for="modalUtrInput">Submit Manual UPI Reference / UTR</label>
+                                <div class="ord-utr-row">
+                                    <input type="text" id="modalUtrInput" maxlength="64" placeholder="Enter 12-digit UTR">
+                                    <button type="button" class="ord-btn primary sm" id="modalUtrBtn">Submit Reference</button>
+                                </div>
+                                <div id="modalUtrMsg" style="font-size:0.78rem;margin-top:6px;"></div>
+                            </div>
+                        ` : ''}
+                    </div>
+
+                    ${hist.length ? `
+                        <div class="ord-modal-sec">
+                            <h3>Status History</h3>
+                            ${hist.map(h => `
+                                <div class="ord-hist-item">
+                                    <div>
+                                        <div><strong>${esc(orderStatusLabel(h.to_status))}</strong>${h.from_status ? ` <span style="color:#6e7b72">(from ${esc(orderStatusLabel(h.from_status))})</span>` : ''}</div>
+                                        ${h.note ? `<div class="ord-hist-note">${esc(h.note)}</div>` : ''}
+                                    </div>
+                                    <div style="color:#647369;white-space:nowrap;font-size:0.75rem">${esc(fmtDate(h.created_at))}</div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    ` : ''}
+                `;
+
+                modalBody.querySelectorAll('img[data-fallback]').forEach(img => {
+                    img.addEventListener('error', function onErr() {
+                        img.removeEventListener('error', onErr);
+                        img.src = img.dataset.fallback || DEFAULT_IMG;
+                    });
+                });
+
+                const utrBtn = modalBody.querySelector('#modalUtrBtn');
+                if (utrBtn) {
+                    utrBtn.addEventListener('click', async () => {
+                        const inp = modalBody.querySelector('#modalUtrInput');
+                        const msg = modalBody.querySelector('#modalUtrMsg');
+                        const ref = inp.value.trim();
+                        if (ref.length < 6) {
+                            msg.textContent = 'Enter a valid 6–64 character UPI / UTR reference.';
+                            msg.style.color = '#9c3428';
+                            return;
+                        }
+                        utrBtn.disabled = true;
+                        msg.textContent = 'Submitting reference...';
+                        msg.style.color = '#56665b';
+                        try {
+                            const r = await fetch('/api/orders/payment-reference', {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                credentials: 'include',
+                                body: JSON.stringify({ order_number: o.order_number, phone: o.shipping_phone, payment_reference: ref })
+                            });
+                            const d = await r.json().catch(() => ({}));
+                            if (!r.ok) {
+                                msg.textContent = d.error || 'Could not submit payment reference.';
+                                msg.style.color = '#9c3428';
+                                utrBtn.disabled = false;
+                                return;
+                            }
+                            msg.textContent = 'Reference submitted — awaiting manual verification.';
+                            msg.style.color = '#1F5E3B';
+                            setTimeout(() => loadOrders(false), 450);
+                        } catch (_) {
+                            msg.textContent = 'Network error — please try again.';
+                            msg.style.color = '#9c3428';
+                            utrBtn.disabled = false;
+                        }
+                    });
+                }
+
+                modalFoot.innerHTML = `
+                    <button type="button" class="ord-btn subtle sm" id="modalFootClose">Close</button>
+                    <a class="ord-btn primary sm" href="track-order.html?order=${encodeURIComponent(o.id)}">Track This Order →</a>
+                `;
+                modalFoot.querySelector('#modalFootClose')?.addEventListener('click', closeModal);
+
+                modalOv.classList.add('open');
+                document.body.style.overflow = 'hidden';
+            }
+
+            function closeModal() {
+                state.openOrderId = null;
+                modalOv.classList.remove('open');
+                document.body.style.overflow = '';
+            }
+
+            function switchTab(nextStatus) {
+                state.status = nextStatus;
+                state.page = 1;
+                tabsEl.querySelectorAll('.ord-tab').forEach(b => b.classList.toggle('active', b.dataset.status === nextStatus));
+                loadOrders(true);
+            }
+
+            async function ensureSession() {
+                const sRes = await fetch('/api/auth/customer-session', { credentials: 'include', cache: 'no-store' }).catch(() => null);
+                const sess = sRes ? await sRes.json().catch(() => null) : null;
+                if (!sess || !sess.configured) {
+                    tabsEl.style.display = 'none';
+                    summaryBar.style.display = 'none';
+                    pagerEl.style.display = 'none';
+                    content.innerHTML = '<div class="ord-state-card"><div class="ord-state-icon">⚙️</div><h2>Backend Not Connected</h2><p>Connect Supabase &amp; Cloudflare Pages Functions to view customer orders.</p></div>';
+                    return false;
+                }
+                if (!sess.authenticated) {
+                    state.authenticated = false;
+                    state.customer = null;
+                    renderSignedOut();
+                    return false;
+                }
+                state.authenticated = true;
+                state.customer = sess.customer || null;
+                loginLink.style.display = 'none';
+                logoutBtn.style.display = '';
+                refreshBtn.style.display = '';
+                livePill.style.display = '';
+                tabsEl.style.display = '';
+                subtitle.textContent = 'Signed in as ' + (state.customer?.name || state.customer?.email || 'Customer');
+                return true;
+            }
+
+            async function loadOrders(showLoading = false) {
+                if (!state.authenticated) {
+                    const ok = await ensureSession();
+                    if (!ok) return;
+                }
+                if (showLoading) {
+                    content.innerHTML = '<div class="ord-skel"></div><div class="ord-skel"></div>';
+                }
+                const qs = new URLSearchParams({
+                    status: state.status,
+                    page: String(state.page),
+                    limit: String(PAGE_LIMIT)
+                });
+                const oRes = await fetch('/api/customer/orders?' + qs.toString(), { credentials: 'include', cache: 'no-store' }).catch(() => null);
+                if (oRes && oRes.status === 401) {
+                    state.authenticated = false;
+                    renderSignedOut();
+                    return;
+                }
+                const oData = oRes ? await oRes.json().catch(() => null) : null;
+                if (!oRes || !oRes.ok || !Array.isArray(oData?.items)) {
+                    renderError((oData && oData.error) || 'Unable to load your orders right now.');
+                    return;
+                }
+                state.items = oData.items;
+                state.total = Number(oData.total != null ? oData.total : oData.items.length);
+                state.totalPages = Math.max(1, Number(oData.total_pages || 1));
+                state.page = Math.min(Math.max(1, Number(oData.page || state.page)), state.totalPages);
+
+                renderOrdersList();
+                if (state.openOrderId) {
+                    if (state.items.some(x => x.id === state.openOrderId)) {
+                        openDetailsModal(state.openOrderId);
+                    }
+                }
+            }
+
+            tabsEl.querySelectorAll('.ord-tab').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    if (btn.dataset.status !== state.status) switchTab(btn.dataset.status);
+                });
+            });
+
+            modalClose.addEventListener('click', closeModal);
+            modalOv.addEventListener('click', (e) => { if (e.target === modalOv) closeModal(); });
+            document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && modalOv.classList.contains('open')) closeModal(); });
+
+            logoutBtn.addEventListener('click', async () => {
+                if (typeof window.vadhanyaCustomerLogout === 'function') {
+                    await window.vadhanyaCustomerLogout();
+                } else {
+                    await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' }).catch(() => {});
+                }
+                window.location.href = 'login.html';
+            });
+
+            refreshBtn.addEventListener('click', () => loadOrders(true));
+            window.addEventListener('vadhanya:customer-notification', () => { if (state.authenticated) loadOrders(false); });
+            window.addEventListener('vadhanya:order-update', () => { if (state.authenticated) loadOrders(false); });
+            window.addEventListener('vadhanya:realtime-sync', () => { if (state.authenticated) loadOrders(false); });
+
+            loadOrders(true);
+        })();
+    </script>
+</body>
+</html>

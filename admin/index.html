@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Vadhanya Organic Admin</title>
+  <script>
+    (async function () {
+      var isFile = window.location.protocol === 'file:';
+      if (isFile) {
+        window.location.replace('login/index.html');
+        return;
+      }
+      try {
+        var res = await fetch('/api/auth/session', { credentials: 'include' });
+        var data = res.ok ? await res.json() : null;
+        window.location.replace(data && data.authenticated ? 'dashboard/' : 'login/');
+      } catch (e) {
+        window.location.replace('login/');
+      }
+    })();
+  </script>
+</head>
+<body></body>
+</html>

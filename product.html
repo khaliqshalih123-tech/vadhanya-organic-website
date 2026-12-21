@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/png" href="favicon.png">
+    <title>Product — Vadhanya Organic Farm</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        body { background: #faf8f2; }
+        .pd-wrap { max-width: 1120px; margin: 98px auto 64px; padding: 0 24px; display: flex; gap: 46px; align-items: flex-start; }
+        .pd-gallery { flex: 1; max-width: 480px; position: sticky; top: 90px; }
+        .pd-gallery img { width: 100%; border-radius: 20px; box-shadow: 0 8px 30px rgba(0,0,0,0.08); background: #fff; }
+        .pd-info { flex: 1; }
+        .pd-cat { display: inline-block; font-size: 0.78rem; font-weight: 600; color: #1F5E3B; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 8px; }
+        .pd-info h1 { font-size: 2rem; color: #1a3a1a; margin: 0 0 12px; }
+        .pd-price-row { display: flex; align-items: baseline; gap: 12px; margin-bottom: 10px; }
+        .pd-price-row .orig { color: #8c9690; text-decoration: line-through; font-size: 1rem; }
+        .pd-price-row .sale { color: #1F5E3B; font-weight: 700; font-size: 1.65rem; }
+        .pd-desc { color: #4f5c54; font-size: 0.96rem; line-height: 1.7; margin: 14px 0 18px; }
+        .pd-qty { display: flex; align-items: center; gap: 12px; margin: 18px 0; }
+        .pd-qty select { padding: 8px 14px; border-radius: 8px; border: 1.5px solid #cfd8cf; font-family: 'Poppins', sans-serif; }
+        .pd-add-cart { display: inline-block; padding: 14px 36px; border-radius: 999px; background: linear-gradient(135deg, #1F5E3B, #2E7D32); color: #fff; font-weight: 600; text-decoration: none; border: none; cursor: pointer; font-family: 'Poppins', sans-serif; }
+        .pd-meta { margin-top: 20px; font-size: 0.85rem; color: #5f6e58; }
+        .pd-meta span { font-weight: 600; color: #1F5E3B; }
+        .pd-back { max-width: 1120px; margin: 22px auto 0; padding: 0 24px; }
+        .pd-back a { color: #1F5E3B; text-decoration: none; font-size: 0.88rem; font-weight: 600; }
+        .pd-missing { max-width: 640px; margin: 130px auto; padding: 40px 24px; text-align: center; background: #fff; border-radius: 18px; border: 1px solid #e4dfd3; }
+        @media (max-width: 768px) { .pd-wrap { flex-direction: column; gap: 28px; margin-top: 86px; } .pd-gallery { max-width: 100%; position: static; } .pd-add-cart { width: 100%; text-align: center; } }
+    </style>
+</head>
+<body>
+    <header class="navbar">
+        <div class="logo"><a href="index.html"><img src="assets/cropped-vadhanya-logo-1-x-1-in-1-300x110.webp" alt="Vadhanya Logo"></a></div>
+        <div class="nav-right" style="display:flex;align-items:center;gap:12px;">
+            <a href="all-products.html" style="color:#1F5E3B;font-weight:600;text-decoration:none;font-size:0.9rem;">All Products</a>
+            <button class="cart-btn-wrap" id="cartBtn" aria-label="Shopping Cart">🛒<span class="cart-badge">0</span></button>
+            <a href="login.html" class="login-btn">Login</a>
+        </div>
+    </header>
+
+    <div id="pdRoot">
+        <div class="pd-missing"><p>Loading live product details...</p></div>
+    </div>
+
+    <div class="cart-overlay" id="cartOverlay">
+        <div class="cart-sidebar">
+            <div class="cart-header"><h2>Shopping Cart</h2><button class="cart-close" id="cartClose">✕</button></div>
+            <div class="cart-items" id="cartItems"></div>
+            <div class="cart-footer">
+                <div class="cart-total-row"><span>Total</span><span id="cartTotal">₹0</span></div>
+                <div class="cart-checkout-wrap" style="display:none"><button class="cart-checkout-btn" onclick="showCheckout()">Proceed to Checkout</button></div>
+            </div>
+        </div>
+        <div class="checkout-panel" id="checkoutPanel">
+            <div class="ck-header"><button class="ck-back" onclick="document.getElementById('checkoutPanel').classList.remove('active')">←</button><h2>Checkout</h2></div>
+            <div class="ck-body">
+                <div class="ck-field"><label for="ckName">Full Name</label><input type="text" id="ckName" placeholder="Your name"></div>
+                <div class="ck-field"><label for="ckPhone">Phone Number</label><input type="tel" id="ckPhone" placeholder="10-digit mobile number" maxlength="10"></div>
+                <div class="ck-field"><label for="ckAddr">Delivery Address</label><textarea id="ckAddr" rows="3" placeholder="House / Flat, Street, Area, City, Pincode"></textarea></div>
+                <div class="ck-order-summary"><h3>Order Summary</h3><div id="orderItems"></div><div class="ck-total"><span>Total</span><span id="orderTotal"></span></div></div>
+                <div class="ck-payment">
+                    <h3>Payment Method</h3>
+                    <div class="ck-pay-option" data-pay-option="upi" aria-disabled="true"><input type="radio" name="payment" id="payUPI" value="upi" disabled><label for="payUPI">Manual UPI Payment</label></div>
+                    <div class="ck-upi-info" id="upiInfo"></div>
+                    <div class="ck-pay-option" data-pay-option="cod"><input type="radio" name="payment" id="payCOD" value="cod" checked><label for="payCOD">Cash on Delivery</label></div>
+                </div>
+                <button class="ck-place-btn" onclick="placeOrder()">Place Order</button>
+            </div>
+        </div>
+    </div>
+    <div class="confirm-overlay" id="orderConfirm">
+        <div class="confirm-modal"><div class="confirm-icon">🌿</div><h2>Thank You!</h2><p></p><a href="all-products.html" class="confirm-btn">Continue Shopping</a></div>
+    </div>
+
+    <script src="cart.js"></script>
+    <script>
+        (async function () {
+            const root = document.getElementById('pdRoot');
+            const slug = (new URLSearchParams(window.location.search).get('slug') || '').trim().toLowerCase();
+            if (!slug || !/^[a-z0-9-]+$/.test(slug)) {
+                root.innerHTML = '<div class="pd-missing"><h2>Product not found</h2><p>Browse our complete catalog for available products.</p><p style="margin-top:14px"><a class="pd-add-cart" href="all-products.html">View All Products</a></p></div>';
+                return;
+            }
+            function renderProduct(p) {
+                if (!p) {
+                    root.innerHTML = '<div class="pd-missing"><h2>Product unavailable</h2><p>This product may have been deactivated or removed.</p><p style="margin-top:14px"><a class="pd-add-cart" href="all-products.html">View All Products</a></p></div>';
+                    return;
+                }
+                document.title = p.name + ' — Vadhanya Organic Farm';
+                const imgUrl = (p.image_url && (p.image_url.startsWith('https://') || p.image_url.startsWith('assets/') || p.image_url.startsWith('/assets/')))
+                    ? p.image_url
+                    : 'assets/vadhanya-organic-farm-product-images-2.webp';
+                const stockHtml = p.stock_qty > 0
+                    ? '<span class="vdc-stock-badge in">' + (p.stock_qty <= 10 ? 'Only ' + p.stock_qty + ' left' : 'In stock (' + p.stock_qty + ')') + '</span>'
+                    : '<span class="vdc-stock-badge out">Out of stock</span>';
+                root.innerHTML =
+                    '<div class="pd-wrap">' +
+                        '<div class="pd-gallery"><img id="pdImg" src="' + escHtml(imgUrl) + '" alt="' + escHtml(p.name) + '"></div>' +
+                        '<div class="pd-info">' +
+                            '<span class="pd-cat">' + escHtml(p.category?.name || 'Vadhanya Organic') + '</span>' +
+                            '<h1>' + escHtml(p.name) + '</h1>' +
+                            '<div class="pd-price-row">' +
+                                (p.mrp_inr && p.mrp_inr > p.price_inr ? '<span class="orig">₹' + Number(p.mrp_inr).toFixed(2) + '</span>' : '') +
+                                '<span class="sale">₹' + Number(p.price_inr).toFixed(2) + '</span>' +
+                            '</div>' +
+                            stockHtml +
+                            '<p class="pd-desc">' + escHtml(p.description || 'Pure farm-fresh organic product from Vadhanya Organic Farm.') + '</p>' +
+                            '<div class="pd-qty"><label for="pdQty">Quantity</label><select id="pdQty"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></div>' +
+                            '<button type="button" class="pd-add-cart" id="pdAddBtn">Add to Cart</button>' +
+                            '<div class="pd-meta"><span>SKU:</span> ' + escHtml(p.sku) + (p.unit_label ? ' · <span>Pack:</span> ' + escHtml(p.unit_label) : '') + ' · <span>Category:</span> ' + escHtml(p.category?.name || 'Organic') + '</div>' +
+                        '</div>' +
+                    '</div>';
+                document.getElementById('pdAddBtn').addEventListener('click', () => {
+                    const qty = parseInt(document.getElementById('pdQty').value, 10) || 1;
+                    addToCart(p.name, p.price_inr, imgUrl, p.slug, qty);
+                });
+            }
+            async function loadProduct() {
+                try {
+                    const r = await fetch('/api/store/products?slug=' + encodeURIComponent(slug) + '&_ts=' + Date.now(), { cache: 'no-store' });
+                    const d = await r.json().catch(() => null);
+                    const p = d && Array.isArray(d.items) ? d.items[0] : null;
+                    renderProduct(p);
+                } catch (_) {
+                    root.innerHTML = '<div class="pd-missing"><h2>Unable to load product</h2><p>Please try refreshing the page.</p></div>';
+                }
+            }
+            loadProduct();
+            window.addEventListener('pageshow', (e) => { if (e.persisted) loadProduct(); });
+            window.addEventListener('vadhanya:catalog-loaded', (ev) => {
+                const map = ev.detail && ev.detail.bySlug;
+                if (map && typeof map.get === 'function') renderProduct(map.get(slug) || null);
+            });
+        })();
+    </script>
+</body>
+</html>
