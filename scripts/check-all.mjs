@@ -62,12 +62,31 @@ for (const f of [...htmlFiles, path.join(ROOT, 'cart.js')]) {
   }
 }
 
-// 5. Secret check in deployable files
-const secretPat = /eyJ[A-Za-z0-9_-]{25,}|sbp_[A-Za-z0-9]{20,}|sk_live_|rzp_live_/;
+// 5. Secret check in deployable files (never prints matched secret values)
+const placeholderPat = /YOUR_|REPLACE_ME|PLACEHOLDER|EXAMPLE|DUMMY|SAMPLE|XXXX+/i;
+const secretRules = [
+  { name: 'jwt_token', re: /eyJ[A-Za-z0-9_-]{25,}/g },
+  { name: 'supabase_pat', re: /sbp_[A-Za-z0-9]{20,}/g },
+  { name: 'supabase_secret_key', re: /sb_secret_[A-Za-z0-9_-]{20,}/g, skipPlaceholder: true },
+  { name: 'stripe_live_key', re: /sk_live_/g },
+  { name: 'razorpay_live_key', re: /rzp_live_/g },
+];
 for (const f of [...htmlFiles, ...classicJs, ...fnJs]) {
-  if (secretPat.test(fs.readFileSync(f, 'utf8'))) {
-    console.error(`FAIL SECRET: potential secret pattern in ${path.relative(ROOT, f)}`);
-    failures++;
+  const relFile = path.relative(ROOT, f);
+  const lines = fs.readFileSync(f, 'utf8').split(/\r?\n/);
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    for (const rule of secretRules) {
+      const matches = [...line.matchAll(rule.re)];
+      if (!matches.length) continue;
+      const realHit = rule.skipPlaceholder
+        ? matches.some(m => !placeholderPat.test(m[0]))
+        : true;
+      if (realHit) {
+        console.error(`FAIL SECRET: potential ${rule.name} pattern in ${relFile}:${i + 1}`);
+        failures++;
+      }
+    }
   }
 }
 

@@ -7,7 +7,7 @@ import {
   json,
   readJson,
   supabaseAuth,
-  supabaseService,
+  ensureCustomerProfile,
   buildCookie,
   cleanText,
   cleanPhone
@@ -42,14 +42,25 @@ export async function onRequestPost({ request, env }) {
     return json({ error: authRes.data?.msg || authRes.data?.error_description || 'Could not create account.' }, 400);
   }
 
-  const userId = authRes.data.user.id;
-  const custRes = await supabaseService(env, '/rest/v1/customers', {
-    method: 'POST',
-    headers: { Prefer: 'return=minimal' },
-    body: { auth_user_id: userId, full_name: name, email, phone }
-  });
-  if (!custRes.ok) {
-    return json({ error: 'Account created, but profile initialization failed. Please contact support before ordering.' }, 502);
+  const user = authRes.data.user;
+  // When email confirmation is enabled and the email already exists, Supabase GoTrue
+  // returns an obfuscated 200 user with identities: [] and no session. Skip profile
+  // insertion so we never trigger FK/conflict errors or leak account existence.
+  const isObfuscatedDuplicate = Array.isArray(user.identities) && user.identities.length === 0;
+  if (!isObfuscatedDuplicate) {
+    const profileUser = {
+      ...user,
+      email,
+      user_metadata: {
+        ...(user.user_metadata || {}),
+        full_name: name,
+        phone
+      }
+    };
+    const prof = await ensureCustomerProfile(env, profileUser);
+    if (!prof.ok) {
+      return json({ error: 'Account created, but profile initialization failed. Please contact support before ordering.' }, 502);
+    }
   }
 
   const token = authRes.data.access_token || authRes.data.session?.access_token;
