@@ -148,64 +148,70 @@ img, video, svg {
 
 /* ─── Hero ─── */
 .hero {
-    min-height: auto;
+    --hero-header-h: 66px;
+    width: 100%;
+    margin-top: var(--hero-header-h);
+    min-height: calc(100vh - var(--hero-header-h));
+    min-height: calc(100svh - var(--hero-header-h));
     display: flex;
     align-items: center;
-    justify-content: center;
-    padding: 108px 5% 56px;
+    justify-content: flex-start;
+    padding: 56px 5%;
     position: relative;
+    z-index: 0;
+    isolation: isolate;
     overflow: hidden;
-    background:
-        radial-gradient(circle at 82% 28%, rgba(255, 224, 150, 0.16), transparent 46%),
-        radial-gradient(circle at 12% 85%, rgba(76, 175, 80, 0.2), transparent 48%),
-        linear-gradient(135deg, #133521 0%, #1d4e31 52%, #28633e 100%);
+    background: #133521;
 }
 
-.hero-inner {
-    width: 100%;
-    max-width: 1380px;
-    margin: 0 auto;
-    display: grid;
-    grid-template-columns: minmax(0, 0.88fr) minmax(0, 1.12fr);
-    align-items: center;
-    gap: clamp(28px, 4vw, 56px);
-    position: relative;
-    z-index: 1;
-}
-
-/* Framed 16:9 video matching native 1024×576 asset (zero awkward cropping) */
+/* Full-width background video covering the hero without stretching or navbar overlap */
 .hero-video {
-    position: relative;
+    position: absolute;
+    inset: 0;
     width: 100%;
-    aspect-ratio: 16 / 9;
-    border-radius: 22px;
+    height: 100%;
+    z-index: 0;
     overflow: hidden;
-    background: #0f291a;
-    border: 1.5px solid rgba(255, 255, 255, 0.22);
-    box-shadow:
-        0 24px 56px rgba(6, 20, 12, 0.42),
-        0 0 0 1px rgba(255, 255, 255, 0.06) inset;
+    pointer-events: none;
 }
 
 .hero-video video {
+    position: absolute;
+    inset: 0;
     display: block;
     width: 100%;
     height: 100%;
     object-fit: cover;
     object-position: center center;
+    pointer-events: none;
 }
 
 .hero-overlay {
     position: absolute;
     inset: 0;
-    background: linear-gradient(to top, rgba(12, 34, 20, 0.16), transparent 36%);
+    z-index: 1;
     pointer-events: none;
+    background:
+        linear-gradient(
+            90deg,
+            rgba(0, 0, 0, 0.62) 0%,
+            rgba(0, 0, 0, 0.44) 44%,
+            rgba(0, 0, 0, 0.22) 78%,
+            rgba(0, 0, 0, 0.16) 100%
+        ),
+        linear-gradient(
+            to bottom,
+            rgba(0, 0, 0, 0.16) 0%,
+            transparent 22%,
+            transparent 76%,
+            rgba(0, 0, 0, 0.22) 100%
+        );
 }
 
 .hero-content {
-    max-width: 580px;
+    max-width: 620px;
     position: relative;
-    z-index: 1;
+    z-index: 2;
     color: #fff;
 }
 
@@ -213,36 +219,35 @@ img, video, svg {
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    background: rgba(67, 160, 71, 0.28);
-    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: rgba(46, 125, 50, 0.85);
     color: #fff;
     padding: 8px 18px;
     border-radius: 30px;
     font-size: 0.85rem;
     font-weight: 600;
     letter-spacing: 0.5px;
-    margin-bottom: 18px;
+    margin-bottom: 20px;
     backdrop-filter: blur(4px);
     animation: fadeInUp 0.6s ease-out;
 }
 
 .hero-content h1 {
-    font-size: clamp(2.05rem, 3.4vw, 3.25rem);
+    font-size: 3.5rem;
     font-weight: 700;
     line-height: 1.15;
     color: #fff;
-    margin-bottom: 16px;
-    text-shadow: 0 2px 20px rgba(0, 0, 0, 0.25);
+    margin-bottom: 18px;
+    text-shadow: 0 2px 20px rgba(0, 0, 0, 0.3);
     animation: fadeInUp 0.6s ease-out 0.1s both;
 }
 
 .hero-content p {
-    font-size: 1.04rem;
-    line-height: 1.68;
+    font-size: 1.1rem;
+    line-height: 1.7;
     color: rgba(255, 255, 255, 0.9);
-    margin-bottom: 26px;
+    margin-bottom: 30px;
     max-width: 500px;
-    text-shadow: 0 1px 10px rgba(0, 0, 0, 0.18);
+    text-shadow: 0 1px 10px rgba(0, 0, 0, 0.2);
     animation: fadeInUp 0.6s ease-out 0.2s both;
 }
 
@@ -250,7 +255,7 @@ img, video, svg {
     display: flex;
     gap: 14px;
     flex-wrap: wrap;
-    margin-bottom: 30px;
+    margin-bottom: 40px;
     animation: fadeInUp 0.6s ease-out 0.3s both;
 }
 
@@ -1225,19 +1230,15 @@ img, video, svg {
 /* Tablet */
 @media (max-width: 1024px) {
     .hero {
-        padding: 96px 4% 48px;
-    }
-
-    .hero-inner {
-        gap: 28px;
+        padding: 52px 5%;
     }
 
     .hero-content h1 {
-        font-size: 2.1rem;
+        font-size: 2.8rem;
     }
 
     .hero-content p {
-        font-size: 0.96rem;
+        font-size: 1rem;
     }
 
     .product-grid {
@@ -1254,44 +1255,10 @@ img, video, svg {
     }
 }
 
-/* Tablet Portrait & Below: stack text + full 16:9 video */
+/* Tablet Portrait: keep hero aspect ratio closer to 16:9 */
 @media (max-width: 992px) {
     .hero {
-        padding: 92px 5% 44px;
-    }
-
-    .hero-inner {
-        grid-template-columns: 1fr;
-        gap: 28px;
-        text-align: center;
-    }
-
-    .hero-content {
-        max-width: 680px;
-        margin: 0 auto;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-    }
-
-    .hero-content p {
-        max-width: 580px;
-    }
-
-    .hero-buttons {
-        justify-content: center;
-        margin-bottom: 22px;
-    }
-
-    .hero-features {
-        justify-content: center;
-        gap: 20px;
-    }
-
-    .hero-video {
-        max-width: 720px;
-        margin: 0 auto;
-        border-radius: 18px;
+        min-height: clamp(520px, 60svh, 640px);
     }
 }
 
@@ -1317,10 +1284,11 @@ img, video, svg {
     .hero {
         justify-content: center;
         text-align: center;
-        padding: 86px 4.5% 38px;
+        padding: 52px 6% 48px;
+        min-height: clamp(470px, 58svh, 580px);
     }
-    .hero-inner {
-        gap: 24px;
+    .hero-overlay {
+        background: rgba(0, 0, 0, 0.48);
     }
     .hero-content {
         max-width: 100%;
@@ -1328,12 +1296,11 @@ img, video, svg {
         flex-direction: column;
         align-items: center;
     }
-    .hero-content h1 { font-size: 2.2rem; }
-    .hero-content p { max-width: 100%; font-size: 0.95rem; margin-bottom: 20px; }
-    .hero-buttons { justify-content: center; margin-bottom: 20px; }
+    .hero-content h1 { font-size: 2.4rem; }
+    .hero-content p { max-width: 100%; font-size: 0.95rem; }
+    .hero-buttons { justify-content: center; }
     .btn { padding: 12px 26px; font-size: 0.88rem; }
-    .hero-features { justify-content: center; gap: 18px; }
-    .hero-video { border-radius: 16px; }
+    .hero-features { justify-content: center; gap: 20px; }
 
     .banner { height: 300px; }
     .banner-content h2 { font-size: 1.8rem; }
@@ -1387,15 +1354,16 @@ img, video, svg {
     .cart-btn-wrap { font-size: 1rem; padding: 4px 4px; }
     .icon-btn { width: 34px; height: 34px; font-size: 1rem; }
 
-    .hero { padding: 74px 4% 32px; }
-    .hero-inner { gap: 20px; }
-    .hero-content h1 { font-size: 1.75rem; margin-bottom: 12px; }
-    .hero-content p { font-size: 0.86rem; line-height: 1.58; margin-bottom: 16px; }
-    .hero-tag { font-size: 0.74rem; padding: 6px 14px; margin-bottom: 14px; }
-    .hero-buttons { gap: 10px; margin-bottom: 16px; }
+    .hero {
+        --hero-header-h: 54px;
+        padding: 44px 5% 40px;
+        min-height: clamp(440px, 56svh, 520px);
+    }
+    .hero-content h1 { font-size: 1.9rem; }
+    .hero-content p { font-size: 0.88rem; }
+    .hero-tag { font-size: 0.75rem; padding: 6px 14px; }
     .btn { padding: 10px 20px; font-size: 0.82rem; }
-    .hero-features { gap: 12px; font-size: 0.78rem; }
-    .hero-video { border-radius: 14px; }
+    .hero-features { gap: 14px; font-size: 0.8rem; }
 
     .banner { height: 260px; }
     .banner-content h2 { font-size: 1.5rem; }
@@ -2651,11 +2619,16 @@ img, video, svg {
 }
 
 @media (max-height: 700px) and (min-width: 769px) {
-    .hero { min-height: auto; padding-top: 88px; padding-bottom: 36px; }
+    .hero {
+        min-height: calc(100vh - var(--hero-header-h));
+        min-height: calc(100svh - var(--hero-header-h));
+        padding-top: 36px;
+        padding-bottom: 36px;
+    }
     .hero-tag { margin-bottom: 12px; padding: 6px 14px; font-size: 0.8rem; }
-    .hero-content h1 { margin-bottom: 12px; }
-    .hero-content p { margin-bottom: 18px; }
-    .hero-buttons { margin-bottom: 20px; }
+    .hero-content h1 { margin-bottom: 12px; font-size: 2.8rem; }
+    .hero-content p { margin-bottom: 20px; }
+    .hero-buttons { margin-bottom: 22px; }
     .banner { height: 300px; }
 }
 
@@ -2666,10 +2639,14 @@ img, video, svg {
     .login-btn { padding: 4px 8px; font-size: 0.68rem; }
     .vdn-bell-btn, .icon-btn { width: 32px; height: 32px; font-size: 1rem; }
     .vdn-orders-nav-link { font-size: 0.66rem !important; padding: 4px 7px !important; }
-    .hero { padding: 68px 3.5% 28px; }
-    .hero-content h1 { font-size: 1.55rem; }
+    .hero {
+        --hero-header-h: 50px;
+        padding: 38px 4% 34px;
+        min-height: clamp(420px, 54svh, 490px);
+    }
+    .hero-content h1 { font-size: 1.65rem; }
     .hero-buttons { width: 100%; flex-direction: column; }
-    .hero-buttons .btn { width: 100%; text-align: center; }
+    .hero-buttons .btn { width: 100%; text-align: center; justify-content: center; }
     .float-icon { width: 38px; height: 38px; right: 10px; }
     .confirm-modal { padding: 22px 14px 18px; }
 }
