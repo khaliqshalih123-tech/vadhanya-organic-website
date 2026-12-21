@@ -51,21 +51,25 @@
     `;
     container.querySelectorAll('[data-rs]').forEach(b => b.addEventListener('click', () => { filter = b.dataset.rs; render(); }));
     container.querySelectorAll('[data-st]').forEach(b => b.addEventListener('click', async () => {
+      b.disabled = true;
       const r = await API.patch(`/api/admin/reviews/${b.dataset.id}`, { status: b.dataset.st });
       if (r.ok) { UI.toast('Review updated', 'success'); load(); }
-      else UI.toast(r.error || 'Failed', 'danger');
+      else { b.disabled = false; UI.toast(r.error || 'Failed', 'danger'); }
     }));
     container.querySelectorAll('[data-rep]').forEach(b => b.addEventListener('click', () => {
       const rev = items.find(x => x.id === b.dataset.rep);
+      if (!rev) return;
       UI.openModal({
         title: `Reply to ${rev.author_name}`,
         body: `<textarea class="textarea" id="repTxt">${UI.esc(rev.admin_reply || '')}</textarea>`,
         footer: `<button class="btn btn-secondary btn-sm" onclick="VadhanyaUI.closeModal()">Cancel</button><button class="btn btn-primary btn-sm" id="repSave">Save</button>`,
         onMount(box) {
-          box.querySelector('#repSave').addEventListener('click', async () => {
+          const saveBtn = box.querySelector('#repSave');
+          saveBtn.addEventListener('click', async () => {
+            saveBtn.disabled = true;
             const r = await API.patch(`/api/admin/reviews/${rev.id}`, { admin_reply: box.querySelector('#repTxt').value.trim() });
             if (r.ok) { UI.closeModal(); UI.toast('Reply saved', 'success'); load(); }
-            else UI.toast(r.error || 'Failed', 'danger');
+            else { saveBtn.disabled = false; UI.toast(r.error || 'Failed', 'danger'); }
           });
         }
       });

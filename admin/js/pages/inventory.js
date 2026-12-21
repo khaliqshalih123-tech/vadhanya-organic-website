@@ -117,16 +117,27 @@
       </div>`,
       footer: `<button class="btn btn-secondary btn-sm" onclick="VadhanyaUI.closeModal()">Cancel</button><button class="btn btn-primary btn-sm" id="adjSave">Apply</button>`,
       onMount(box) {
-        box.querySelector('#adjSave').addEventListener('click', async () => {
+        const saveBtn = box.querySelector('#adjSave');
+        saveBtn.addEventListener('click', async () => {
+          const rawQty = box.querySelector('#adjQty').value.trim();
+          if (!/^\d+$/.test(rawQty)) {
+            UI.toast('Enter a valid whole non-negative quantity.', 'danger');
+            return;
+          }
+          saveBtn.disabled = true;
           const r = await API.post('/api/admin/inventory/adjust', {
             product_id: id,
             mode: box.querySelector('#adjMode').value,
-            quantity: Number(box.querySelector('#adjQty').value) || 0,
+            quantity: Number(rawQty),
             reason: box.querySelector('#adjReason').value.trim(),
             batch_code: box.querySelector('#adjBatch').value.trim(),
             note: box.querySelector('#adjNote').value.trim()
           });
-          if (!r.ok) { UI.toast(r.error || 'Adjustment failed', 'danger'); return; }
+          if (!r.ok) {
+            saveBtn.disabled = false;
+            UI.toast(r.error || 'Adjustment failed', 'danger');
+            return;
+          }
           UI.closeModal(); UI.updateNavBadges(); UI.toast('Inventory updated atomically', 'success'); load();
         });
       }

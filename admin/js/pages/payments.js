@@ -138,12 +138,17 @@
         ` : `<div class="notice gold">${icon('lock', 'lucide-sm')}<span>Only Owner or Order Manager roles can verify or reject payments.</span></div>`}
       `,
       onMount(panel) {
-        panel.querySelectorAll('[data-va]').forEach(btn => btn.addEventListener('click', async () => {
+        const allVaBtns = [...panel.querySelectorAll('[data-va]')];
+        allVaBtns.forEach(btn => btn.addEventListener('click', async () => {
           const action = btn.dataset.va;
           const note = panel.querySelector('#verNote')?.value.trim() || '';
-          btn.disabled = true;
+          allVaBtns.forEach(b => { b.disabled = true; });
           const r = await API.post(`/api/admin/payments/${p.id}/verify`, { action, note });
-          if (!r.ok) { UI.toast(r.error || 'Action failed', 'danger'); btn.disabled = false; return; }
+          if (!r.ok) {
+            UI.toast(r.error || 'Action failed', 'danger');
+            allVaBtns.forEach(b => { b.disabled = false; });
+            return;
+          }
           UI.toast(`Payment updated: ${UI.titleLabel(r.data.result.payment_status)}`, 'success');
           UI.closeDrawer();
           UI.updateNavBadges();

@@ -636,7 +636,12 @@
             async function ensureSession() {
                 const sRes = await fetch('/api/auth/customer-session', { credentials: 'include', cache: 'no-store' }).catch(() => null);
                 const sess = sRes ? await sRes.json().catch(() => null) : null;
-                if (!sess || !sess.configured) {
+                if (!sRes || sRes.status >= 500 || (sess && sess.configured === undefined && !sRes.ok)) {
+                    renderStateCard('⚠️', 'Unable to Reach Server', (sess && sess.error) || 'Please try again shortly.', '<button type="button" class="trk-btn primary" id="trkRetryBtn">Try Again</button>');
+                    document.getElementById('trkRetryBtn')?.addEventListener('click', () => loadOrder(true));
+                    return false;
+                }
+                if (!sess || sess.configured === false) {
                     renderStateCard('⚙️', 'Backend Not Connected', 'Connect Supabase & Cloudflare Pages Functions to track orders.', '');
                     return false;
                 }

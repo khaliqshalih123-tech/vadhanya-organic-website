@@ -33,7 +33,9 @@
 
   container.querySelectorAll('[data-csv]').forEach(btn => btn.addEventListener('click', async () => {
     const type = btn.dataset.csv;
+    btn.disabled = true;
     const r = await API.get(`/api/admin/reports/${type}`);
+    btn.disabled = false;
     if (!r.ok || !Array.isArray(r.data?.rows)) { UI.toast(r.error || 'Export failed', 'danger'); return; }
     const rows = r.data.rows;
     if (!rows.length) { UI.toast('No records to export yet'); return; }

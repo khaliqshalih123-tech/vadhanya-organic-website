@@ -11,9 +11,12 @@
   if (!configured) { UI.renderBackendRequired(container, 'Analytics'); return; }
 
   let range = '30d';
+  let reqSeq = 0;
 
   async function load() {
+    const mySeq = ++reqSeq;
     const r = await API.get(`/api/admin/analytics?range=${range}`);
+    if (mySeq !== reqSeq) return;
     if (!r.ok || !r.data) { UI.renderBackendRequired(container, 'Analytics', r.error); return; }
     const d = r.data;
     container.innerHTML = `

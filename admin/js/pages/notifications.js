@@ -63,14 +63,32 @@
       </div>
     `;
     container.querySelectorAll('[data-nf]').forEach(b => b.addEventListener('click', () => { filter = b.dataset.nf; render(); }));
-    document.getElementById('nMarkAll').addEventListener('click', async () => { await API.post('/api/admin/notifications/mark-read', {}); UI.updateNavBadges(); load(); });
-    document.getElementById('nClear').addEventListener('click', async () => { await API.del('/api/admin/notifications/clear-read'); UI.updateNavBadges(); load(); });
+    document.getElementById('nMarkAll').addEventListener('click', async (e) => {
+      const btn = e.currentTarget; btn.disabled = true;
+      const r = await API.post('/api/admin/notifications/mark-read', {});
+      btn.disabled = false;
+      if (!r.ok) { UI.toast(r.error || 'Failed to mark notifications read', 'danger'); return; }
+      UI.toast('All notifications marked read', 'success');
+      UI.updateNavBadges(); load();
+    });
+    document.getElementById('nClear').addEventListener('click', async (e) => {
+      const btn = e.currentTarget; btn.disabled = true;
+      const r = await API.del('/api/admin/notifications/clear-read');
+      btn.disabled = false;
+      if (!r.ok) { UI.toast(r.error || 'Failed to clear read notifications', 'danger'); return; }
+      UI.toast('Cleared read notifications', 'success');
+      UI.updateNavBadges(); load();
+    });
     container.querySelectorAll('[data-tr]').forEach(b => b.addEventListener('click', async () => {
-      await API.post('/api/admin/notifications/mark-read', { id: b.dataset.tr, is_read: b.dataset.cur !== '1' });
+      b.disabled = true;
+      const r = await API.post('/api/admin/notifications/mark-read', { id: b.dataset.tr, is_read: b.dataset.cur !== '1' });
+      if (!r.ok) { b.disabled = false; UI.toast(r.error || 'Failed to update notification', 'danger'); return; }
       UI.updateNavBadges(); load();
     }));
     container.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', async () => {
-      await API.del(`/api/admin/notifications/${b.dataset.del}`);
+      b.disabled = true;
+      const r = await API.del(`/api/admin/notifications/${b.dataset.del}`);
+      if (!r.ok) { b.disabled = false; UI.toast(r.error || 'Failed to dismiss notification', 'danger'); return; }
       UI.updateNavBadges(); load();
     }));
   }

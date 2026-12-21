@@ -37,14 +37,17 @@ A **gitignored** [`.dev.vars`](file:///c:/Users/ABDUL%20KHALIQ/OneDrive/Desktop/
 
 ## 3. Supabase Project & Database Setup (Exact Sequence)
 
-> **Before running SQL:** Verify whether tables already exist in your Supabase project's **Table Editor** / **SQL Editor** first. Never run destructive resets on an existing database. All three migration files have been updated to include `drop trigger if exists` / `drop policy if exists` (without any `drop table`) so re-running them is safe and idempotent.
+> **Before running SQL:** Verify whether tables already exist in your Supabase project's **Table Editor** / **SQL Editor** first. Never run destructive resets on an existing database. All six migration files are idempotent (`if not exists`, `drop trigger if exists`, `drop policy if exists`, zero `drop table`) so re-running them is safe.
 
 1. Open your Supabase project (`https://hzxeymnqolglmsgzkjra.supabase.co`) in `https://supabase.com/dashboard` (recommended region: **Mumbai `ap-south-1`** for lowest latency in India).
-2. Open **SQL Editor** and run these **4 files in exact order**:
+2. Open **SQL Editor** and run these **7 files in exact order**:
    1. [`supabase/migrations/0001_initial_schema.sql`](file:///c:/Users/ABDUL%20KHALIQ/OneDrive/Desktop/vadhanya-organic-website-main/supabase/migrations/0001_initial_schema.sql) — Creates 16 tables, indexes, triggers, sequence, and safe default `store_settings` (`upi_enabled: false`, empty `upi_id`, COD enabled).
-   2. [`supabase/migrations/0002_rls_and_rpcs.sql`](file:///c:/Users/ABDUL%20KHALIQ/OneDrive/Desktop/vadhanya-organic-website-main/supabase/migrations/0002_rls_and_rpcs.sql) — Enables RLS on all 16 tables, creates role-scoped policies, enforces `customers` column-level self-update protection (`H-06`), creates all 5 atomic transactional RPCs (with `C-01`, `C-02`, and `H-10` fixes), and revokes `EXECUTE` from `public, anon, authenticated`.
+   2. [`supabase/migrations/0002_rls_and_rpcs.sql`](file:///c:/Users/ABDUL%20KHALIQ/OneDrive/Desktop/vadhanya-organic-website-main/supabase/migrations/0002_rls_and_rpcs.sql) — Enables RLS on all 16 tables, creates role-scoped policies, enforces `customers` column-level self-update protection (`H-06`), creates all 5 atomic transactional RPCs, and revokes `EXECUTE` from `public, anon, authenticated`.
    3. [`supabase/migrations/0003_storage_buckets.sql`](file:///c:/Users/ABDUL%20KHALIQ/OneDrive/Desktop/vadhanya-organic-website-main/supabase/migrations/0003_storage_buckets.sql) — Creates `product-images` & `store-assets` buckets (public read, admin write, 2 MB limit, `webp/jpeg/png`).
-   4. [`supabase/seed/catalog_seed.sql`](file:///c:/Users/ABDUL%20KHALIQ/OneDrive/Desktop/vadhanya-organic-website-main/supabase/seed/catalog_seed.sql) — Seeds the 4 real categories & 19 real products (stock initialized to `0`; zero fake orders/sales).
+   4. [`supabase/migrations/0004_realtime_notifications_and_grants.sql`](file:///c:/Users/ABDUL%20KHALIQ/OneDrive/Desktop/vadhanya-organic-website-main/supabase/migrations/0004_realtime_notifications_and_grants.sql) — Adds recipient-scoped persistent notifications, idempotency keys, Realtime publication membership, and least-privilege grants.
+   5. [`supabase/migrations/0005_order_tracking_realtime.sql`](file:///c:/Users/ABDUL%20KHALIQ/OneDrive/Desktop/vadhanya-organic-website-main/supabase/migrations/0005_order_tracking_realtime.sql) — Adds customer order status history SELECT policy and Realtime publication membership for live order tracking.
+   6. [`supabase/migrations/0006_security_hardening.sql`](file:///c:/Users/ABDUL%20KHALIQ/OneDrive/Desktop/vadhanya-organic-website-main/supabase/migrations/0006_security_hardening.sql) — Hardens `adjust_inventory_atomic`, `create_order_atomic` (duplicate-line stock aggregation & deadlock-safe locking), and `SECURITY DEFINER` `search_path`/ownership/grants.
+   7. [`supabase/seed/catalog_seed.sql`](file:///c:/Users/ABDUL%20KHALIQ/OneDrive/Desktop/vadhanya-organic-website-main/supabase/seed/catalog_seed.sql) — Seeds the 4 real categories & 19 real products (stock initialized to `0`; zero fake orders/sales).
 3. **Verify Auth Settings** in Supabase Dashboard → **Authentication** → **Providers** → **Email**:
    - Confirm Email/Password is enabled.
    - Configure Site URL and Redirect URLs once your Cloudflare domain is live.
@@ -83,8 +86,7 @@ Open:
 
 ## 5. GitHub & Cloudflare Pages Production Setup
 
-1. **Redact historical note before public push:** Review line 106 of `VADHANYA_PRODUCTION_READINESS_AUDIT.md` (which mentions the old removed demo password in prose) and remove/redact it before making a repository public.
-2. **Initialize Git & push to GitHub** (verify `.dev.vars`, `.env`, `dist/`, and `oracleJdk-27/` are NOT staged!):
+1. **Verify secrets are ignored before pushing** (confirm `.dev.vars`, `.env`, and `dist/` are NOT staged!):
    ```bash
    git init
    git status

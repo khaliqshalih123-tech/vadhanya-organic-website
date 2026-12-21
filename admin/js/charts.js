@@ -67,8 +67,8 @@
       labels = [],
       current = [],
       previous = [],
-      currentName = 'Current (Demo)',
-      previousName = 'Previous (Demo)',
+      currentName = 'Current',
+      previousName = 'Previous',
       formatter = fmtINR,
       shortFormatter = fmtShort,
       height = 265,
@@ -297,7 +297,7 @@
         const pct = ((s.value / total) * 100).toFixed(1);
         segEls.forEach(o => o.style.opacity = o === el ? '1' : '0.45');
         el.setAttribute('stroke-width', '23');
-        showTooltip(e, `<div class="chart-tooltip-title">${s.label}</div><div class="chart-tooltip-row"><span>Count / Share</span><strong>${s.value}${valueSuffix} (${pct}%)</strong></div>`);
+        showTooltip(e, `<div class="chart-tooltip-title">${escSvg(s.label)}</div><div class="chart-tooltip-row"><span>Count / Share</span><strong>${escSvg(s.value)}${escSvg(valueSuffix)} (${pct}%)</strong></div>`);
       });
       el.addEventListener('mouseleave', () => {
         segEls.forEach(o => { o.style.opacity = '1'; o.setAttribute('stroke-width', '20'); });

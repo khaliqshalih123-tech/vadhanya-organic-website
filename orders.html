@@ -826,7 +826,14 @@
             async function ensureSession() {
                 const sRes = await fetch('/api/auth/customer-session', { credentials: 'include', cache: 'no-store' }).catch(() => null);
                 const sess = sRes ? await sRes.json().catch(() => null) : null;
-                if (!sess || !sess.configured) {
+                if (!sRes || sRes.status >= 500 || (sess && sess.configured === undefined && !sRes.ok)) {
+                    tabsEl.style.display = 'none';
+                    summaryBar.style.display = 'none';
+                    pagerEl.style.display = 'none';
+                    renderError((sess && sess.error) || 'Unable to reach the server right now. Please try again.');
+                    return false;
+                }
+                if (!sess || sess.configured === false) {
                     tabsEl.style.display = 'none';
                     summaryBar.style.display = 'none';
                     pagerEl.style.display = 'none';
@@ -880,7 +887,7 @@
                 state.page = Math.min(Math.max(1, Number(oData.page || state.page)), state.totalPages);
 
                 renderOrdersList();
-                if (state.openOrderId) {
+                if (state.openOrderId && document.activeElement?.id !== 'modalUtrInput') {
                     if (state.items.some(x => x.id === state.openOrderId)) {
                         openDetailsModal(state.openOrderId);
                     }

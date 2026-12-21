@@ -137,10 +137,12 @@
     `;
     container.querySelectorAll('[data-t]').forEach(b => b.addEventListener('click', () => { tab = b.dataset.t; render(); }));
 
-    const saveKey = async (key, value) => {
+    const saveKey = async (key, value, btnEl) => {
+      if (btnEl) btnEl.disabled = true;
       const r = await API.put('/api/admin/settings', { key, value });
+      if (btnEl) btnEl.disabled = false;
       if (!r.ok) { UI.toast(r.error || 'Failed to save settings', 'danger'); return; }
-      settings[key] = value;
+      settings[key] = r.data?.value || value;
       UI.toast('Settings saved to Supabase', 'success');
       render();
     };
@@ -154,20 +156,35 @@
       const r = await API.uploadImage(file, 'store-assets');
       qrBtn.disabled = false;
       if (!r.ok) { UI.toast(r.error || 'QR upload failed', 'danger'); return; }
-      document.getElementById('stQrUrl').value = r.data.public_url;
+      const url = r.data?.public_url || '';
+      document.getElementById('stQrUrl').value = url;
+      if (url && url.startsWith('https://')) {
+        let img = document.getElementById('qrPreviewImg');
+        if (!img) {
+          const ph = document.getElementById('qrPreviewPlaceholder');
+          if (ph) {
+            img = document.createElement('img');
+            img.id = 'qrPreviewImg';
+            img.alt = 'Configured UPI QR';
+            img.style.cssText = 'width:120px;height:120px;object-fit:contain;border-radius:10px;border:1px solid var(--cream-300);background:#fff;padding:6px';
+            ph.replaceWith(img);
+          }
+        }
+        if (img) img.src = url;
+      }
       UI.toast('QR uploaded — click Save Payment Settings to publish', 'success');
     });
 
-    const b = (id, fn) => { const el = document.getElementById(id); if (el) el.addEventListener('click', fn); };
-    b('savePayBtn', () => saveKey('payment_config', {
+    const b = (id, fn) => { const el = document.getElementById(id); if (el) el.addEventListener('click', () => fn(el)); };
+    b('savePayBtn', (el) => saveKey('payment_config', {
       cod_enabled: document.getElementById('stCod').checked,
       upi_enabled: document.getElementById('stUpiOn').checked,
       upi_id: document.getElementById('stUpiId').value.trim(),
       payee_name: document.getElementById('stPayee').value.trim(),
       upi_instructions: document.getElementById('stUpiInst').value.trim(),
       qr_url: document.getElementById('stQrUrl').value.trim()
-    }));
-    b('saveProfBtn', () => saveKey('store_profile', {
+    }, el));
+    b('saveProfBtn', (el) => saveKey('store_profile', {
       store_name: document.getElementById('spName').value.trim(),
       fssai: document.getElementById('spFssai').value.trim(),
       contact_email: document.getElementById('spEmail').value.trim(),
@@ -175,17 +192,35 @@
       address: document.getElementById('spAddr').value.trim(),
       tagline: document.getElementById('spTag').value.trim(),
       currency: 'INR', timezone: 'Asia/Kolkata'
-    }));
-    b('saveShipBtn', () => saveKey('shipping_rules', {
-      free_shipping_threshold_inr: Number(document.getElementById('shFree').value) || 599,
-      flat_shipping_inr: Number(document.getElementById('shFlat').value) || 49,
-      express_south_india: document.getElementById('shExp').checked
-    }));
-    b('saveAgBtn', () => saveKey('agaram_mission', {
-      enabled: document.getElementById('agOn').checked,
-      percent: Math.max(1, Math.min(50, Number(document.getElementById('agPct').value) || 10)),
-      note: document.getElementById('agNote').value.trim()
-    }));
+    }, el));
+    b('saveShipBtn', (el) => {
+      const shFreeRaw = document.getElementById('shFree').value.trim();
+      const shFlatRaw = document.getElementById('shFlat').value.trim();
+      const shFree = shFreeRaw === '' ? NaN : Number(shFreeRaw);
+      const shFlat = shFlatRaw === '' ? NaN : Number(shFlatRaw);
+      if (!Number.isFinite(shFree) || shFree < 0 || !Number.isFinite(shFlat) || shFlat < 0) {
+        UI.toast('Enter valid non-negative shipping amounts (0 allowed).', 'danger');
+        return;
+      }
+      saveKey('shipping_rules', {
+        free_shipping_threshold_inr: shFree,
+        flat_shipping_inr: shFlat,
+        express_south_india: document.getElementById('shExp').checked
+      }, el);
+    });
+    b('saveAgBtn', (el) => {
+      const pctRaw = document.getElementById('agPct').value.trim();
+      const pct = pctRaw === '' ? NaN : Number(pctRaw);
+      if (!Number.isFinite(pct) || pct < 1 || pct > 50) {
+        UI.toast('Pledge percentage must be between 1 and 50.', 'danger');
+        return;
+      }
+      saveKey('agaram_mission', {
+        enabled: document.getElementById('agOn').checked,
+        percent: pct,
+        note: document.getElementById('agNote').value.trim()
+      }, el);
+    });
   }
 
   load();

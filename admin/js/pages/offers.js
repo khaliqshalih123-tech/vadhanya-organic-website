@@ -29,15 +29,15 @@
         ${items.length ? items.map(o => `
           <div class="coupon-card">
             <div class="flex-between">
-              <span class="badge badge-gold">${o.offer_type === 'percentage' ? o.value_num + '% OFF' : o.offer_type === 'fixed' ? '₹' + o.value_num + ' OFF' : 'FREE SHIPPING'}</span>
+              <span class="badge badge-gold">${o.offer_type === 'percentage' ? UI.esc(o.value_num) + '% OFF' : o.offer_type === 'fixed' ? '₹' + UI.esc(o.value_num) + ' OFF' : 'FREE SHIPPING'}</span>
               ${UI.statusBadge(o.is_active ? 'Active' : 'Inactive')}
             </div>
             <div><h3 class="card-title">${UI.esc(o.title)}</h3><p style="font-size:0.78rem;color:var(--sage-500);margin-top:4px">${UI.esc(o.description)}</p></div>
             <div class="coupon-code-strip"><span class="coupon-code-text">${UI.esc(o.code)}</span><button class="btn btn-ghost btn-xs" data-copy="${UI.esc(o.code)}">Copy</button></div>
-            <div style="font-size:0.75rem;color:var(--ink-500)">Used: <strong>${o.used_count} / ${o.usage_limit}</strong> · Min: ${UI.fmtINR(o.min_order_inr)}</div>
+            <div style="font-size:0.75rem;color:var(--ink-500)">Used: <strong>${Number(o.used_count) || 0} / ${Number(o.usage_limit) || 0}</strong> · Min: ${UI.fmtINR(o.min_order_inr)}</div>
             ${canWrite ? `<div class="flex-between" style="padding-top:8px;border-top:1px solid var(--cream-150)">
               <label class="toggle"><input type="checkbox" class="o-tog" data-id="${o.id}" ${o.is_active ? 'checked' : ''}><span class="toggle-track"></span></label>
-              <button class="btn btn-ghost btn-icon" data-del="${o.id}">${icon('trash', 'lucide-sm', 14)}</button>
+              <button class="btn btn-ghost btn-icon" data-del="${o.id}" title="Delete offer">${icon('trash', 'lucide-sm', 14)}</button>
             </div>` : ''}
           </div>
         `).join('') : `<div class="card card-pad empty-state"><h4>No offers created yet</h4><p>Click Create Offer to launch a server-verified coupon.</p></div>`}
@@ -49,14 +49,25 @@
       navigator.clipboard?.writeText(b.dataset.copy).catch(() => {}); UI.toast(`Copied ${b.dataset.copy}`, 'success');
     }));
     container.querySelectorAll('.o-tog').forEach(chk => chk.addEventListener('change', async () => {
+      chk.disabled = true;
       const r = await API.patch(`/api/admin/offers/${chk.dataset.id}`, { is_active: chk.checked });
+      chk.disabled = false;
       if (!r.ok) { chk.checked = !chk.checked; UI.toast(r.error || 'Failed', 'danger'); }
       else UI.toast('Offer updated', 'success');
     }));
-    container.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', async () => {
-      const r = await API.del(`/api/admin/offers/${b.dataset.del}`);
-      if (r.ok) { UI.toast('Offer deleted', 'success'); load(); }
-      else UI.toast(r.error || 'Failed', 'danger');
+    container.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', () => {
+      const offer = items.find(x => x.id === b.dataset.del);
+      UI.confirmAction({
+        title: `Delete coupon "${offer?.code || 'offer'}"?`,
+        message: 'This permanently deletes the coupon from Supabase.',
+        confirmText: 'Delete', danger: true,
+        async onConfirm() {
+          b.disabled = true;
+          const r = await API.del(`/api/admin/offers/${b.dataset.del}`);
+          if (r.ok) { UI.toast('Offer deleted', 'success'); load(); }
+          else { b.disabled = false; UI.toast(r.error || 'Failed', 'danger'); }
+        }
+      });
     }));
   }
 
@@ -70,27 +81,42 @@
         </div>
         <div class="field"><label class="field-label">Title</label><input class="input" id="oTitle" placeholder="Harvest Offer"></div>
         <div class="form-grid-3">
-          <div class="field"><label class="field-label">Value</label><input class="input" type="number" id="oVal" value="10"></div>
-          <div class="field"><label class="field-label">Min Order (₹)</label><input class="input" type="number" id="oMin" value="599"></div>
-          <div class="field"><label class="field-label">Usage Limit</label><input class="input" type="number" id="oLim" value="100"></div>
+          <div class="field"><label class="field-label">Value</label><input class="input" type="number" min="0" step="0.01" id="oVal" value="10"></div>
+          <div class="field"><label class="field-label">Min Order (₹)</label><input class="input" type="number" min="0" step="0.01" id="oMin" value="599"></div>
+          <div class="field"><label class="field-label">Usage Limit</label><input class="input" type="number" min="0" step="1" id="oLim" value="100"></div>
         </div>
         <div class="field"><label class="field-label">End Date (optional)</label><input class="input" type="date" id="oEnd"></div>
         <div class="field"><label class="field-label">Description</label><textarea class="textarea" id="oDesc"></textarea></div>
       </div>`,
       footer: `<button class="btn btn-secondary btn-sm" onclick="VadhanyaUI.closeModal()">Cancel</button><button class="btn btn-primary btn-sm" id="oSave">Create</button>`,
       onMount(box) {
-        box.querySelector('#oSave').addEventListener('click', async () => {
+        const saveBtn = box.querySelector('#oSave');
+        saveBtn.addEventListener('click', async () => {
+          const code = box.querySelector('#oCode').value.trim();
+          const offerType = box.querySelector('#oType').value;
+          const valRaw = box.querySelector('#oVal').value.trim();
+          const minRaw = box.querySelector('#oMin').value.trim();
+          const limRaw = box.querySelector('#oLim').value.trim();
+          const valNum = valRaw === '' ? 0 : Number(valRaw);
+          const minNum = minRaw === '' ? 0 : Number(minRaw);
+          const limNum = limRaw === '' ? 100 : Number(limRaw);
+          if (!code) { UI.toast('Coupon code is required.', 'danger'); return; }
+          if (!Number.isFinite(valNum) || valNum < 0) { UI.toast('Offer value must be a valid non-negative number.', 'danger'); return; }
+          if (offerType === 'percentage' && valNum > 100) { UI.toast('Percentage discount cannot exceed 100%.', 'danger'); return; }
+          if (!Number.isFinite(minNum) || minNum < 0) { UI.toast('Minimum order must be non-negative.', 'danger'); return; }
+          if (!Number.isInteger(limNum) || limNum < 0) { UI.toast('Usage limit must be a non-negative integer.', 'danger'); return; }
+          saveBtn.disabled = true;
           const r = await API.post('/api/admin/offers', {
-            code: box.querySelector('#oCode').value.trim(),
-            offer_type: box.querySelector('#oType').value,
+            code,
+            offer_type: offerType,
             title: box.querySelector('#oTitle').value.trim(),
-            value_num: Number(box.querySelector('#oVal').value) || 0,
-            min_order_inr: Number(box.querySelector('#oMin').value) || 0,
-            usage_limit: Number(box.querySelector('#oLim').value) || 100,
+            value_num: valNum,
+            min_order_inr: minNum,
+            usage_limit: limNum,
             ends_at: box.querySelector('#oEnd').value || null,
             description: box.querySelector('#oDesc').value.trim()
           });
-          if (!r.ok) { UI.toast(r.error || 'Create failed', 'danger'); return; }
+          if (!r.ok) { saveBtn.disabled = false; UI.toast(r.error || 'Create failed', 'danger'); return; }
           UI.closeModal(); UI.toast('Offer created', 'success'); load();
         });
       }

@@ -11,8 +11,16 @@
 
   const isFile = window.location.protocol === 'file:';
 
+  const ALLOWED_ROUTES = new Set([
+    'dashboard', 'analytics', 'orders', 'products', 'categories', 'inventory',
+    'customers', 'reviews', 'offers', 'payments', 'reports', 'notifications',
+    'settings', 'login'
+  ]);
+
   function routeHref(route) {
-    return isFile ? `../${route}/index.html` : `../${route}/`;
+    const clean = String(route || '').toLowerCase().trim();
+    const safe = ALLOWED_ROUTES.has(clean) ? clean : 'notifications';
+    return isFile ? `../${safe}/index.html` : `../${safe}/`;
   }
   function storefrontHref() {
     return isFile ? '../../index.html' : '../../';
@@ -300,8 +308,10 @@
 
   function exportCSV(filename, headers, rows) {
     const cleanCell = (v) => {
-      const s = String(v == null ? '' : v).replace(/"/g, '""');
-      return /[",\n]/.test(s) ? `"${s}"` : s;
+      let s = String(v == null ? '' : v);
+      if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+      s = s.replace(/"/g, '""');
+      return /[",\n\r]/.test(s) ? `"${s}"` : s;
     };
     const csv = [headers.map(cleanCell).join(','), ...rows.map(r => r.map(cleanCell).join(','))].join('\n');
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
@@ -333,7 +343,7 @@
         </div>
         <h3 class="card-title mb-16">Setup Checklist to Activate Real Data</h3>
         <ol style="padding-left:20px;list-style:decimal;display:flex;flex-direction:column;gap:8px;font-size:0.86rem;color:var(--ink-700);line-height:1.55">
-          <li>Create your Supabase project and run <code>supabase/migrations/0001_initial_schema.sql</code>, <code>0002_rls_and_rpcs.sql</code>, and <code>0003_storage_buckets.sql</code>.</li>
+          <li>Create your Supabase project and run migrations <code>0001</code> through <code>0006</code> in order under <code>supabase/migrations/</code>.</li>
           <li>Seed your real storefront catalog with <code>supabase/seed/catalog_seed.sql</code> (verify stock &amp; pack sizes first).</li>
           <li>Create your owner account in Supabase Auth and insert one row into <code>public.admin_users</code> with <code>role = 'owner'</code>.</li>
           <li>Configure <code>SUPABASE_URL</code>, <code>SUPABASE_PUBLISHABLE_KEY</code>, and encrypted <code>SUPABASE_SECRET_KEY</code> (or legacy <code>SUPABASE_ANON_KEY</code> / <code>SUPABASE_SERVICE_ROLE_KEY</code>) in Cloudflare Pages (or <code>.dev.vars</code> locally) and run <code>npm run dev</code> (<code>wrangler pages dev dist</code>).</li>
@@ -649,7 +659,14 @@
     }
 
     document.getElementById('adminNotifMarkAllBtn').addEventListener('click', async () => {
-      await API.post('/api/admin/notifications/mark-read', {}).catch(() => {});
+      const btn = document.getElementById('adminNotifMarkAllBtn');
+      if (btn) btn.disabled = true;
+      const r = await API.post('/api/admin/notifications/mark-read', {});
+      if (btn) btn.disabled = false;
+      if (!r.ok) {
+        toast(r.error || 'Could not mark notifications read.', 'danger');
+        return;
+      }
       adminNotifs = adminNotifs.map(n => ({ ...n, is_read: true }));
       renderAdminNotifDropdown();
       updateNavBadges();

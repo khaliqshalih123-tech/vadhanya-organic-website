@@ -84,6 +84,8 @@
                 return;
             }
             function renderProduct(p) {
+                const prevQtyEl = document.getElementById('pdQty');
+                const prevQty = prevQtyEl ? prevQtyEl.value : '1';
                 if (!p) {
                     root.innerHTML = '<div class="pd-missing"><h2>Product unavailable</h2><p>This product may have been deactivated or removed.</p><p style="margin-top:14px"><a class="pd-add-cart" href="all-products.html">View All Products</a></p></div>';
                     return;
@@ -112,6 +114,8 @@
                             '<div class="pd-meta"><span>SKU:</span> ' + escHtml(p.sku) + (p.unit_label ? ' · <span>Pack:</span> ' + escHtml(p.unit_label) : '') + ' · <span>Category:</span> ' + escHtml(p.category?.name || 'Organic') + '</div>' +
                         '</div>' +
                     '</div>';
+                const qtySel = document.getElementById('pdQty');
+                if (qtySel && ['1','2','3','4','5'].includes(prevQty)) qtySel.value = prevQty;
                 document.getElementById('pdAddBtn').addEventListener('click', () => {
                     const qty = parseInt(document.getElementById('pdQty').value, 10) || 1;
                     addToCart(p.name, p.price_inr, imgUrl, p.slug, qty);

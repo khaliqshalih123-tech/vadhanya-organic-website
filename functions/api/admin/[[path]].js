@@ -62,7 +62,7 @@ async function handleDashboard(env, admin) {
     notifRes = { ok: true, data: [] };
   }
 
-  if (!ordRes.ok || !prodRes.ok) {
+  if (!ordRes.ok || !prodRes.ok || !payRes.ok) {
     return json({ error: 'Failed to load dashboard data from database.' }, 502);
   }
 
@@ -70,7 +70,7 @@ async function handleDashboard(env, admin) {
   const products = Array.isArray(prodRes.data) ? prodRes.data : [];
   const notifications = sanitizeAdminNotifs(notifRes.data, admin.role);
   const payments = Array.isArray(payRes.data) ? payRes.data : [];
-  const agaram = (Array.isArray(setRes.data) && setRes.data[0]?.value) || { enabled: true, percent: 10 };
+  const agaram = (setRes.ok && Array.isArray(setRes.data) && setRes.data[0]?.value) || { enabled: true, percent: 10 };
 
   const todayKey = new Date().toISOString().slice(0, 10);
   const activeOrders = orders.filter(o => o.status !== 'cancelled');
@@ -252,12 +252,15 @@ export async function onRequest(context) {
     if (isMissingColumnError(notif)) {
       notif = { ok: true, data: [] };
     }
+    if (!ord.ok || !pay.ok || !inv.ok) {
+      return json({ error: 'Failed to load badge counts.' }, 502);
+    }
     const lowStock = (Array.isArray(inv.data) ? inv.data : []).filter(i => i.quantity_on_hand <= i.low_stock_threshold).length;
     return json({
       pendingOrders: Array.isArray(ord.data) ? ord.data.length : 0,
       pendingPayments: Array.isArray(pay.data) ? pay.data.length : 0,
       lowStock,
-      unreadNotifs: Array.isArray(notif.data) ? notif.data.length : 0
+      unreadNotifs: notif.ok && Array.isArray(notif.data) ? notif.data.length : 0
     });
   }
 
@@ -461,8 +464,8 @@ export async function onRequest(context) {
       }
 
       if (body.quantity_on_hand !== undefined && body.quantity_on_hand !== '') {
-        const targetQty = Math.max(0, parseInt(body.quantity_on_hand, 10));
-        if (!Number.isFinite(targetQty)) return json({ error: 'Stock quantity must be a valid integer.' }, 400);
+        const targetQty = parseNonNegInt(body.quantity_on_hand);
+        if (targetQty === null) return json({ error: 'Stock quantity must be a valid non-negative integer.' }, 400);
         const rpc = await callRpc(env, 'adjust_inventory_atomic', {
           p_product_id: id,
           p_admin_user_id: admin.user_id,
@@ -519,17 +522,22 @@ export async function onRequest(context) {
     }
     if (!['owner', 'inventory_staff'].includes(admin.role)) return json({ error: 'Forbidden.' }, 403);
     const body = await readJson(request);
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      return json({ error: 'Invalid JSON request body.' }, 400);
+    }
     if (method === 'POST') {
-      const name = cleanText(body?.name, 100);
+      const name = cleanText(body.name, 100);
       if (!name) return json({ error: 'Category name is required.' }, 400);
+      const slug = cleanText(String(body.slug || name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''), 100);
+      if (!slug) return json({ error: 'Valid category slug could not be derived.' }, 400);
       const r = await supabaseService(env, '/rest/v1/categories', {
         method: 'POST', headers: { Prefer: 'return=representation' },
         body: {
-          name, slug: cleanText(body.slug || name.toLowerCase().replace(/[^a-z0-9]+/g, '-'), 100),
+          name, slug,
           description: cleanText(body.description, 400),
           theme: ['oils', 'ghee', 'health', 'spices', 'gift'].includes(body.theme) ? body.theme : 'health',
           icon: cleanText(body.icon, 40) || 'leaf',
-          sort_order: parseInt(body.sort_order, 10) || 1,
+          sort_order: Number.isInteger(Number(body.sort_order)) ? Number(body.sort_order) : 1,
           is_active: body.is_active !== false
         }
       });
@@ -537,14 +545,29 @@ export async function onRequest(context) {
     }
     if (method === 'PATCH' && isUuid(id)) {
       const patch = {};
-      if (body?.name !== undefined) patch.name = cleanText(body.name, 100);
-      if (body?.slug !== undefined) patch.slug = cleanText(body.slug, 100);
-      if (body?.description !== undefined) patch.description = cleanText(body.description, 400);
-      if (body?.theme !== undefined && ['oils', 'ghee', 'health', 'spices', 'gift'].includes(body.theme)) patch.theme = body.theme;
-      if (body?.sort_order !== undefined) patch.sort_order = parseInt(body.sort_order, 10) || 1;
-      if (body?.is_active !== undefined) patch.is_active = Boolean(body.is_active);
-      const r = await supabaseService(env, `/rest/v1/categories?id=eq.${id}`, { method: 'PATCH', body: patch });
-      return r.ok ? json({ ok: true }) : json({ error: 'Update failed.' }, 400);
+      if (body.name !== undefined) {
+        const cleanName = cleanText(body.name, 100);
+        if (!cleanName) return json({ error: 'Category name cannot be empty.' }, 400);
+        patch.name = cleanName;
+      }
+      if (body.slug !== undefined) {
+        const cleanSlug = cleanText(String(body.slug).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''), 100);
+        if (!cleanSlug) return json({ error: 'Category slug cannot be empty.' }, 400);
+        patch.slug = cleanSlug;
+      }
+      if (body.description !== undefined) patch.description = cleanText(body.description, 400);
+      if (body.theme !== undefined && ['oils', 'ghee', 'health', 'spices', 'gift'].includes(body.theme)) patch.theme = body.theme;
+      if (body.sort_order !== undefined && Number.isInteger(Number(body.sort_order))) patch.sort_order = Number(body.sort_order);
+      if (body.is_active !== undefined) patch.is_active = Boolean(body.is_active);
+      if (!Object.keys(patch).length) return json({ error: 'No valid fields to update.' }, 400);
+      const r = await supabaseService(env, `/rest/v1/categories?id=eq.${encodeURIComponent(id)}`, {
+        method: 'PATCH',
+        headers: { Prefer: 'return=representation' },
+        body: patch
+      });
+      if (!r.ok) return json({ error: r.data?.message || 'Update failed.' }, 400);
+      if (!Array.isArray(r.data) || !r.data.length) return json({ error: 'Category not found.' }, 404);
+      return json({ ok: true, item: r.data[0] });
     }
   }
 
@@ -555,7 +578,10 @@ export async function onRequest(context) {
         supabaseService(env, '/rest/v1/products?select=id,sku,name,cost_inr,price_inr,categories(name,theme),inventory(quantity_on_hand,low_stock_threshold,batch_code,expires_on)&order=name.asc'),
         supabaseService(env, '/rest/v1/inventory_movements?select=*,products(sku,name)&order=created_at.desc&limit=30')
       ]);
-      return json({ items: prods.data || [], movements: mvs.data || [] });
+      if (!prods.ok || !Array.isArray(prods.data)) {
+        return json({ error: 'Failed to load inventory.' }, 502);
+      }
+      return json({ items: prods.data, movements: (mvs.ok && Array.isArray(mvs.data)) ? mvs.data : [] });
     }
     if (id === 'adjust' && method === 'POST') {
       if (!['owner', 'inventory_staff'].includes(admin.role)) return json({ error: 'Forbidden.' }, 403);
@@ -569,6 +595,10 @@ export async function onRequest(context) {
         ? (Number.isInteger(rawQty) && rawQty >= 0 && rawQty <= 1000000)
         : (typeof rawQty === 'string' && /^\d+$/.test(rawQty.trim()) && Number(rawQty.trim()) <= 1000000);
       if (!qtyValid) return json({ error: 'Quantity must be a valid non-negative integer.' }, 400);
+      const expRaw = body.expires_on ? cleanText(body.expires_on, 10) : null;
+      if (expRaw && !/^\d{4}-\d{2}-\d{2}$/.test(expRaw)) {
+        return json({ error: 'Expiry date must be YYYY-MM-DD.' }, 400);
+      }
       const rpc = await callRpc(env, 'adjust_inventory_atomic', {
         p_product_id: body.product_id,
         p_admin_user_id: admin.user_id,
@@ -576,7 +606,7 @@ export async function onRequest(context) {
         p_quantity: Number(typeof rawQty === 'string' ? rawQty.trim() : rawQty),
         p_reason: cleanText(body.reason, 80) || 'Manual Adjustment',
         p_batch_code: cleanText(body.batch_code, 40) || null,
-        p_expires_on: body.expires_on || null,
+        p_expires_on: expRaw,
         p_note: cleanText(body.note, 300)
       });
       return rpc.ok ? json({ ok: true, result: rpc.data }) : json({ error: rpc.data?.message || 'Adjustment failed.' }, 400);
@@ -671,12 +701,16 @@ export async function onRequest(context) {
         supabaseService(env, '/rest/v1/payments?select=*,orders(order_number,shipping_name,shipping_phone,status)&order=created_at.desc&limit=300'),
         supabaseService(env, '/rest/v1/store_settings?key=eq.payment_config&select=value&limit=1')
       ]);
-      return json({ items: payRes.data || [], config: cfgRes.data?.[0]?.value || {} });
+      if (!payRes.ok || !Array.isArray(payRes.data)) {
+        return json({ error: 'Failed to load payments.' }, 502);
+      }
+      return json({ items: payRes.data, config: (cfgRes.ok && cfgRes.data?.[0]?.value) || {} });
     }
     if (sub === 'verify' && method === 'POST' && isUuid(id)) {
       if (!['owner', 'order_manager'].includes(admin.role)) return json({ error: 'Forbidden: only owner or order_manager can verify payments.' }, 403);
       const body = await readJson(request);
-      const action = cleanText(body?.action, 20);
+      if (!body || typeof body !== 'object' || Array.isArray(body)) return json({ error: 'Invalid JSON request body.' }, 400);
+      const action = cleanText(body.action, 20);
       if (!['verify', 'reject', 'collect_cod', 'refund'].includes(action)) {
         return json({ error: 'Invalid action.' }, 400);
       }
@@ -684,7 +718,7 @@ export async function onRequest(context) {
         p_payment_id: id,
         p_admin_user_id: admin.user_id,
         p_action: action,
-        p_note: cleanText(body?.note, 500)
+        p_note: cleanText(body.note, 500)
       });
       return rpc.ok ? json({ ok: true, result: rpc.data }) : json({ error: rpc.data?.message || 'Verification failed.' }, 400);
     }
@@ -701,8 +735,15 @@ export async function onRequest(context) {
     }
     if (sub === 'note' && method === 'PATCH' && isUuid(id)) {
       const body = await readJson(request);
-      const r = await supabaseService(env, `/rest/v1/customers?id=eq.${id}`, { method: 'PATCH', body: { notes: cleanText(body?.notes, 1000) } });
-      return r.ok ? json({ ok: true }) : json({ error: 'Failed to save note.' }, 400);
+      if (!body || typeof body !== 'object' || Array.isArray(body)) return json({ error: 'Invalid JSON request body.' }, 400);
+      const r = await supabaseService(env, `/rest/v1/customers?id=eq.${encodeURIComponent(id)}`, {
+        method: 'PATCH',
+        headers: { Prefer: 'return=representation' },
+        body: { notes: cleanText(body.notes, 1000) }
+      });
+      if (!r.ok) return json({ error: 'Failed to save note.' }, 400);
+      if (!Array.isArray(r.data) || !r.data.length) return json({ error: 'Customer not found.' }, 404);
+      return json({ ok: true });
     }
   }
 
@@ -715,11 +756,22 @@ export async function onRequest(context) {
     if (method === 'PATCH' && isUuid(id)) {
       if (!['owner', 'support'].includes(admin.role)) return json({ error: 'Forbidden.' }, 403);
       const body = await readJson(request);
+      if (!body || typeof body !== 'object' || Array.isArray(body)) return json({ error: 'Invalid JSON request body.' }, 400);
       const patch = {};
-      if (['pending', 'published', 'hidden'].includes(body?.status)) patch.status = body.status;
-      if (body?.admin_reply !== undefined) patch.admin_reply = cleanText(body.admin_reply, 800);
-      const r = await supabaseService(env, `/rest/v1/reviews?id=eq.${id}`, { method: 'PATCH', body: patch });
-      return r.ok ? json({ ok: true }) : json({ error: 'Failed to update review.' }, 400);
+      if (body.status !== undefined) {
+        if (!['pending', 'published', 'hidden'].includes(body.status)) return json({ error: 'Invalid review status.' }, 400);
+        patch.status = body.status;
+      }
+      if (body.admin_reply !== undefined) patch.admin_reply = cleanText(body.admin_reply, 800);
+      if (!Object.keys(patch).length) return json({ error: 'No valid fields to update.' }, 400);
+      const r = await supabaseService(env, `/rest/v1/reviews?id=eq.${encodeURIComponent(id)}`, {
+        method: 'PATCH',
+        headers: { Prefer: 'return=representation' },
+        body: patch
+      });
+      if (!r.ok) return json({ error: 'Failed to update review.' }, 400);
+      if (!Array.isArray(r.data) || !r.data.length) return json({ error: 'Review not found.' }, 404);
+      return json({ ok: true, item: r.data[0] });
     }
   }
 
@@ -782,10 +834,18 @@ export async function onRequest(context) {
       if (body.is_active !== undefined) patch.is_active = Boolean(body.is_active);
       if (body.title !== undefined) patch.title = cleanText(body.title, 120);
       if (body.description !== undefined) patch.description = cleanText(body.description, 400);
+      let existingOffer = null;
+      if (body.value_num !== undefined || body.ends_at !== undefined) {
+        const exRes = await supabaseService(env, `/rest/v1/offers?id=eq.${encodeURIComponent(id)}&select=id,offer_type,starts_at&limit=1`);
+        if (!exRes.ok) return json({ error: 'Failed to load offer for validation.' }, 502);
+        if (!Array.isArray(exRes.data) || !exRes.data.length) return json({ error: 'Offer not found.' }, 404);
+        existingOffer = exRes.data[0];
+      }
       if (body.value_num !== undefined) {
         const valNum = Number(body.value_num);
         if (!Number.isFinite(valNum) || valNum < 0) return json({ error: 'Offer value must be a valid non-negative number.' }, 400);
-        if (body.offer_type === 'percentage' && valNum > 100) return json({ error: 'Percentage discount cannot exceed 100%.' }, 400);
+        const effType = existingOffer ? existingOffer.offer_type : body.offer_type;
+        if (effType === 'percentage' && valNum > 100) return json({ error: 'Percentage discount cannot exceed 100%.' }, 400);
         patch.value_num = valNum;
       }
       if (body.min_order_inr !== undefined) {
@@ -803,9 +863,13 @@ export async function onRequest(context) {
         else {
           const endsAt = cleanText(body.ends_at, 10);
           if (!DATE_RE.test(endsAt)) return json({ error: 'End date must be YYYY-MM-DD.' }, 400);
+          if (existingOffer && existingOffer.starts_at && endsAt < existingOffer.starts_at) {
+            return json({ error: 'End date cannot be earlier than start date.' }, 400);
+          }
           patch.ends_at = endsAt;
         }
       }
+      if (!Object.keys(patch).length) return json({ error: 'No valid fields to update.' }, 400);
       const r = await supabaseService(env, `/rest/v1/offers?id=eq.${encodeURIComponent(id)}`, {
         method: 'PATCH',
         headers: { Prefer: 'return=representation' },
@@ -871,7 +935,10 @@ export async function onRequest(context) {
       env,
       `/rest/v1/orders?created_at=gte.${encodeURIComponent(since)}&select=id,total_inr,status,payment_method,payment_status,shipping_city,customer_id,created_at,order_items(quantity,line_total_inr,products(categories(name)))&order=created_at.asc`
     );
-    const all = (Array.isArray(r.data) ? r.data : []).filter(o => o.status !== 'cancelled');
+    if (!r.ok || !Array.isArray(r.data)) {
+      return json({ error: 'Failed to load analytics data.' }, 502);
+    }
+    const all = r.data.filter(o => o.status !== 'cancelled');
     const totalRev = all.reduce((s, o) => s + Number(o.total_inr || 0), 0);
     const aov = all.length ? Math.round(totalRev / all.length) : 0;
     const custCounts = {};
@@ -919,25 +986,25 @@ export async function onRequest(context) {
         ? 'order_number,payment_method,payment_status,status,subtotal_inr,discount_inr,shipping_inr,total_inr,created_at'
         : 'order_number,shipping_name,shipping_city,payment_method,payment_status,status,subtotal_inr,discount_inr,shipping_inr,total_inr,created_at';
       const r = await supabaseService(env, `/rest/v1/orders?select=${cols}&order=created_at.desc&limit=1000`);
-      return json({ type, rows: r.data || [] });
+      return r.ok && Array.isArray(r.data) ? json({ type, rows: r.data }) : json({ error: 'Failed to export orders report.' }, 502);
     }
     if (type === 'inventory') {
       const r = await supabaseService(env, '/rest/v1/products?select=sku,name,price_inr,cost_inr,inventory(quantity_on_hand,low_stock_threshold,batch_code,expires_on)&order=name.asc');
-      return json({ type, rows: r.data || [] });
+      return r.ok && Array.isArray(r.data) ? json({ type, rows: r.data }) : json({ error: 'Failed to export inventory report.' }, 502);
     }
     if (type === 'payments') {
       if (!['owner', 'order_manager'].includes(admin.role)) {
         return json({ error: 'Forbidden: requires role owner or order_manager.' }, 403);
       }
       const r = await supabaseService(env, '/rest/v1/payments?select=method,amount_inr,status,payment_reference,verified_at,created_at,orders(order_number,shipping_name)&order=created_at.desc&limit=1000');
-      return json({ type, rows: r.data || [] });
+      return r.ok && Array.isArray(r.data) ? json({ type, rows: r.data }) : json({ error: 'Failed to export payments report.' }, 502);
     }
     if (type === 'customers') {
       if (!['owner', 'order_manager', 'support'].includes(admin.role)) {
         return json({ error: 'Forbidden: requires role owner, order_manager, or support.' }, 403);
       }
       const r = await supabaseService(env, '/rest/v1/customers?select=full_name,email,phone,city,segment,created_at&order=created_at.desc&limit=1000');
-      return json({ type, rows: r.data || [] });
+      return r.ok && Array.isArray(r.data) ? json({ type, rows: r.data }) : json({ error: 'Failed to export customers report.' }, 502);
     }
     return json({ error: 'Unknown report type.' }, 400);
   }
@@ -946,18 +1013,24 @@ export async function onRequest(context) {
   if (resource === 'settings') {
     if (method === 'GET') {
       const r = await supabaseService(env, '/rest/v1/store_settings?select=key,value,is_public,updated_at');
+      if (!r.ok || !Array.isArray(r.data)) {
+        return json({ error: 'Failed to load store settings.' }, 502);
+      }
       const map = {};
-      (Array.isArray(r.data) ? r.data : []).forEach(row => { map[row.key] = row.value; });
+      r.data.forEach(row => { map[row.key] = row.value; });
       return json({ settings: map, role: admin.role });
     }
     if (method === 'PUT') {
       if (admin.role !== 'owner') return json({ error: 'Forbidden: only store owner can modify store settings.' }, 403);
       const body = await readJson(request);
-      const key = cleanText(body?.key, 40);
+      if (!body || typeof body !== 'object' || Array.isArray(body)) {
+        return json({ error: 'Invalid JSON request body.' }, 400);
+      }
+      const key = cleanText(body.key, 40);
       if (!['store_profile', 'payment_config', 'shipping_rules', 'agaram_mission', 'alert_preferences'].includes(key)) {
         return json({ error: 'Invalid settings key.' }, 400);
       }
-      const raw = body.value && typeof body.value === 'object' ? body.value : {};
+      const raw = body.value && typeof body.value === 'object' && !Array.isArray(body.value) ? body.value : {};
       let val = {};
       if (key === 'payment_config') {
         const upiId = cleanText(raw.upi_id, 100);
@@ -978,15 +1051,24 @@ export async function onRequest(context) {
           qr_url: qrUrl
         };
       } else if (key === 'shipping_rules') {
+        const freeRaw = raw.free_shipping_threshold_inr === '' || raw.free_shipping_threshold_inr == null ? 0 : Number(raw.free_shipping_threshold_inr);
+        const flatRaw = raw.flat_shipping_inr === '' || raw.flat_shipping_inr == null ? 0 : Number(raw.flat_shipping_inr);
+        if (!Number.isFinite(freeRaw) || freeRaw < 0 || !Number.isFinite(flatRaw) || flatRaw < 0) {
+          return json({ error: 'Shipping values must be valid non-negative numbers.' }, 400);
+        }
         val = {
-          free_shipping_threshold_inr: Math.max(0, Number(raw.free_shipping_threshold_inr) || 0),
-          flat_shipping_inr: Math.max(0, Number(raw.flat_shipping_inr) || 0),
+          free_shipping_threshold_inr: freeRaw,
+          flat_shipping_inr: flatRaw,
           express_south_india: Boolean(raw.express_south_india)
         };
       } else if (key === 'agaram_mission') {
+        const pctRaw = raw.percent === '' || raw.percent == null ? 10 : Number(raw.percent);
+        if (!Number.isFinite(pctRaw) || pctRaw < 1 || pctRaw > 50) {
+          return json({ error: 'Agaram pledge percentage must be between 1 and 50.' }, 400);
+        }
         val = {
           enabled: Boolean(raw.enabled),
-          percent: Math.min(50, Math.max(1, Number(raw.percent) || 10)),
+          percent: pctRaw,
           note: cleanText(raw.note, 500)
         };
       } else if (key === 'store_profile') {
@@ -1001,12 +1083,16 @@ export async function onRequest(context) {
           tagline: cleanText(raw.tagline, 300)
         };
       } else if (key === 'alert_preferences') {
+        const parsedThresh = Number(raw.default_low_stock_threshold);
+        if (raw.default_low_stock_threshold !== '' && raw.default_low_stock_threshold != null && (!Number.isInteger(parsedThresh) || parsedThresh < 0)) {
+          return json({ error: 'Default low-stock threshold must be a valid non-negative integer.' }, 400);
+        }
         val = {
           alert_new_order: Boolean(raw.alert_new_order),
           alert_payment_submitted: Boolean(raw.alert_payment_submitted),
           alert_low_stock: Boolean(raw.alert_low_stock),
           alert_new_review: Boolean(raw.alert_new_review),
-          default_low_stock_threshold: Math.max(0, parseInt(raw.default_low_stock_threshold, 10) || 15)
+          default_low_stock_threshold: raw.default_low_stock_threshold === '' || raw.default_low_stock_threshold == null ? 15 : parsedThresh
         };
       }
       const r = await supabaseService(env, '/rest/v1/store_settings?on_conflict=key', {
@@ -1022,7 +1108,10 @@ export async function onRequest(context) {
   if (resource === 'team' && method === 'GET') {
     if (admin.role !== 'owner') return json({ items: [admin] });
     const r = await supabaseService(env, '/rest/v1/admin_users?select=user_id,email,display_name,role,is_active,created_at&order=created_at.asc');
-    return json({ items: r.data || [] });
+    if (!r.ok || !Array.isArray(r.data)) {
+      return json({ error: 'Failed to load admin team list.' }, 502);
+    }
+    return json({ items: r.data });
   }
 
   return json({ error: `Unknown admin API route: ${method} /api/admin/${segments.join('/')}` }, 404);

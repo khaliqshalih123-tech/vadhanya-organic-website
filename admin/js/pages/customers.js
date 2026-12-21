@@ -56,6 +56,7 @@
     document.getElementById('cusRefresh').addEventListener('click', load);
     container.querySelectorAll('[data-cid]').forEach(tr => tr.addEventListener('click', () => {
       const c = items.find(x => x.id === tr.dataset.cid);
+      if (!c) return;
       UI.openDrawer({
         title: c.full_name,
         subtitle: c.phone,
@@ -72,9 +73,13 @@
           </div>
         `,
         onMount(panel) {
-          panel.querySelector('#cSaveNote').addEventListener('click', async () => {
-            const r = await API.patch(`/api/admin/customers/${c.id}/note`, { notes: panel.querySelector('#cNote').value.trim() });
-            if (r.ok) { c.notes = panel.querySelector('#cNote').value.trim(); UI.toast('Note saved', 'success'); }
+          const saveBtn = panel.querySelector('#cSaveNote');
+          saveBtn.addEventListener('click', async () => {
+            const notes = panel.querySelector('#cNote').value.trim();
+            saveBtn.disabled = true;
+            const r = await API.patch(`/api/admin/customers/${c.id}/note`, { notes });
+            saveBtn.disabled = false;
+            if (r.ok) { c.notes = notes; UI.toast('Note saved', 'success'); }
             else UI.toast(r.error || 'Failed to save note', 'danger');
           });
         }

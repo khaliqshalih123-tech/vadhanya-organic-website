@@ -48,7 +48,9 @@
     if (add) add.addEventListener('click', () => openModal(null));
     container.querySelectorAll('[data-edit]').forEach(b => b.addEventListener('click', () => openModal(b.dataset.edit)));
     container.querySelectorAll('.c-tog').forEach(chk => chk.addEventListener('change', async () => {
+      chk.disabled = true;
       const r = await API.patch(`/api/admin/categories/${chk.dataset.id}`, { is_active: chk.checked });
+      chk.disabled = false;
       if (!r.ok) { chk.checked = !chk.checked; UI.toast(r.error || 'Update failed', 'danger'); }
       else UI.toast('Category updated', 'success');
     }));
@@ -57,6 +59,7 @@
   function openModal(id) {
     const isNew = !id;
     const c = isNew ? { name: '', slug: '', theme: 'health', description: '', sort_order: items.length + 1 } : items.find(x => x.id === id);
+    if (!c) { UI.toast('Category not found. Refresh and try again.', 'danger'); return; }
     UI.openModal({
       title: isNew ? 'Add Category' : `Edit ${c.name}`,
       body: `<div class="form-stack">
@@ -69,15 +72,19 @@
       </div>`,
       footer: `<button class="btn btn-secondary btn-sm" onclick="VadhanyaUI.closeModal()">Cancel</button><button class="btn btn-primary btn-sm" id="cfSave">Save</button>`,
       onMount(box) {
-        box.querySelector('#cfSave').addEventListener('click', async () => {
+        const saveBtn = box.querySelector('#cfSave');
+        saveBtn.addEventListener('click', async () => {
+          const nameVal = box.querySelector('#cfName').value.trim();
+          if (!nameVal) { UI.toast('Category name is required.', 'danger'); return; }
           const payload = {
-            name: box.querySelector('#cfName').value.trim(),
+            name: nameVal,
             slug: box.querySelector('#cfSlug').value.trim(),
             theme: box.querySelector('#cfTheme').value,
             description: box.querySelector('#cfDesc').value.trim()
           };
+          saveBtn.disabled = true;
           const r = isNew ? await API.post('/api/admin/categories', payload) : await API.patch(`/api/admin/categories/${id}`, payload);
-          if (!r.ok) { UI.toast(r.error || 'Save failed', 'danger'); return; }
+          if (!r.ok) { saveBtn.disabled = false; UI.toast(r.error || 'Save failed', 'danger'); return; }
           UI.closeModal(); UI.toast('Category saved', 'success'); load();
         });
       }

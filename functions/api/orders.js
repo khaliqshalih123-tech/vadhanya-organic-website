@@ -13,7 +13,7 @@ import {
   json,
   readJson,
   parseCookies,
-  getVerifiedUser,
+  getVerifiedUserResult,
   callRpc,
   cleanText,
   cleanPhone,
@@ -133,7 +133,14 @@ export async function onRequestPost({ request, env }) {
 
   // Optional authenticated customer association
   const cookies = parseCookies(request);
-  const user = cookies[CUST_COOKIE] ? await getVerifiedUser(env, cookies[CUST_COOKIE]) : null;
+  let user = null;
+  if (cookies[CUST_COOKIE]) {
+    const userLookup = await getVerifiedUserResult(env, cookies[CUST_COOKIE]);
+    if (!userLookup.ok && userLookup.status === 502) {
+      return json({ error: 'Authentication service is temporarily unavailable. Please try again.' }, 502);
+    }
+    user = userLookup.ok ? userLookup.user : null;
+  }
 
   const SAFE_ORDER_ERRS = [
     'Unsupported payment method',

@@ -759,7 +759,7 @@
                         <span class="ft-card-ico">🔄</span>
                         <h4>Return &amp; Refund</h4>
                         <p>Fair returns and refunds, handled with honesty and care.</p>
-                        <a href="#" class="ft-card-btn">Read More <span aria-hidden="true">→</span></a>
+                        <a href="mailto:Info@vadhanya.com?subject=Return%20%26%20Refund%20Policy" class="ft-card-btn">Read More <span aria-hidden="true">&rarr;</span></a>
                     </div>
                 </div>
             </div>
@@ -786,9 +786,9 @@
                 <h4>Useful Links</h4>
                 <ul>
                     <li><a href="about-us.html">About Us</a></li>
-                    <li><a href="#">Contact Us</a></li>
+                    <li><a href="mailto:Info@vadhanya.com">Contact Us</a></li>
                     <li><a href="index.html#products">Best Deals</a></li>
-                    <li><a href="#">FAQs</a></li>
+                    <li><a href="mailto:Info@vadhanya.com?subject=Vadhanya%20FAQs">FAQs</a></li>
                 </ul>
             </div>
 
@@ -1007,20 +1007,52 @@
 
         const ftNewsForm = document.getElementById('ftNewsForm');
         if (ftNewsForm) {
-            ftNewsForm.addEventListener('submit', e => {
+            ftNewsForm.addEventListener('submit', async e => {
                 e.preventDefault();
                 const email = document.getElementById('ftNewsEmail');
                 const msg = document.getElementById('ftNewsMsg');
                 if (!email || !email.value.trim()) return;
                 const btn = ftNewsForm.querySelector('button');
-                btn.textContent = '✓ Subscribed';
+                const addr = email.value.trim();
                 btn.disabled = true;
-                email.value = '';
-                msg.style.display = 'block';
+                btn.textContent = 'Saving...';
+                if (msg) msg.style.display = 'none';
+                try {
+                    const res = await fetch('/api/newsletter', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        credentials: 'same-origin',
+                        body: JSON.stringify({ email: addr })
+                    });
+                    const data = await res.json().catch(() => ({}));
+                    if (!res.ok || !data.ok) {
+                        if (msg) {
+                            msg.textContent = data.error || 'Newsletter subscription is temporarily unavailable.';
+                            msg.style.display = 'block';
+                        }
+                        btn.textContent = 'Submit';
+                        btn.disabled = false;
+                        return;
+                    }
+                    btn.textContent = '? Subscribed';
+                    email.value = '';
+                    if (msg) {
+                        msg.textContent = data.message || 'Thank you for subscribing!';
+                        msg.style.display = 'block';
+                    }
+                } catch (_) {
+                    if (msg) {
+                        msg.textContent = 'Unable to connect right now. Please try again later.';
+                        msg.style.display = 'block';
+                    }
+                    btn.textContent = 'Submit';
+                    btn.disabled = false;
+                    return;
+                }
                 setTimeout(() => {
                     btn.textContent = 'Submit';
                     btn.disabled = false;
-                    msg.style.display = 'none';
+                    if (msg) msg.style.display = 'none';
                 }, 4000);
             });
         }

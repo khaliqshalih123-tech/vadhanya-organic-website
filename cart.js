@@ -371,6 +371,7 @@ async function showCheckout() {
 async function submitPaymentRefLater(orderNumber, phone) {
     const inp = document.getElementById('lateUpiRef');
     const msg = document.getElementById('lateUpiMsg');
+    const btn = document.getElementById('lateUpiBtn');
     if (!inp || !msg) return;
     const ref = inp.value.trim();
     if (ref.length < 6) {
@@ -378,18 +379,21 @@ async function submitPaymentRefLater(orderNumber, phone) {
         msg.style.color = '#9c3428';
         return;
     }
+    if (btn) btn.disabled = true;
     msg.textContent = 'Submitting reference...';
     msg.style.color = '#5f6e58';
     try {
         const res = await fetch('/api/orders/payment-reference', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
+            credentials: 'same-origin',
             body: JSON.stringify({ order_number: orderNumber, phone, payment_reference: ref })
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
             msg.textContent = data.error || 'Could not submit payment reference.';
             msg.style.color = '#9c3428';
+            if (btn) btn.disabled = false;
             return;
         }
         msg.textContent = 'Reference submitted (' + ref + '). Payment status is now "Submitted — Awaiting Admin Verification".';
@@ -398,6 +402,7 @@ async function submitPaymentRefLater(orderNumber, phone) {
     } catch (_) {
         msg.textContent = 'Network error — please try again.';
         msg.style.color = '#9c3428';
+        if (btn) btn.disabled = false;
     }
 }
 
@@ -704,6 +709,7 @@ function closeConfirm() {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
                         credentials: 'include',
+                        keepalive: true,
                         body: JSON.stringify({ id: nid, is_read: true })
                     }).catch(() => {});
                     custNotifs = custNotifs.map(x => x.id === nid ? { ...x, is_read: true } : x);

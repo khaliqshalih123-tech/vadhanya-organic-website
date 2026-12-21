@@ -117,7 +117,9 @@
                 ${recentOrders.length ? recentOrders.map(o => `
                   <tr class="clickable" onclick="location.href='${UI.routeHref('orders')}?order=${encodeURIComponent(o.id)}'">
                     <td class="cell-mono" style="white-space:nowrap">${UI.esc(o.order_number)}</td>
-                    <td><div class="cell-primary">${UI.esc(o.shipping_name)}</div><div class="cell-muted">${UI.esc(o.shipping_city || '—')} · ${UI.esc(UI.fmtDate(o.created_at))}</div></td>
+                    <td>${admin?.role === 'inventory_staff'
+                      ? `<div class="cell-primary" style="color:var(--ink-400)">Restricted (inventory role)</div><div class="cell-muted">${UI.esc(UI.fmtDate(o.created_at))}</div>`
+                      : `<div class="cell-primary">${UI.esc(o.shipping_name || '—')}</div><div class="cell-muted">${UI.esc(o.shipping_city || '—')} · ${UI.esc(UI.fmtDate(o.created_at))}</div>`}</td>
                     <td>${UI.statusBadge(o.status)}</td>
                     <td>${UI.statusBadge(o.payment_status)}</td>
                     <td class="text-right cell-mono" style="white-space:nowrap">${UI.fmtINR(o.total_inr)}</td>

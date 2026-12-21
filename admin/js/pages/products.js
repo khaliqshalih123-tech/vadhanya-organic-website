@@ -235,9 +235,12 @@
           const priceVal = Number(priceRaw);
           const mrpRaw = panel.querySelector('#pfMrp').value;
           const mrpVal = mrpRaw === '' ? null : Number(mrpRaw);
-          const stockRaw = panel.querySelector('#pfStock').value;
-          const stockVal = Math.max(0, parseInt(stockRaw, 10) || 0);
-          const threshVal = Math.max(0, parseInt(panel.querySelector('#pfThresh').value, 10) || 0);
+          const stockRaw = panel.querySelector('#pfStock').value.trim();
+          const threshRaw = panel.querySelector('#pfThresh').value.trim();
+          if (stockRaw === '' || !/^\d+$/.test(stockRaw)) { showFormErr('Stock quantity must be a whole non-negative integer.'); return; }
+          if (threshRaw === '' || !/^\d+$/.test(threshRaw)) { showFormErr('Low-stock threshold must be a whole non-negative integer.'); return; }
+          const stockVal = Number(stockRaw);
+          const threshVal = Number(threshRaw);
 
           if (!nameVal) { showFormErr('Product name is required.'); return; }
           if (!Number.isFinite(priceVal) || priceVal < 0) { showFormErr('Enter a valid non-negative sale price.'); return; }
