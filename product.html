@@ -109,22 +109,37 @@
                             '</div>' +
                             stockHtml +
                             '<p class="pd-desc">' + escHtml(p.description || 'Pure farm-fresh organic product from Vadhanya Organic Farm.') + '</p>' +
-                            '<div class="pd-qty"><label for="pdQty">Quantity</label><select id="pdQty"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></div>' +
-                            '<button type="button" class="pd-add-cart" id="pdAddBtn">Add to Cart</button>' +
+                            '<div class="pd-qty"><label for="pdQty">Quantity</label><select id="pdQty"' + (p.stock_qty <= 0 ? ' disabled' : '') + '><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></div>' +
+                            '<button type="button" class="pd-add-cart" id="pdAddBtn"' + (p.stock_qty <= 0 ? ' disabled style="opacity:0.55;cursor:not-allowed"' : '') + '>' + (p.stock_qty <= 0 ? 'Out of Stock' : 'Add to Cart') + '</button>' +
                             '<div class="pd-meta"><span>SKU:</span> ' + escHtml(p.sku) + (p.unit_label ? ' · <span>Pack:</span> ' + escHtml(p.unit_label) : '') + ' · <span>Category:</span> ' + escHtml(p.category?.name || 'Organic') + '</div>' +
                         '</div>' +
-                    '</div>';
+                    '</div>' +
+                    '<div id="vdnProductReviews" style="max-width:1120px;margin:0 auto 64px;padding:0 24px"></div>';
                 const qtySel = document.getElementById('pdQty');
                 if (qtySel && ['1','2','3','4','5'].includes(prevQty)) qtySel.value = prevQty;
-                document.getElementById('pdAddBtn').addEventListener('click', () => {
-                    const qty = parseInt(document.getElementById('pdQty').value, 10) || 1;
-                    addToCart(p.name, p.price_inr, imgUrl, p.slug, qty);
-                });
+                const addBtn = document.getElementById('pdAddBtn');
+                if (addBtn && p.stock_qty > 0) {
+                    addBtn.addEventListener('click', () => {
+                        const qty = parseInt(document.getElementById('pdQty').value, 10) || 1;
+                        addToCart(p.name, p.price_inr, imgUrl, p.slug, qty);
+                    });
+                }
+                if (window.VadhanyaReviews && typeof window.VadhanyaReviews.load === 'function') {
+                    window.VadhanyaReviews.load(p.slug);
+                }
             }
             async function loadProduct() {
                 try {
                     const r = await fetch('/api/store/products?slug=' + encodeURIComponent(slug) + '&_ts=' + Date.now(), { cache: 'no-store' });
+                    if (!r.ok) {
+                        root.innerHTML = '<div class="pd-missing"><h2>Unable to load product</h2><p>Please try refreshing the page.</p></div>';
+                        return;
+                    }
                     const d = await r.json().catch(() => null);
+                    if (d && d.configured === false) {
+                        root.innerHTML = '<div class="pd-missing"><h2>Catalog backend not connected</h2><p>Connect Supabase &amp; Cloudflare Pages Functions to load live product details.</p></div>';
+                        return;
+                    }
                     const p = d && Array.isArray(d.items) ? d.items[0] : null;
                     renderProduct(p);
                 } catch (_) {

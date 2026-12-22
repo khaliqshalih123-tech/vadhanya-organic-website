@@ -7,6 +7,7 @@ import {
   requireCustomer,
   supabaseService,
   isUuid,
+  isSafeProductImageUrl,
   json
 } from '../../_lib/supabase.js';
 
@@ -17,20 +18,19 @@ const NO_CACHE = {
 
 const VALID_STATUS_FILTERS = new Set(['pending', 'confirmed', 'processing', 'shipped', 'delivered', 'cancelled', 'active']);
 
-function safeImg(url) {
+function safeImg(env, url) {
   const s = String(url || '').trim();
   if (!s) return '';
-  if (s.startsWith('https://') || s.startsWith('assets/') || s.startsWith('/assets/')) return s;
-  return '';
+  return isSafeProductImageUrl(env, s) ? s : '';
 }
 
-function enrichOrder(order) {
+function enrichOrder(env, order) {
   const items = Array.isArray(order.order_items) ? order.order_items : [];
   const enrichedItems = items.map(it => {
     const prod = it.products || null;
     const imgs = prod && Array.isArray(prod.product_images) ? [...prod.product_images] : [];
     imgs.sort((a, b) => (b?.is_primary ? 1 : 0) - (a?.is_primary ? 1 : 0) || Number(a?.sort_order || 0) - Number(b?.sort_order || 0));
-    const image_url = imgs.map(i => safeImg(i?.public_url)).find(Boolean) || '';
+    const image_url = imgs.map(i => safeImg(env, i?.public_url)).find(Boolean) || '';
     return {
       product_id: it.product_id || null,
       product_slug: (prod && prod.slug) || '',
@@ -106,7 +106,7 @@ export async function onRequestGet({ request, env }) {
     if (!singleRes.data.length) {
       return json({ error: 'Order not found.' }, 404, NO_CACHE);
     }
-    const item = enrichOrder(singleRes.data[0]);
+    const item = enrichOrder(env, singleRes.data[0]);
     return json({ item, items: [item], customer_id: customerId }, 200, NO_CACHE);
   }
 
@@ -139,7 +139,7 @@ export async function onRequestGet({ request, env }) {
 
   return json(
     {
-      items: listRes.data.map(enrichOrder),
+      items: listRes.data.map(row => enrichOrder(env, row)),
       page,
       limit,
       total,

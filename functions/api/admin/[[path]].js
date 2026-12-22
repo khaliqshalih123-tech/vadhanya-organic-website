@@ -171,6 +171,10 @@ async function handleDashboard(env, admin) {
 }
 
 async function handleUpload(request, env, admin) {
+  const cl = Number(request.headers.get('Content-Length') || 0);
+  if (Number.isFinite(cl) && cl > 3 * 1024 * 1024) {
+    return json({ error: 'Upload request exceeds the maximum allowed size.' }, 413);
+  }
   const form = await request.formData().catch(() => null);
   if (!form) return json({ error: 'Expected multipart form-data upload.' }, 400);
   const file = form.get('file');
@@ -900,7 +904,10 @@ export async function onRequest(context) {
     }
     if (id === 'mark-read' && method === 'POST') {
       const body = await readJson(request);
-      const markRead = Boolean(body?.is_read ?? true);
+      if (body !== null && (typeof body !== 'object' || Array.isArray(body))) {
+        return json({ error: 'Invalid JSON request body.' }, 400);
+      }
+      const markRead = body?.is_read === undefined ? true : Boolean(body.is_read);
       const patch = { is_read: markRead, read_at: markRead ? new Date().toISOString() : null };
       const target = body?.id && isUuid(body.id)
         ? `/rest/v1/notifications?${notifWriteScope}&id=eq.${encodeURIComponent(body.id)}`

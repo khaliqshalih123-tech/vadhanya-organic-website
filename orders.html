@@ -567,7 +567,7 @@
                 content.innerHTML = items.map(o => {
                     const isFocused = focusOrderId && o.id === focusOrderId;
                     const pay = Array.isArray(o.payments) ? o.payments[0] : o.payments;
-                    const canLateUpi = o.payment_method === 'upi_manual' && o.payment_status === 'pending';
+                    const canLateUpi = o.payment_method === 'upi_manual' && ['pending', 'rejected'].includes(o.payment_status);
                     const orderItems = Array.isArray(o.order_items) ? o.order_items : [];
                     const totalQty = orderItems.reduce((s, x) => s + (Number(x.quantity) || 0), 0);
                     return `
@@ -679,7 +679,7 @@
                 state.openOrderId = o.id;
                 const pay = Array.isArray(o.payments) ? o.payments[0] : o.payments;
                 const hist = [...(o.order_status_history || [])].sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
-                const canLateUpi = o.payment_method === 'upi_manual' && o.payment_status === 'pending';
+                const canLateUpi = o.payment_method === 'upi_manual' && ['pending', 'rejected'].includes(o.payment_status);
 
                 modalTitle.textContent = `Order ${o.order_number}`;
                 modalSub.textContent = `Placed on ${fmtDate(o.created_at)}`;

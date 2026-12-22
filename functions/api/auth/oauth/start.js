@@ -34,6 +34,9 @@ export async function onRequestGet({ request, env }) {
   // Verify Google provider is enabled in Supabase Auth before redirecting
   try {
     const settingsRes = await supabaseAuth(env, '/settings');
+    if (settingsRes.status >= 500 || settingsRes.status === 429) {
+      return redirectWith(reqUrl, loginPath, 'server_error');
+    }
     if (settingsRes.ok && settingsRes.data) {
       const providers = parseOAuthProviders(settingsRes.data);
       if (!providers.google_enabled) {

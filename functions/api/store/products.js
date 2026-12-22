@@ -1,5 +1,5 @@
 /* GET /api/store/products — Public active product catalog (live Supabase, NO caching, NO cost_inr/PII) */
-import { isConfigured, supabaseService, json } from '../../_lib/supabase.js';
+import { isConfigured, supabaseService, json, isSafeProductImageUrl } from '../../_lib/supabase.js';
 
 const NO_CACHE_HEADERS = {
   'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0',
@@ -7,14 +7,13 @@ const NO_CACHE_HEADERS = {
   Expires: '0'
 };
 
-function safeImageUrl(url) {
+function safeImageUrl(env, url) {
   const s = String(url || '').trim();
   if (!s) return '';
-  if (s.startsWith('https://') || s.startsWith('assets/') || s.startsWith('/assets/')) return s;
-  return '';
+  return isSafeProductImageUrl(env, s) ? s : '';
 }
 
-function normalizeProduct(row) {
+function normalizeProduct(env, row) {
   const imgs = Array.isArray(row.product_images) ? [...row.product_images] : [];
   imgs.sort((a, b) => {
     const ap = a && a.is_primary ? 1 : 0;
@@ -22,7 +21,7 @@ function normalizeProduct(row) {
     if (ap !== bp) return bp - ap;
     return Number(a?.sort_order || 0) - Number(b?.sort_order || 0);
   });
-  const primaryImage = imgs.map(i => safeImageUrl(i?.public_url)).find(Boolean) || '';
+  const primaryImage = imgs.map(i => safeImageUrl(env, i?.public_url)).find(Boolean) || '';
   const inv = Array.isArray(row.inventory) ? (row.inventory[0] || {}) : (row.inventory || {});
   const qty = Math.max(0, Number(inv.quantity_on_hand ?? 0));
   const cat = row.categories || null;
@@ -47,7 +46,7 @@ function normalizeProduct(row) {
     } : null,
     image_url: primaryImage,
     images: imgs
-      .map(i => ({ url: safeImageUrl(i?.public_url), alt: i?.alt_text || row.name, is_primary: Boolean(i?.is_primary) }))
+      .map(i => ({ url: safeImageUrl(env, i?.public_url), alt: i?.alt_text || row.name, is_primary: Boolean(i?.is_primary) }))
       .filter(i => i.url),
     stock_qty: qty,
     in_stock: qty > 0
@@ -87,7 +86,7 @@ export async function onRequestGet({ request, env }) {
     return json({ error: 'Unable to load storefront catalog right now.' }, 502, NO_CACHE_HEADERS);
   }
 
-  let items = r.data.map(normalizeProduct);
+  let items = r.data.map(row => normalizeProduct(env, row));
   if (category) {
     items = items.filter(p => p.category && p.category.slug === category);
   }

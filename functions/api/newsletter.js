@@ -4,7 +4,7 @@ import {
   notConfiguredResponse,
   checkSameOrigin,
   json,
-  readJson,
+  readJsonResult,
   supabaseService,
   cleanText
 } from '../_lib/supabase.js';
@@ -15,12 +15,13 @@ export async function onRequestPost({ request, env }) {
   if (!isConfigured(env)) return notConfiguredResponse();
   if (!checkSameOrigin(request, env)) return json({ error: 'Cross-origin request blocked.' }, 403);
 
-  const body = await readJson(request);
-  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+  const parsed = await readJsonResult(request, 2048);
+  if (parsed.tooLarge) return json({ error: parsed.error }, 413);
+  if (!parsed.ok || !parsed.data || typeof parsed.data !== 'object' || Array.isArray(parsed.data)) {
     return json({ error: 'Invalid JSON request body.' }, 400);
   }
 
-  const email = cleanText(body.email, 180).toLowerCase();
+  const email = typeof parsed.data.email === 'string' ? cleanText(parsed.data.email, 180).toLowerCase() : '';
   if (!email || !EMAIL_RE.test(email)) {
     return json({ error: 'Please enter a valid email address.' }, 400);
   }

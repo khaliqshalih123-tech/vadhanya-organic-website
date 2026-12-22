@@ -11,15 +11,14 @@ import {
   notConfiguredResponse,
   checkSameOrigin,
   json,
-  readJson,
+  readJsonResult,
   callRpc,
   cleanText,
-  cleanPhone,
+  normalizeIndianPhone,
   sanitizeRpcError
 } from '../../_lib/supabase.js';
 
 const ORDER_NUMBER_RE = /^VDH-\d{4}-\d{4,}$/;
-const PHONE_RAW_RE = /^[+\d\s\-()]{10,18}$/;
 const UPI_REF_RE = /^[A-Za-z0-9\-_/\s]{6,64}$/;
 const SAFE_REF_ERRS = [
   'valid UPI transaction',
@@ -33,21 +32,22 @@ export async function onRequestPost({ request, env }) {
   if (!isConfigured(env)) return notConfiguredResponse();
   if (!checkSameOrigin(request, env)) return json({ error: 'Cross-origin request blocked.' }, 403);
 
-  const body = await readJson(request);
-  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+  const parsed = await readJsonResult(request, 4096);
+  if (parsed.tooLarge) return json({ error: parsed.error }, 413);
+  if (!parsed.ok || !parsed.data || typeof parsed.data !== 'object' || Array.isArray(parsed.data)) {
     return json({ error: 'Invalid JSON request body.' }, 400);
   }
+  const body = parsed.data;
 
   const orderNumber = typeof body.order_number === 'string' ? cleanText(body.order_number, 40).toUpperCase() : '';
-  const rawPhone = typeof body.phone === 'string' ? body.phone.trim() : '';
-  const phone = PHONE_RAW_RE.test(rawPhone) ? cleanPhone(rawPhone) : '';
+  const phone = normalizeIndianPhone(body.phone);
   const ref = typeof body.payment_reference === 'string' ? cleanText(body.payment_reference, 64) : '';
   const note = typeof body.customer_note === 'string' ? cleanText(body.customer_note, 400) : '';
 
   if (!ORDER_NUMBER_RE.test(orderNumber)) {
     return json({ error: 'Valid order number is required (e.g. VDH-2026-1001).' }, 400);
   }
-  if (!/^[6-9]\d{9}$/.test(phone)) {
+  if (!phone) {
     return json({ error: 'Matching 10-digit mobile number is required.' }, 400);
   }
   if (ref.replace(/\s+/g, '').length < 6 || !UPI_REF_RE.test(ref)) {

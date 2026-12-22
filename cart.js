@@ -17,6 +17,8 @@ try {
 
 let paymentConfig = null;
 let paymentConfigLoaded = false;
+let appliedCoupon = null; // { code, discount_inr, shipping_inr, subtotal_inr, total_inr, title }
+let orderInFlight = false;
 
 function escHtml(str) {
     return String(str == null ? '' : str)
@@ -32,6 +34,10 @@ function safeImgUrl(url) {
     if (!s) return '';
     if (s.startsWith('https://') || s.startsWith('assets/') || s.startsWith('/assets/')) return s;
     return '';
+}
+
+function clearAppliedCoupon() {
+    appliedCoupon = null;
 }
 
 function saveCart() {
@@ -59,12 +65,14 @@ function addToCart(name, price, img, id, qty) {
     } else {
         cart.push({ id: cleanId, name: String(name || 'Product'), price: Number(price) || 0, img: String(img || ''), qty });
     }
+    clearAppliedCoupon();
     saveCart();
     showToast(name + ' added to cart');
 }
 
 function removeFromCart(id) {
     cart = cart.filter(i => i.id !== id);
+    clearAppliedCoupon();
     saveCart();
     renderCart();
 }
@@ -77,6 +85,7 @@ function updateQty(id, delta) {
         removeFromCart(id);
         return;
     }
+    clearAppliedCoupon();
     saveCart();
     renderCart();
 }
@@ -343,6 +352,131 @@ function setCheckoutError(msg) {
     el.style.display = msg ? 'block' : 'none';
 }
 
+function updateCheckoutTotals() {
+    const totalEl = document.getElementById('orderTotal');
+    const breakdownEl = document.getElementById('ckPriceBreakdown');
+    if (!totalEl) return;
+    const rawSub = getTotal();
+    const freeThresh = Number(paymentConfig?.free_shipping_threshold_inr ?? 599);
+    const flatShip = Number(paymentConfig?.flat_shipping_inr ?? 49);
+    let sub = rawSub;
+    let disc = 0;
+    let ship = rawSub >= freeThresh ? 0 : flatShip;
+    let grand = Math.max(0, sub - disc + ship);
+    if (appliedCoupon) {
+        sub = Number(appliedCoupon.subtotal_inr || rawSub);
+        disc = Number(appliedCoupon.discount_inr || 0);
+        ship = Number(appliedCoupon.shipping_inr || 0);
+        grand = Number(appliedCoupon.total_inr || 0);
+    }
+    if (breakdownEl) {
+        breakdownEl.innerHTML =
+            '<div class="ck-item" style="font-size:0.8rem;color:#56665b"><span>Subtotal</span><span>₹' + escHtml(sub.toFixed(2)) + '</span></div>' +
+            (disc > 0 ? '<div class="ck-item" style="font-size:0.8rem;color:#1F5E3B"><span>Coupon (' + escHtml(appliedCoupon.code) + ')</span><span>−₹' + escHtml(disc.toFixed(2)) + '</span></div>' : '') +
+            '<div class="ck-item" style="font-size:0.8rem;color:#56665b"><span>Shipping</span><span>' + (ship === 0 ? 'FREE' : '₹' + escHtml(ship.toFixed(2))) + '</span></div>';
+    }
+    totalEl.textContent = '₹' + grand.toFixed(2) + (appliedCoupon ? ' (verified est.)' : ' (est.)');
+}
+
+function ensureCouponUI() {
+    const summary = document.querySelector('.ck-order-summary');
+    const totalRow = summary ? summary.querySelector('.ck-total') : null;
+    if (!summary || !totalRow) return;
+
+    if (!document.getElementById('ckPriceBreakdown')) {
+        const bd = document.createElement('div');
+        bd.id = 'ckPriceBreakdown';
+        bd.style.cssText = 'border-top:1px dashed #e2dac9;margin-top:8px;padding-top:6px;';
+        summary.insertBefore(bd, totalRow);
+    }
+
+    if (!document.getElementById('ckCouponWrap')) {
+        const wrap = document.createElement('div');
+        wrap.id = 'ckCouponWrap';
+        wrap.style.cssText = 'margin-top:10px;padding-top:10px;border-top:1px solid #ece6d9;';
+        wrap.innerHTML =
+            '<label for="ckCouponInput" style="display:block;font-size:0.76rem;font-weight:600;color:#1F5E3B;margin-bottom:5px;">Have a coupon code?</label>' +
+            '<div style="display:flex;gap:8px;">' +
+            '<input type="text" id="ckCouponInput" maxlength="40" placeholder="Enter code" style="flex:1;padding:7px 10px;border:1px solid #cfd8cf;border-radius:8px;font-size:0.82rem;text-transform:uppercase;">' +
+            '<button type="button" id="ckCouponBtn" style="padding:7px 14px;border:none;border-radius:8px;background:#1F5E3B;color:#fff;font-size:0.8rem;font-weight:600;cursor:pointer;">Apply</button>' +
+            '</div>' +
+            '<div id="ckCouponMsg" style="font-size:0.74rem;margin-top:5px;"></div>';
+        summary.appendChild(wrap);
+
+        const btn = wrap.querySelector('#ckCouponBtn');
+        const inp = wrap.querySelector('#ckCouponInput');
+        const msg = wrap.querySelector('#ckCouponMsg');
+
+        btn.addEventListener('click', async () => {
+            if (appliedCoupon) {
+                clearAppliedCoupon();
+                inp.value = '';
+                inp.disabled = false;
+                btn.textContent = 'Apply';
+                msg.textContent = '';
+                updateCheckoutTotals();
+                return;
+            }
+            const code = inp.value.trim().toUpperCase();
+            if (!code) {
+                msg.textContent = 'Enter a coupon code first.';
+                msg.style.color = '#9c3428';
+                return;
+            }
+            btn.disabled = true;
+            msg.textContent = 'Checking coupon...';
+            msg.style.color = '#56665b';
+            try {
+                const res = await fetch('/api/store/validate-coupon', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'same-origin',
+                    body: JSON.stringify({
+                        code,
+                        items: cart.map(i => ({ slug: i.id, quantity: i.qty }))
+                    })
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok || !data.valid) {
+                    msg.textContent = data.error || 'Coupon could not be applied.';
+                    msg.style.color = '#9c3428';
+                    btn.disabled = false;
+                    return;
+                }
+                appliedCoupon = data;
+                inp.value = data.code;
+                inp.disabled = true;
+                btn.textContent = 'Remove';
+                btn.disabled = false;
+                msg.textContent = data.offer_type === 'free_shipping'
+                    ? 'Applied ' + data.code + ': Free shipping!'
+                    : 'Applied ' + data.code + ': Saved ₹' + Number(data.discount_inr || 0).toFixed(2) + '!';
+                msg.style.color = '#1F5E3B';
+                updateCheckoutTotals();
+            } catch (_) {
+                msg.textContent = 'Unable to reach coupon service right now.';
+                msg.style.color = '#9c3428';
+                btn.disabled = false;
+            }
+        });
+    }
+
+    const inp = document.getElementById('ckCouponInput');
+    const btn = document.getElementById('ckCouponBtn');
+    const msg = document.getElementById('ckCouponMsg');
+    if (inp && btn && msg) {
+        if (appliedCoupon) {
+            inp.value = appliedCoupon.code;
+            inp.disabled = true;
+            btn.textContent = 'Remove';
+        } else {
+            inp.disabled = false;
+            btn.textContent = 'Apply';
+            msg.textContent = '';
+        }
+    }
+}
+
 async function showCheckout() {
     const panel = document.getElementById('checkoutPanel');
     const itemsEl = document.getElementById('orderItems');
@@ -362,10 +496,12 @@ async function showCheckout() {
         row.append(l, r);
         itemsEl.appendChild(row);
     });
-    totalEl.textContent = '₹' + getTotal().toFixed(2) + ' (est.)';
+    ensureCouponUI();
+    updateCheckoutTotals();
 
     const cfg = await loadPaymentConfig();
     enhanceCheckoutPaymentUI(cfg);
+    updateCheckoutTotals();
 }
 
 async function submitPaymentRefLater(orderNumber, phone) {
@@ -407,6 +543,7 @@ async function submitPaymentRefLater(orderNumber, phone) {
 }
 
 async function placeOrder() {
+    if (orderInFlight) return;
     setCheckoutError('');
     const nameEl = document.getElementById('ckName');
     const phoneEl = document.getElementById('ckPhone');
@@ -450,6 +587,7 @@ async function placeOrder() {
 
     const btn = document.querySelector('.ck-place-btn');
     const origText = btn ? btn.textContent : 'Place Order';
+    orderInFlight = true;
     if (btn) { btn.disabled = true; btn.textContent = 'Submitting order...'; }
 
     try {
@@ -462,7 +600,8 @@ async function placeOrder() {
                 shipping: { name, phone, address: addr },
                 items: cart.map(i => ({ slug: i.id, quantity: i.qty })),
                 payment_method: method,
-                payment_reference: upiRef || null
+                payment_reference: upiRef || null,
+                coupon_code: appliedCoupon ? appliedCoupon.code : null
             })
         });
         const data = await res.json().catch(() => null);
@@ -483,13 +622,19 @@ async function placeOrder() {
                 : ord.payment_status === 'cod_pending'
                     ? 'COD Pending (pay on delivery)'
                     : 'Pending (please complete UPI transfer and submit reference)';
+            const trackHref = (data.authenticated_customer && ord.order_id)
+                ? 'track-order.html?order=' + encodeURIComponent(ord.order_id)
+                : 'track-order.html';
             const summary = document.createElement('div');
             summary.innerHTML =
                 'Order <strong>' + escHtml(ord.order_number) + '</strong> has been recorded.<br>' +
+                (Number(ord.discount_inr || 0) > 0 ? 'Discount Applied: <strong>−₹' + escHtml(Number(ord.discount_inr).toFixed(2)) + '</strong><br>' : '') +
+                'Shipping: <strong>' + (Number(ord.shipping_inr || 0) === 0 ? 'FREE' : '₹' + escHtml(Number(ord.shipping_inr).toFixed(2))) + '</strong><br>' +
                 'Server-Verified Total: <strong>₹' + escHtml(Number(ord.total_inr).toFixed(2)) + '</strong><br>' +
                 'Order Status: <strong>Pending</strong><br>' +
                 'Payment Status: <strong>' + escHtml(statusText) + '</strong><br>' +
-                'We will contact you at <strong>' + escHtml(phone) + '</strong>.';
+                'We will contact you at <strong>' + escHtml(phone) + '</strong>.<br>' +
+                '<a href="' + escHtml(trackHref) + '" style="display:inline-block;margin-top:10px;color:#1F5E3B;font-weight:600;text-decoration:underline;">Track Order Status →</a>';
             p.appendChild(summary);
 
             if (ord.payment_method === 'upi_manual' && ord.payment_status === 'pending') {
@@ -512,6 +657,7 @@ async function placeOrder() {
         if (nameEl) nameEl.value = '';
         if (phoneEl) phoneEl.value = '';
         if (addrEl) addrEl.value = '';
+        clearAppliedCoupon();
         cart = [];
         saveCart();
         renderCart();
@@ -524,6 +670,7 @@ async function placeOrder() {
     } catch (_) {
         setCheckoutError('Order backend is not reachable right now. Your cart has been preserved — no order was placed.');
     } finally {
+        orderInFlight = false;
         if (btn) { btn.disabled = false; btn.textContent = origText; }
     }
 }

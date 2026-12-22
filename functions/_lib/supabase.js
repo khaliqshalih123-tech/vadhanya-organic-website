@@ -125,6 +125,7 @@ export function json(data, status = 200, extraHeaders = {}) {
       'Content-Type': 'application/json; charset=utf-8',
       'Cache-Control': 'no-store',
       'X-Content-Type-Options': 'nosniff',
+      'X-Robots-Tag': 'noindex, nofollow',
       ...extraHeaders
     }
   });
@@ -491,14 +492,39 @@ export function parseOAuthProviders(settingsData) {
   };
 }
 
-export async function readJson(request) {
+export const MAX_JSON_BYTES = 65536; // 64 KiB safe limit for JSON API payloads
+
+export async function readJsonResult(request, maxBytes = MAX_JSON_BYTES) {
+  const cl = Number(request.headers.get('Content-Length') || 0);
+  if (Number.isFinite(cl) && cl > maxBytes) {
+    return { ok: false, data: null, tooLarge: true, error: 'Request payload is too large.' };
+  }
   try {
     const text = await request.text();
-    if (!text || !text.trim()) return null;
-    return JSON.parse(text);
+    if (!text || !text.trim()) {
+      return { ok: true, data: null, tooLarge: false, error: null };
+    }
+    const byteLen = new TextEncoder().encode(text).byteLength;
+    if (byteLen > maxBytes) {
+      return { ok: false, data: null, tooLarge: true, error: 'Request payload is too large.' };
+    }
+    return { ok: true, data: JSON.parse(text), tooLarge: false, error: null };
   } catch (_) {
-    return null;
+    return { ok: false, data: null, tooLarge: false, error: 'Invalid JSON request body.' };
   }
+}
+
+export async function readJson(request, maxBytes = MAX_JSON_BYTES) {
+  const res = await readJsonResult(request, maxBytes);
+  return res.ok ? res.data : null;
+}
+
+export function isValidPassword(password, minLen = 6, maxLen = 256) {
+  return typeof password === 'string' && password.length >= minLen && password.length <= maxLen;
+}
+
+export function isSafeProductImageUrl(env, url) {
+  return isAllowedStorageOrAssetUrl(env, url, { buckets: ['product-images'], allowAssets: true });
 }
 
 export function cleanText(v, maxLen = 500) {
@@ -507,6 +533,17 @@ export function cleanText(v, maxLen = 500) {
 
 export function cleanPhone(v) {
   return String(v == null ? '' : v).replace(/\D/g, '').slice(-10);
+}
+
+export function normalizeIndianPhone(raw) {
+  if (typeof raw !== 'string') return '';
+  const trimmed = raw.trim();
+  if (!/^[+\d\s\-()]{10,18}$/.test(trimmed)) return '';
+  const digits = trimmed.replace(/\D/g, '');
+  if (/^[6-9]\d{9}$/.test(digits)) return digits;
+  if (/^0[6-9]\d{9}$/.test(digits)) return digits.slice(1);
+  if (/^91[6-9]\d{9}$/.test(digits)) return digits.slice(2);
+  return '';
 }
 
 export function isUuid(v) {

@@ -10,7 +10,19 @@ const ROOT = process.cwd();
 const DIST = path.join(ROOT, 'dist');
 
 const ALLOW_ROOT_EXT = new Set(['.html']);
-const ALLOW_ROOT_FILES = new Set(['style.css', 'cart.js', 'realtime.js', 'store-catalog.js', 'favicon.png', '_headers', '_redirects', 'robots.txt', 'sitemap.xml']);
+const ALLOW_ROOT_FILES = new Set([
+  'style.css',
+  'cart.js',
+  'realtime.js',
+  'store-catalog.js',
+  'store-reviews.js',
+  'favicon.png',
+  '_headers',
+  '_redirects',
+  '_routes.json',
+  'robots.txt',
+  'sitemap.xml'
+]);
 const EXCLUDE_RELATIVE = new Set([
   'admin/js/demo-data.js',
   'assets/about-us.html',

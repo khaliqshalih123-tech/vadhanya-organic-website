@@ -5,33 +5,39 @@ import {
   notConfiguredResponse,
   checkSameOrigin,
   json,
-  readJson,
+  readJsonResult,
+  isValidPassword,
   supabaseAuth,
   ensureCustomerProfile,
   buildCookie,
   cleanText,
-  cleanPhone
+  normalizeIndianPhone
 } from '../../_lib/supabase.js';
 
 export async function onRequestPost({ request, env }) {
   if (!isConfigured(env)) return notConfiguredResponse();
   if (!checkSameOrigin(request, env)) return json({ error: 'Cross-origin request blocked.' }, 403);
 
-  const body = await readJson(request);
+  const parsed = await readJsonResult(request, 8192);
+  if (parsed.tooLarge) return json({ error: parsed.error }, 413);
+  if (!parsed.ok || !parsed.data || typeof parsed.data !== 'object' || Array.isArray(parsed.data)) {
+    return json({ error: 'Invalid JSON request body.' }, 400);
+  }
+  const body = parsed.data;
   // Explicitly reject any attempt to request an admin role via public signup
-  if (body?.role || body?.is_admin) {
+  if (body.role || body.is_admin) {
     return json({ error: 'Public admin registration is disabled.' }, 403);
   }
 
-  const name = cleanText(body?.name, 120);
-  const email = cleanText(body?.email, 180).toLowerCase();
-  const phone = cleanPhone(body?.phone);
-  const password = String(body?.password || '');
+  const name = typeof body.name === 'string' ? cleanText(body.name, 120) : '';
+  const email = typeof body.email === 'string' ? cleanText(body.email, 180).toLowerCase() : '';
+  const phone = normalizeIndianPhone(body.phone);
+  const password = body.password;
 
   if (name.length < 2) return json({ error: 'Please enter your full name.' }, 400);
   if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return json({ error: 'Please enter a valid email address.' }, 400);
-  if (!/^[6-9]\d{9}$/.test(phone)) return json({ error: 'Please enter a valid 10-digit mobile number.' }, 400);
-  if (password.length < 8) return json({ error: 'Password must be at least 8 characters.' }, 400);
+  if (!phone) return json({ error: 'Please enter a valid 10-digit mobile number.' }, 400);
+  if (!isValidPassword(password, 8, 256)) return json({ error: 'Password must be 8–256 characters.' }, 400);
 
   let authRes;
   try {

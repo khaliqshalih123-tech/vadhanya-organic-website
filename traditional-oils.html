@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -506,7 +506,7 @@
     searchBtn.addEventListener('click', openSearch);
     searchClose.addEventListener('click', closeSearch);
     searchOverlay.addEventListener('click', e => { if (e.target === searchOverlay) closeSearch(); });
-    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSearch(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && searchOverlay.classList.contains('active')) closeSearch(); });
 
     function filterProducts(query) {
         const q = query.toLowerCase().trim();
@@ -640,7 +640,7 @@
                     btn.disabled = false;
                     return;
                 }
-                btn.textContent = '? Subscribed';
+                btn.textContent = '✓ Subscribed';
                 email.value = '';
                 if (msg) {
                     msg.textContent = data.message || 'Thank you for subscribing!';

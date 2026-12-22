@@ -11,12 +11,13 @@ import {
   notConfiguredResponse,
   checkSameOrigin,
   json,
-  readJson,
+  readJsonResult,
   parseCookies,
   getVerifiedUserResult,
+  supabaseService,
   callRpc,
   cleanText,
-  cleanPhone,
+  normalizeIndianPhone,
   isUuid,
   sanitizeRpcError
 } from '../_lib/supabase.js';
@@ -24,6 +25,7 @@ import {
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const PINCODE_RE = /^\d{6}$/;
 const SLUG_RE = /^[a-z0-9-]+$/i;
+const COUPON_RE = /^[A-Z0-9_-]{2,40}$/;
 const UPI_REF_RE = /^[A-Za-z0-9\-_/\s]{6,64}$/;
 
 function parseStrictPositiveInt(raw, min, max) {
@@ -45,10 +47,12 @@ export async function onRequestPost({ request, env }) {
   if (!isConfigured(env)) return notConfiguredResponse();
   if (!checkSameOrigin(request, env)) return json({ error: 'Cross-origin request blocked.' }, 403);
 
-  const body = await readJson(request);
-  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+  const parsed = await readJsonResult(request, 32768);
+  if (parsed.tooLarge) return json({ error: parsed.error }, 413);
+  if (!parsed.ok || !parsed.data || typeof parsed.data !== 'object' || Array.isArray(parsed.data)) {
     return json({ error: 'Invalid JSON request body.' }, 400);
   }
+  const body = parsed.data;
 
   const paymentMethod = body.payment_method;
   if (paymentMethod !== 'cod' && paymentMethod !== 'upi_manual') {
@@ -69,8 +73,7 @@ export async function onRequestPost({ request, env }) {
     return json({ error: 'PIN code must be exactly 6 digits.' }, 400);
   }
 
-  const rawPhone = typeof body.shipping.phone === 'string' ? body.shipping.phone.trim() : '';
-  const phone = /^[+\d\s\-()]{10,18}$/.test(rawPhone) ? cleanPhone(rawPhone) : '';
+  const phone = normalizeIndianPhone(body.shipping.phone);
   const shipping = {
     name: typeof body.shipping.name === 'string' ? cleanText(body.shipping.name, 120) : '',
     phone,
@@ -81,7 +84,7 @@ export async function onRequestPost({ request, env }) {
     pincode: rawPincode
   };
   if (shipping.name.length < 2) return json({ error: 'Full name is required.' }, 400);
-  if (!/^[6-9]\d{9}$/.test(shipping.phone)) return json({ error: 'Valid 10-digit mobile number is required.' }, 400);
+  if (!shipping.phone) return json({ error: 'Valid 10-digit mobile number is required.' }, 400);
   if (shipping.address.length < 6) return json({ error: 'Delivery address is required.' }, 400);
 
   if (!Array.isArray(body.items) || !body.items.length || body.items.length > 50) {
@@ -165,6 +168,74 @@ export async function onRequestPost({ request, env }) {
     'Invalid aggregated quantity'
   ];
 
+  let couponCode = null;
+  if (body.coupon_code != null && body.coupon_code !== '') {
+    if (typeof body.coupon_code !== 'string') {
+      return json({ error: 'Coupon code must be a string.' }, 400);
+    }
+    const candidate = cleanText(body.coupon_code, 40).toUpperCase();
+    if (!COUPON_RE.test(candidate)) {
+      return json({ error: 'Invalid coupon code format.' }, 400);
+    }
+    let offRes;
+    try {
+      offRes = await supabaseService(
+        env,
+        `/rest/v1/offers?code=eq.${encodeURIComponent(candidate)}&select=code,is_active,starts_at,ends_at,used_count,usage_limit,min_order_inr&limit=1`
+      );
+    } catch (_) {
+      return json({ error: 'Unable to verify coupon right now. Please try again.' }, 502);
+    }
+    if (!offRes.ok) {
+      return json({ error: 'Unable to verify coupon right now.' }, 502);
+    }
+    const offer = Array.isArray(offRes.data) && offRes.data[0] ? offRes.data[0] : null;
+    const today = new Date().toISOString().slice(0, 10);
+    if (!offer || !offer.is_active) {
+      return json({ error: 'This coupon code is invalid or inactive.' }, 400);
+    }
+    if (offer.starts_at && offer.starts_at > today) {
+      return json({ error: 'This coupon code is not active yet.' }, 400);
+    }
+    if (offer.ends_at && offer.ends_at < today) {
+      return json({ error: 'This coupon code has expired.' }, 400);
+    }
+    if (Number(offer.used_count || 0) >= Number(offer.usage_limit || 0)) {
+      return json({ error: 'This coupon code has reached its usage limit.' }, 400);
+    }
+    const minOrder = Number(offer.min_order_inr || 0);
+    if (minOrder > 0) {
+      const slugs = [...new Set(safeItems.map(i => i.slug).filter(Boolean))];
+      const pids = [...new Set(safeItems.map(i => i.product_id).filter(Boolean))];
+      const filters = [];
+      if (slugs.length) filters.push(`slug.in.(${slugs.map(encodeURIComponent).join(',')})`);
+      if (pids.length) filters.push(`id.in.(${pids.map(encodeURIComponent).join(',')})`);
+      if (filters.length) {
+        let pRes;
+        try {
+          pRes = await supabaseService(env, `/rest/v1/products?is_active=eq.true&or=(${filters.join(',')})&select=id,slug,price_inr`);
+        } catch (_) {
+          return json({ error: 'Unable to verify coupon minimum right now. Please try again.' }, 502);
+        }
+        if (pRes.ok && Array.isArray(pRes.data)) {
+          const bySlug = new Map(pRes.data.map(p => [p.slug, p]));
+          const byId = new Map(pRes.data.map(p => [p.id, p]));
+          let sub = 0;
+          let allMatched = true;
+          for (const it of safeItems) {
+            const p = (it.product_id && byId.get(it.product_id)) || (it.slug && bySlug.get(it.slug));
+            if (!p) { allMatched = false; break; }
+            sub += Number(p.price_inr || 0) * it.quantity;
+          }
+          if (allMatched && sub < minOrder) {
+            return json({ error: `Minimum order of ₹${minOrder.toFixed(0)} is required for coupon ${offer.code}.` }, 400);
+          }
+        }
+      }
+    }
+    couponCode = offer.code;
+  }
+
   let rpcRes;
   try {
     rpcRes = await callRpc(env, 'create_order_atomic', {
@@ -174,7 +245,7 @@ export async function onRequestPost({ request, env }) {
       p_payment_method: paymentMethod,
       p_payment_reference: upiRef,
       p_customer_note: typeof body.customer_note === 'string' ? cleanText(body.customer_note, 400) : '',
-      p_coupon_code: typeof body.coupon_code === 'string' ? (cleanText(body.coupon_code, 40) || null) : null
+      p_coupon_code: couponCode
     });
   } catch (_) {
     return json({ error: 'Order service is unreachable right now. Please try again.' }, 502);

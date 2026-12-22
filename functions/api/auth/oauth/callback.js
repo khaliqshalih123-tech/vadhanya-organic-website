@@ -56,7 +56,12 @@ export async function onRequestGet({ request, env }) {
     return redirectClear(request, makeLoginRedirect('oauth_error', 'exchange_failed'));
   }
 
-  if (pkce.orig && pkce.orig !== reqUrl.origin) {
+  if (!pkce.orig || pkce.orig !== reqUrl.origin) {
+    return redirectClear(request, makeLoginRedirect('oauth_error', 'exchange_failed'));
+  }
+
+  const now = Date.now();
+  if (typeof pkce.at !== 'number' || now - pkce.at > 10 * 60 * 1000 || pkce.at - now > 60000) {
     return redirectClear(request, makeLoginRedirect('oauth_error', 'exchange_failed'));
   }
 

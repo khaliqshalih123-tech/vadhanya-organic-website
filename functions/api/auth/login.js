@@ -5,7 +5,8 @@ import {
   notConfiguredResponse,
   checkSameOrigin,
   json,
-  readJson,
+  readJsonResult,
+  isValidPassword,
   supabaseAuth,
   getAdminRecordResult,
   buildCookie,
@@ -16,11 +17,16 @@ export async function onRequestPost({ request, env }) {
   if (!isConfigured(env)) return notConfiguredResponse();
   if (!checkSameOrigin(request, env)) return json({ error: 'Cross-origin request blocked.' }, 403);
 
-  const body = await readJson(request);
-  const email = cleanText(body?.email, 180).toLowerCase();
-  const password = String(body?.password || '');
+  const parsed = await readJsonResult(request, 8192);
+  if (parsed.tooLarge) return json({ error: parsed.error }, 413);
+  if (!parsed.ok || !parsed.data || typeof parsed.data !== 'object' || Array.isArray(parsed.data)) {
+    return json({ error: 'Invalid JSON request body.' }, 400);
+  }
+  const body = parsed.data;
+  const email = typeof body.email === 'string' ? cleanText(body.email, 180).toLowerCase() : '';
+  const password = body.password;
 
-  if (!email || !email.includes('@') || password.length < 6) {
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) || !isValidPassword(password, 6, 256)) {
     return json({ error: 'Please enter a valid admin email and password.' }, 400);
   }
 

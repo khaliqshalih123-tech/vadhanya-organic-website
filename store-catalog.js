@@ -464,4 +464,18 @@
   window.addEventListener('storage', (ev) => {
     if (ev.key === 'vadhanyaCatalogUpdatedAt') refreshCatalog();
   });
+
+  // Load verified-buyer reviews widget strictly on product detail pages
+  const curPg = pageName();
+  if (
+    window.location.protocol !== 'file:' &&
+    (DEDICATED_PAGES[curPg] || curPg === 'product-spice.html' || curPg === 'product.html') &&
+    !window.VadhanyaReviews &&
+    !document.querySelector('script[data-vdn-rev]')
+  ) {
+    const rs = document.createElement('script');
+    rs.src = 'store-reviews.js';
+    rs.dataset.vdnRev = '1';
+    document.head.appendChild(rs);
+  }
 })(window);

@@ -3,7 +3,7 @@ import {
   requireCustomer,
   supabaseService,
   isMissingColumnError,
-  readJson,
+  readJsonResult,
   isUuid,
   json
 } from '../../_lib/supabase.js';
@@ -12,9 +12,14 @@ export async function onRequestPost({ request, env }) {
   const auth = await requireCustomer(request, env);
   if (!auth.ok) return auth.response;
 
-  const body = await readJson(request);
+  const parsed = await readJsonResult(request, 2048);
+  if (parsed.tooLarge) return json({ error: parsed.error }, 413);
+  if (!parsed.ok || (parsed.data !== null && (typeof parsed.data !== 'object' || Array.isArray(parsed.data)))) {
+    return json({ error: 'Invalid JSON request body.' }, 400);
+  }
+  const body = parsed.data || {};
   const uid = encodeURIComponent(auth.user.id);
-  const markRead = body?.is_read !== false;
+  const markRead = body.is_read === undefined ? true : Boolean(body.is_read);
   const patch = {
     is_read: markRead,
     read_at: markRead ? new Date().toISOString() : null

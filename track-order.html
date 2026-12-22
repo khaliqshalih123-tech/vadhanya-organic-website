@@ -418,15 +418,186 @@
                 `;
             }
 
+            function renderGuestLookup(showSignInNote = true, prefillOrder = '', prefillPhone = '') {
+                content.innerHTML = `
+                    <div class="trk-card" style="max-width:560px;margin:0 auto">
+                        <h1 class="trk-title" style="font-size:1.45rem;margin-bottom:6px">Track Your Order</h1>
+                        <p class="trk-sub" style="margin-bottom:16px">Enter your order number and the 10-digit mobile number used at checkout. No personal address or phone details are exposed.</p>
+                        <form id="trkGuestForm" style="display:flex;flex-direction:column;gap:12px" novalidate>
+                            <div>
+                                <label for="trkGuestNum" style="display:block;font-size:0.8rem;font-weight:600;color:#1F5E3B;margin-bottom:4px">Order Number</label>
+                                <input id="trkGuestNum" type="text" maxlength="40" placeholder="e.g. VDH-2026-1001" value="${esc(prefillOrder)}" required style="width:100%;padding:10px 12px;border:1.5px solid #cfd8cf;border-radius:10px;font-family:inherit;font-size:0.9rem;text-transform:uppercase">
+                            </div>
+                            <div>
+                                <label for="trkGuestPhone" style="display:block;font-size:0.8rem;font-weight:600;color:#1F5E3B;margin-bottom:4px">Mobile Number</label>
+                                <input id="trkGuestPhone" type="tel" maxlength="14" placeholder="10-digit mobile number" value="${esc(prefillPhone)}" required style="width:100%;padding:10px 12px;border:1.5px solid #cfd8cf;border-radius:10px;font-family:inherit;font-size:0.9rem">
+                            </div>
+                            <div id="trkGuestErr" style="display:none;padding:9px 12px;border-radius:8px;background:#f9e6e3;color:#9c3428;font-size:0.8rem"></div>
+                            <button type="submit" class="trk-btn primary" id="trkGuestBtn" style="justify-content:center">Track Order →</button>
+                        </form>
+                        ${showSignInNote ? `<div style="margin-top:16px;padding-top:14px;border-top:1px solid #ece6d9;font-size:0.82rem;color:#56665b;text-align:center">Have an account? <a href="login.html" style="color:#1F5E3B;font-weight:600">Sign in</a> for live updates and full order history.</div>` : ''}
+                    </div>
+                    <div id="trkGuestResult" style="margin-top:18px"></div>
+                `;
+                const form = document.getElementById('trkGuestForm');
+                const errEl = document.getElementById('trkGuestErr');
+                const btn = document.getElementById('trkGuestBtn');
+                const resEl = document.getElementById('trkGuestResult');
+                form.addEventListener('submit', async (e) => {
+                    e.preventDefault();
+                    errEl.style.display = 'none';
+                    const num = document.getElementById('trkGuestNum').value.trim().toUpperCase();
+                    const phone = document.getElementById('trkGuestPhone').value.trim();
+                    if (!/^VDH-\d{4}-\d{4,}$/.test(num)) {
+                        errEl.textContent = 'Enter a valid order number (e.g. VDH-2026-1001).';
+                        errEl.style.display = 'block';
+                        return;
+                    }
+                    const digits = phone.replace(/\D/g, '').slice(-10);
+                    if (!/^[6-9]\d{9}$/.test(digits)) {
+                        errEl.textContent = 'Enter the valid 10-digit mobile number used at checkout.';
+                        errEl.style.display = 'block';
+                        return;
+                    }
+                    btn.disabled = true;
+                    btn.textContent = 'Checking order...';
+                    try {
+                        const r = await fetch('/api/orders/track', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            credentials: 'same-origin',
+                            body: JSON.stringify({ order_number: num, phone: digits })
+                        });
+                        const d = await r.json().catch(() => null);
+                        if (!r.ok || !d || !d.order) {
+                            errEl.textContent = (d && d.error) || 'Order not found for those details.';
+                            errEl.style.display = 'block';
+                            resEl.innerHTML = '';
+                            return;
+                        }
+                        renderGuestOrderCard(resEl, d.order, digits);
+                    } catch (_) {
+                        errEl.textContent = 'Tracking service is unreachable right now. Please try again.';
+                        errEl.style.display = 'block';
+                    } finally {
+                        btn.disabled = false;
+                        btn.textContent = 'Track Order →';
+                    }
+                });
+            }
+
+            function renderGuestOrderCard(target, o, verifiedPhone) {
+                const histAsc = [...(o.order_status_history || [])].sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+                const histDesc = [...histAsc].reverse();
+                const statusTimeMap = {};
+                histAsc.forEach(h => {
+                    const k = String(h.to_status || '').toLowerCase();
+                    if (k && !statusTimeMap[k]) statusTimeMap[k] = h.created_at;
+                });
+                if (!statusTimeMap.pending && o.created_at) statusTimeMap.pending = o.created_at;
+                const curStatus = String(o.status || 'pending').toLowerCase();
+                const isCancelled = curStatus === 'cancelled';
+                const curIdx = STEPS.findIndex(s => s.key === curStatus);
+                const msgInfo = STATUS_MESSAGES[curStatus] || { icon: '📦', title: orderStatusLabel(curStatus), desc: 'Current order status.' };
+                const canUtr = Boolean(o.can_submit_utr);
+                const pay = o.payment || null;
+                target.innerHTML = `
+                    <section class="trk-card">
+                        <div class="trk-card-head">
+                            <div>
+                                <h2 class="trk-title" style="font-size:1.3rem">Order ${esc(o.order_number)}</h2>
+                                <p class="trk-sub">Placed on ${esc(fmtDate(o.created_at))} · Privacy-safe guest view</p>
+                            </div>
+                            <div class="trk-badges">
+                                <span class="trk-badge ${statusCls(o.status)}">Order: ${esc(orderStatusLabel(o.status))}</span>
+                                <span class="trk-badge ${statusCls(o.payment_status)}">Payment: ${esc(payLabel(o.payment_status))}</span>
+                            </div>
+                        </div>
+                        <div class="trk-banner ${isCancelled ? 'cancelled' : ''}">
+                            <span class="trk-banner-icon">${msgInfo.icon}</span>
+                            <div><strong>${esc(msgInfo.title)}</strong><p>${esc(msgInfo.desc)}</p></div>
+                        </div>
+                        ${!isCancelled ? `
+                            <div class="trk-timeline" aria-label="Order progress timeline">
+                                ${STEPS.map((st, idx) => {
+                                    const isDone = curIdx > idx || (curStatus === 'delivered' && idx === curIdx);
+                                    const isCur = curIdx === idx && curStatus !== 'delivered';
+                                    const ts = statusTimeMap[st.key] && (isDone || isCur) ? fmtDate(statusTimeMap[st.key]) : '';
+                                    return `<div class="trk-step ${isDone ? 'done' : ''} ${isCur ? 'current' : ''}"><div class="trk-step-dot">${isDone ? '✓' : idx + 1}</div><div class="trk-step-body"><div class="trk-step-lbl">${esc(st.label)}</div><div class="trk-step-time">${esc(ts)}</div></div></div>`;
+                                }).join('')}
+                            </div>
+                        ` : ''}
+                    </section>
+                    <div class="trk-grid">
+                        <section class="trk-card">
+                            <h3 class="trk-sec-title">Order Items</h3>
+                            ${(o.order_items || []).map(it => `<div class="trk-item-row"><div class="trk-item-info"><div class="trk-item-name">${esc(it.product_name_snapshot)}</div><div class="trk-item-meta">Qty ${Number(it.quantity) || 0} × ${esc(fmtINR(it.unit_price_inr))}</div></div><div class="trk-item-price">${esc(fmtINR(it.line_total_inr))}</div></div>`).join('')}
+                            <div class="trk-totals">
+                                <div class="trk-kv"><span>Subtotal</span><span>${esc(fmtINR(o.subtotal_inr))}</span></div>
+                                ${Number(o.discount_inr || 0) > 0 ? `<div class="trk-kv"><span>Discount</span><span>−${esc(fmtINR(o.discount_inr))}</span></div>` : ''}
+                                <div class="trk-kv"><span>Shipping</span><span>${esc(fmtINR(o.shipping_inr))}</span></div>
+                                <div class="trk-kv total"><strong>Total</strong><strong>${esc(fmtINR(o.total_inr))}</strong></div>
+                            </div>
+                        </section>
+                        <section class="trk-card">
+                            <h3 class="trk-sec-title">Payment Status</h3>
+                            <div class="trk-kv"><span>Method</span><strong>${esc(payLabel(o.payment_method))}</strong></div>
+                            <div class="trk-kv"><span>Status</span><span class="trk-badge ${statusCls(o.payment_status)}">${esc(payLabel(o.payment_status))}</span></div>
+                            ${pay?.reference_masked ? `<div class="trk-kv"><span>UTR Ref</span><span>${esc(pay.reference_masked)}</span></div>` : ''}
+                            ${pay?.submitted_at ? `<div class="trk-kv"><span>Submitted</span><span>${esc(fmtDate(pay.submitted_at))}</span></div>` : ''}
+                            ${pay?.verified_at ? `<div class="trk-kv"><span>Verified</span><span>${esc(fmtDate(pay.verified_at))}</span></div>` : ''}
+                            ${canUtr ? `<div class="trk-utr-box"><label for="gUtrInput">Submit / Resubmit UPI Reference (UTR)</label><div class="trk-utr-row"><input type="text" id="gUtrInput" maxlength="64" placeholder="Enter 12-digit UTR"><button type="button" class="trk-btn primary sm" id="gUtrBtn">Submit</button></div><div id="gUtrMsg" style="font-size:0.78rem;margin-top:6px;"></div></div>` : ''}
+                        </section>
+                    </div>
+                    ${histDesc.length ? `<section class="trk-card"><h3 class="trk-sec-title">Order Status Updates</h3>${histDesc.map(h => `<div class="trk-log-item"><span class="trk-log-dot ${String(h.to_status || '').toLowerCase() === 'cancelled' ? 'bad' : ''}"></span><div class="trk-log-main"><div class="trk-log-status">${esc(orderStatusLabel(h.to_status))}${h.from_status ? ` <span style="font-weight:400;color:#6e7b72">(from ${esc(orderStatusLabel(h.from_status))})</span>` : ''}</div>${h.note ? `<div class="trk-log-note">${esc(h.note)}</div>` : ''}</div><div class="trk-log-time">${esc(fmtDate(h.created_at))}</div></div>`).join('')}</section>` : ''}
+                `;
+                const gBtn = target.querySelector('#gUtrBtn');
+                if (gBtn) {
+                    gBtn.addEventListener('click', async () => {
+                        const inp = target.querySelector('#gUtrInput');
+                        const msg = target.querySelector('#gUtrMsg');
+                        const ref = inp.value.trim();
+                        if (ref.length < 6) {
+                            msg.textContent = 'Enter a valid 6–64 character UPI / UTR reference.';
+                            msg.style.color = '#9c3428';
+                            return;
+                        }
+                        gBtn.disabled = true;
+                        msg.textContent = 'Submitting reference...';
+                        msg.style.color = '#56665b';
+                        try {
+                            const r = await fetch('/api/orders/payment-reference', {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                credentials: 'same-origin',
+                                body: JSON.stringify({ order_number: o.order_number, phone: verifiedPhone, payment_reference: ref })
+                            });
+                            const d = await r.json().catch(() => ({}));
+                            if (!r.ok) {
+                                msg.textContent = d.error || 'Could not submit payment reference.';
+                                msg.style.color = '#9c3428';
+                                gBtn.disabled = false;
+                                return;
+                            }
+                            msg.textContent = 'Reference submitted — awaiting manual verification.';
+                            msg.style.color = '#1F5E3B';
+                            o.payment_status = 'submitted';
+                            o.can_submit_utr = false;
+                            o.payment = { ...(o.payment || {}), status: 'submitted', reference_masked: '••••' + ref.slice(-4), submitted_at: new Date().toISOString() };
+                            setTimeout(() => renderGuestOrderCard(target, o, verifiedPhone), 450);
+                        } catch (_) {
+                            msg.textContent = 'Network error — please try again.';
+                            msg.style.color = '#9c3428';
+                            gBtn.disabled = false;
+                        }
+                    });
+                }
+            }
+
             function renderSignedOut() {
                 loginLink.style.display = '';
                 logoutBtn.style.display = 'none';
-                renderStateCard(
-                    '🔒',
-                    'Sign in to track your order',
-                    'Order tracking is private. Sign in with your customer account to view your order status and delivery details.',
-                    '<a class="trk-btn primary" href="login.html">Go to Login →</a>'
-                );
+                renderGuestLookup(true);
             }
 
             function renderOrder(o, flashChange = false) {
@@ -447,7 +618,7 @@
                 const msgInfo = STATUS_MESSAGES[curStatus] || { icon: '📦', title: orderStatusLabel(curStatus), desc: 'Current order status from our system.' };
                 const cancelEvent = histDesc.find(h => String(h.to_status || '').toLowerCase() === 'cancelled');
                 const pay = Array.isArray(o.payments) ? o.payments[0] : o.payments;
-                const canLateUpi = o.payment_method === 'upi_manual' && o.payment_status === 'pending';
+                const canLateUpi = o.payment_method === 'upi_manual' && ['pending', 'rejected'].includes(o.payment_status);
 
                 document.title = `Track ${o.order_number} — Vadhanya Organic Farm`;
 
@@ -657,16 +828,30 @@
             }
 
             async function loadOrder(showSkeleton = false) {
+                if (!orderId) {
+                    const sRes = await fetch('/api/auth/customer-session', { credentials: 'include', cache: 'no-store' }).catch(() => null);
+                    const sess = sRes && sRes.ok ? await sRes.json().catch(() => null) : null;
+                    if (sess && sess.authenticated) {
+                        authenticated = true;
+                        loginLink.style.display = 'none';
+                        logoutBtn.style.display = '';
+                        renderGuestLookup(false);
+                    } else {
+                        authenticated = false;
+                        renderSignedOut();
+                    }
+                    return;
+                }
                 if (!authenticated) {
                     const ok = await ensureSession();
                     if (!ok) return;
                 }
-                if (!orderId || !UUID_RE.test(orderId)) {
+                if (!UUID_RE.test(orderId)) {
                     renderStateCard(
                         '🔎',
                         'Invalid Order Link',
-                        'We could not identify that order link. Please open an order from My Orders.',
-                        '<a class="trk-btn primary" href="orders.html">Go to My Orders →</a>'
+                        'We could not identify that order link. Please open an order from My Orders or use Guest Order Tracking.',
+                        '<a class="trk-btn primary" href="track-order.html">Guest Tracking →</a>'
                     );
                     return;
                 }
@@ -715,19 +900,19 @@
             });
 
             window.addEventListener('vadhanya:order-update', (ev) => {
-                if (authenticated && ev.detail && ev.detail.id === orderId) {
+                if (authenticated && orderId && ev.detail && ev.detail.id === orderId) {
                     loadOrder(false);
                 }
             });
             window.addEventListener('vadhanya:customer-notification', (ev) => {
                 const rec = ev.detail;
                 const oid = rec?.order_id || rec?.payload?.order_id || '';
-                if (authenticated && (!oid || oid === orderId)) {
+                if (authenticated && orderId && (!oid || oid === orderId)) {
                     loadOrder(false);
                 }
             });
             window.addEventListener('vadhanya:realtime-sync', () => {
-                if (authenticated) loadOrder(false);
+                if (authenticated && orderId) loadOrder(false);
             });
 
             loadOrder(true);
