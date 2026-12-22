@@ -3,7 +3,7 @@
 # or `wrangler pages secret put SUPABASE_SECRET_KEY`.
 # (Legacy SUPABASE_ANON_KEY / SUPABASE_SERVICE_ROLE_KEY remain supported as fallbacks.)
 
-name = "vadhanya-organic-farm"
+name = "vadhanya-organic-farm-pages"
 compatibility_date = "2026-01-01"
 # Run `npm run build` first to stage public storefront + admin files into dist/.
 # Cloudflare Pages automatically compiles server-side functions/ from the repository root.

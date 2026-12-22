@@ -38,7 +38,8 @@ export async function onRequest(context) {
       status: 302,
       headers: {
         Location: new URL('/admin/login/?reason=setup', url).toString(),
-        'Cache-Control': 'no-store'
+        'Cache-Control': 'no-store',
+        'X-Robots-Tag': 'noindex, nofollow'
       }
     });
   }
@@ -50,7 +51,8 @@ export async function onRequest(context) {
       status: 302,
       headers: {
         Location: new URL('/admin/login/', url).toString(),
-        'Cache-Control': 'no-store'
+        'Cache-Control': 'no-store',
+        'X-Robots-Tag': 'noindex, nofollow'
       }
     });
   }
@@ -62,7 +64,8 @@ export async function onRequest(context) {
         status: 302,
         headers: {
           Location: new URL('/admin/login/?oauth_error=server_error', url).toString(),
-          'Cache-Control': 'no-store'
+          'Cache-Control': 'no-store',
+          'X-Robots-Tag': 'noindex, nofollow'
         }
       });
     }
@@ -71,7 +74,8 @@ export async function onRequest(context) {
       headers: {
         Location: new URL('/admin/login/?reason=expired', url).toString(),
         'Set-Cookie': clearCookie(ADMIN_COOKIE, request),
-        'Cache-Control': 'no-store'
+        'Cache-Control': 'no-store',
+        'X-Robots-Tag': 'noindex, nofollow'
       }
     });
   }
@@ -83,7 +87,8 @@ export async function onRequest(context) {
       status: 302,
       headers: {
         Location: new URL('/admin/login/?oauth_error=server_error', url).toString(),
-        'Cache-Control': 'no-store'
+        'Cache-Control': 'no-store',
+        'X-Robots-Tag': 'noindex, nofollow'
       }
     });
   }
@@ -93,7 +98,8 @@ export async function onRequest(context) {
       headers: {
         Location: new URL('/admin/login/?reason=forbidden', url).toString(),
         'Set-Cookie': clearCookie(ADMIN_COOKIE, request),
-        'Cache-Control': 'no-store'
+        'Cache-Control': 'no-store',
+        'X-Robots-Tag': 'noindex, nofollow'
       }
     });
   }

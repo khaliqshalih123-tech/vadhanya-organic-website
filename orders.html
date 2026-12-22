@@ -215,13 +215,32 @@
             .ord-foot-actions { width: 100%; }
             .ord-foot-actions .ord-btn { flex: 1; }
         }
+        @media (max-width: 560px) {
+            .ord-nav-actions > a.ord-btn.subtle { display: none; }
+            .ord-tabs { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; padding-bottom: 10px; }
+            .ord-tabs::-webkit-scrollbar { display: none; }
+            .ord-tab { flex-shrink: 0; padding: 7px 14px; font-size: 0.8rem; }
+        }
+        @media (max-width: 480px) {
+            .ord-page-header { padding: 8px 3.5%; }
+            .ord-page-header img { height: 30px; }
+        }
         @media (max-width: 400px) {
-            .ord-page-header { flex-wrap: wrap; gap: 8px; }
+            .ord-page-header { flex-wrap: nowrap; gap: 6px; padding: 8px 3.5%; }
             .ord-nav-actions { gap: 4px; }
             .ord-nav-actions .ord-btn { padding: 5px 9px; font-size: 0.72rem; }
             .ord-modal-foot { padding: 10px 14px; }
         }
+        @media (max-width: 360px) {
+            .ord-page-header img { height: 26px; }
+        }
     </style>
+  <meta name="theme-color" content="#1F5E3B">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 </head>
 <body>
     <header class="ord-page-header">
@@ -408,6 +427,7 @@
                     confirmed: 'Confirmed',
                     processing: 'Packed & Processing',
                     shipped: 'Shipped',
+                    out_for_delivery: 'Out for Delivery',
                     delivered: 'Delivered',
                     cancelled: 'Cancelled'
                 };
@@ -433,7 +453,7 @@
                 const k = String(st || '').toLowerCase();
                 if (['delivered', 'verified', 'cod_collected'].includes(k)) return 'ok';
                 if (['cancelled', 'rejected', 'refunded'].includes(k)) return 'bad';
-                if (['processing', 'shipped', 'confirmed'].includes(k)) return 'info';
+                if (['processing', 'shipped', 'out_for_delivery', 'confirmed'].includes(k)) return 'info';
                 if (['pending', 'submitted', 'cod_pending'].includes(k)) return 'warn';
                 return '';
             }
@@ -490,7 +510,7 @@
                 scrolledFocus: false
             };
 
-            function renderSignedOut() {
+            function renderSignedOut(shouldRedirect = true) {
                 loginLink.style.display = '';
                 logoutBtn.style.display = 'none';
                 refreshBtn.style.display = 'none';
@@ -499,16 +519,20 @@
                 summaryBar.style.display = 'none';
                 pagerEl.style.display = 'none';
                 closeModal();
+                const targetLogin = 'login.html?next=orders.html';
                 content.innerHTML = `
                     <div class="ord-state-card">
                         <div class="ord-state-icon">🔒</div>
                         <h2>Sign in to view your orders</h2>
-                        <p>Log in with your Vadhanya customer account to securely view your order history, track deliveries, and receive real-time order updates.</p>
+                        <p>Redirecting you to login so you can securely view your order history and track deliveries.</p>
                         <div style="margin-top:18px">
-                            <a class="ord-btn primary" href="login.html">Go to Login →</a>
+                            <a class="ord-btn primary" href="${targetLogin}">Go to Login →</a>
                         </div>
                     </div>
                 `;
+                if (shouldRedirect && window.location.protocol !== 'file:') {
+                    window.location.replace(targetLogin);
+                }
             }
 
             function renderError(msg) {

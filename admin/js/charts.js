@@ -87,6 +87,10 @@
     const yAt = (v) => pad.top + ch - (v / maxVal) * ch;
 
     const curPts = current.map((v, i) => ({ x: xAt(i), y: yAt(v), v, label: labels[i] }));
+    if (!curPts.length) {
+      container.innerHTML = '';
+      return;
+    }
     const prevPts = previous.map((v, i) => ({ x: xAt(i), y: yAt(v), v, label: labels[i] }));
     const lineD = smoothPath(curPts);
     const prevD = previous.length ? smoothPath(prevPts) : '';

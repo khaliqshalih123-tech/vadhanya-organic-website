@@ -14,21 +14,23 @@
   const canTransition = ['owner', 'order_manager'].includes(role);
   const canNote = ['owner', 'order_manager', 'support'].includes(role);
 
-  const LIFECYCLE = ['pending', 'confirmed', 'processing', 'shipped', 'delivered', 'cancelled'];
+  const LIFECYCLE = ['pending', 'confirmed', 'processing', 'shipped', 'out_for_delivery', 'delivered', 'cancelled'];
   const FILTER_LABELS = {
     all: 'All Orders',
     pending: 'New Orders',
     confirmed: 'Confirmed',
     processing: 'Processing',
     shipped: 'Shipped',
+    out_for_delivery: 'Out for Delivery',
     delivered: 'Delivered',
     cancelled: 'Cancelled'
   };
   const NEXT_ALLOWED = {
     pending: ['confirmed', 'cancelled'],
     confirmed: ['processing', 'cancelled'],
-    processing: ['shipped', 'cancelled'],
-    shipped: ['delivered', 'cancelled'],
+    processing: ['shipped', 'out_for_delivery', 'cancelled'],
+    shipped: ['out_for_delivery', 'delivered', 'cancelled'],
+    out_for_delivery: ['delivered', 'cancelled'],
     delivered: [],
     cancelled: []
   };
@@ -208,7 +210,7 @@
     const o = allOrders.find(x => x.id === id);
     if (!o) return;
     activeOrderId = o.id;
-    const steps = ['pending', 'confirmed', 'processing', 'shipped', 'delivered'];
+    const steps = ['pending', 'confirmed', 'processing', 'shipped', 'out_for_delivery', 'delivered'];
     const curIdx = steps.indexOf(o.status);
     const nextOpts = NEXT_ALLOWED[o.status] || [];
     const pay = Array.isArray(o.payments) ? o.payments[0] : o.payments;
@@ -309,7 +311,10 @@
             allTransBtns.forEach(b => { b.disabled = false; });
             return;
           }
-          UI.toast(`Order ${o.order_number} moved to ${UI.titleLabel(next)}`, 'success');
+          UI.toast(`Order ${o.order_number} moved to ${UI.titleLabel(next)}`, 'success', {
+            orderNumber: o.order_number,
+            status: next
+          });
           if (r.data && r.data.item) {
             allOrders = allOrders.map(x => x.id === o.id ? r.data.item : x);
             render();

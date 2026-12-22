@@ -55,12 +55,18 @@
     if (link) link.textContent = `Reviews (${count})`;
   }
 
-  async function load(slugOverride) {
+  let inFlightSlug = '';
+  let loadedSlug = '';
+
+  async function load(slugOverride, opts) {
     if (window.location.protocol === 'file:') return;
+    const force = Boolean(opts && opts.force);
     const slug = (slugOverride || detectSlug()).trim().toLowerCase();
     if (!slug || !/^[a-z0-9-]+$/.test(slug)) return;
     const box = getContainer();
     if (!box) return;
+    if (!force && (inFlightSlug === slug || (loadedSlug === slug && box.dataset.vdnLoadedSlug === slug))) return;
+    inFlightSlug = slug;
 
     let data = null;
     let sess = null;
@@ -72,9 +78,13 @@
       data = revRes.ok ? await revRes.json().catch(() => null) : null;
       sess = sessRes && sessRes.ok ? await sessRes.json().catch(() => null) : null;
     } catch (_) {
+      if (inFlightSlug === slug) inFlightSlug = '';
       return;
     }
+    if (inFlightSlug === slug) inFlightSlug = '';
     if (!data || !data.configured) return;
+    loadedSlug = slug;
+    box.dataset.vdnLoadedSlug = slug;
 
     const items = Array.isArray(data.items) ? data.items : [];
     const count = Number(data.count || items.length);

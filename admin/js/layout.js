@@ -60,8 +60,12 @@
       confirmed: 'Confirmed',
       processing: 'Processing',
       shipped: 'Shipped',
+      out_for_delivery: 'Out for Delivery',
       delivered: 'Delivered',
       cancelled: 'Cancelled',
+      open: 'Open',
+      replied: 'Replied',
+      closed: 'Closed',
       cod: 'COD',
       upi_manual: 'Manual UPI',
       cod_pending: 'COD Pending',
@@ -87,12 +91,12 @@
       delivered: 'success', verified: 'success', cod_collected: 'success',
       paid: 'success', active: 'success', published: 'success',
       'in stock': 'success', healthy: 'success', confirmed: 'forest',
-      pending: 'warning', cod_pending: 'warning', submitted: 'gold',
+      pending: 'warning', cod_pending: 'warning', submitted: 'gold', open: 'warning',
       'low stock': 'warning', scheduled: 'warning', 'expiring soon': 'warning', 'at risk': 'warning',
-      processing: 'info', shipped: 'info', 'new': 'info', 'vip repeat': 'gold',
+      processing: 'info', shipped: 'info', out_for_delivery: 'info', replied: 'info', 'new': 'info', 'vip repeat': 'gold',
       cancelled: 'danger', rejected: 'danger', refunded: 'danger',
       'out of stock': 'danger', failed: 'danger',
-      draft: 'neutral', hidden: 'neutral', expired: 'neutral', inactive: 'neutral'
+      draft: 'neutral', hidden: 'neutral', expired: 'neutral', inactive: 'neutral', closed: 'neutral'
     };
     const cls = map[key] || 'neutral';
     return `<span class="badge badge-${cls}"><span class="badge-dot"></span>${esc(label)}</span>`;
@@ -171,6 +175,52 @@
     }
   ];
 
+  const ORDER_STATUS_LABELS = {
+    pending: 'Order Placed',
+    confirmed: 'Order Confirmed',
+    processing: 'Packed & Processing',
+    shipped: 'Shipped',
+    out_for_delivery: 'Out for Delivery',
+    delivered: 'Delivered',
+    cancelled: 'Cancelled'
+  };
+
+  function notifStatusClass(st) {
+    const k = String(st || '').toLowerCase();
+    if (k === 'delivered' || k === 'verified' || k === 'cod_collected') return 'ok';
+    if (k === 'cancelled' || k === 'rejected' || k === 'refunded') return 'bad';
+    if (k === 'processing' || k === 'shipped' || k === 'out_for_delivery' || k === 'confirmed') return 'info';
+    if (k === 'pending' || k === 'submitted' || k === 'cod_pending') return 'warn';
+    return '';
+  }
+
+  function extractOrderMeta(n) {
+    if (!n || typeof n !== 'object') return { orderId: '', orderNumber: '', status: '', statusLabel: '' };
+    const p = n.payload && typeof n.payload === 'object' ? n.payload : {};
+    const rawOid = n.order_id || p.order_id || '';
+    const orderId = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(rawOid)) ? String(rawOid) : '';
+    const txtMatch = (String(n.title || '') + ' ' + String(n.body || '')).match(/\b(VDH-\d{4}-\d{4,})\b/i);
+    const orderNumber = String(n.order_number || p.order_number || (txtMatch ? txtMatch[1] : '') || '').trim();
+    const status = String(n.order_status || p.status || '').trim().toLowerCase();
+    const statusLabel = (p.status_label && String(p.status_label).trim())
+      || ORDER_STATUS_LABELS[status]
+      || '';
+    return { orderId, orderNumber, status, statusLabel };
+  }
+
+  function renderNotifMetaHtml(meta) {
+    if (!meta || (!meta.orderNumber && !meta.statusLabel)) return '';
+    let h = '<div class="notif-meta-row">';
+    if (meta.orderNumber) {
+      h += `<span class="notif-order-chip">Order ${esc(meta.orderNumber)}</span>`;
+    }
+    if (meta.statusLabel) {
+      h += `<span class="notif-status-chip ${notifStatusClass(meta.status)}">${esc(meta.statusLabel)}</span>`;
+    }
+    h += '</div>';
+    return h;
+  }
+
   async function updateNavBadges() {
     if (!API) return;
     const r = await API.get('/api/admin/badges');
@@ -178,13 +228,13 @@
     const counts = r.data;
     document.querySelectorAll('[data-badge-key]').forEach(el => {
       const val = Number(counts[el.dataset.badgeKey] || 0);
-      el.textContent = val;
+      el.textContent = val > 99 ? '99+' : String(val);
       el.style.display = val > 0 ? '' : 'none';
     });
     const dot = document.getElementById('topbarNotifCount');
     if (dot) {
       const u = Number(counts.unreadNotifs || 0);
-      dot.textContent = u;
+      dot.textContent = u > 99 ? '99+' : String(u);
       dot.style.display = u > 0 ? 'flex' : 'none';
     }
   }
@@ -204,7 +254,12 @@
     t.className = `toast ${type}` + (opts.href ? ' clickable' : '');
     t.setAttribute('role', 'status');
     const ico = type === 'success' ? 'check-circle' : type === 'danger' ? 'alert-triangle' : type === 'warning' ? 'bell' : 'info';
-    t.innerHTML = `${icon(ico, 'lucide-sm')}<div style="flex:1;min-width:0">${opts.title ? `<div class="toast-title">${esc(opts.title)}</div>` : ''}<div class="toast-msg">${esc(message)}</div></div>`;
+    const metaHtml = renderNotifMetaHtml({
+      orderNumber: String(opts.orderNumber || '').trim(),
+      status: String(opts.status || '').trim().toLowerCase(),
+      statusLabel: String(opts.statusLabel || '').trim() || ORDER_STATUS_LABELS[String(opts.status || '').trim().toLowerCase()] || ''
+    });
+    t.innerHTML = `${icon(ico, 'lucide-sm')}<div style="flex:1;min-width:0">${metaHtml}${opts.title ? `<div class="toast-title">${esc(opts.title)}</div>` : ''}<div class="toast-msg">${esc(message)}</div></div>`;
     if (opts.href) {
       t.addEventListener('click', () => { window.location.href = opts.href; });
     }
@@ -506,6 +561,10 @@
                     <span><span class="notif-live-dot" id="adminNotifLiveDot" title="Realtime status"></span>Notifications</span>
                     <button type="button" class="btn btn-ghost btn-xs" id="adminNotifMarkAllBtn">Mark all read</button>
                   </div>
+                  <div class="admin-notif-pushbar">
+                    <span>Mobile Push Alerts</span>
+                    <button type="button" class="btn btn-sage btn-xs" id="adminPushManageBtn">Manage / Enable</button>
+                  </div>
                   <div class="admin-notif-list" id="adminNotifList">
                     <div class="empty-state" style="padding:20px"><p>Loading notifications...</p></div>
                   </div>
@@ -575,13 +634,31 @@
       notifBtn.setAttribute('aria-expanded', 'false');
       profPop.classList.toggle('open');
     });
+    function positionAdminNotifPopover() {
+      if (!notifPop || !notifBtn || !notifPop.classList.contains('open')) return;
+      if (window.innerWidth <= 680) {
+        const rect = notifBtn.getBoundingClientRect();
+        const topPx = Math.max(52, Math.min(window.innerHeight - 160, Math.ceil(rect.bottom + 8)));
+        notifPop.style.top = topPx + 'px';
+        notifPop.style.maxHeight = Math.max(180, window.innerHeight - topPx - 14) + 'px';
+      } else {
+        notifPop.style.top = '';
+        notifPop.style.maxHeight = '';
+      }
+    }
+
     notifBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       profPop.classList.remove('open');
       const isOpen = notifPop.classList.toggle('open');
       notifBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
-      if (isOpen) renderAdminNotifDropdown();
+      if (isOpen) {
+        renderAdminNotifDropdown();
+        positionAdminNotifPopover();
+      }
     });
+    window.addEventListener('resize', positionAdminNotifPopover);
+    window.addEventListener('scroll', positionAdminNotifPopover, { passive: true });
     document.addEventListener('click', (e) => {
       if (!e.target.closest('.popover-wrap')) {
         profPop.classList.remove('open');
@@ -604,7 +681,8 @@
     }
 
     function notifHrefFor(n) {
-      const oid = n.order_id || (n.payload && n.payload.order_id) || '';
+      const meta = extractOrderMeta(n);
+      const oid = meta.orderId || n.order_id || (n.payload && n.payload.order_id) || '';
       if (n.link_route === 'orders' && oid) {
         return `${routeHref('orders')}?order=${encodeURIComponent(oid)}`;
       }
@@ -628,13 +706,16 @@
         list.innerHTML = `<div class="empty-state" style="padding:20px"><p>No notifications yet. New orders appear here live.</p></div>`;
         return;
       }
-      list.innerHTML = adminNotifs.slice(0, 15).map(n => `
+      list.innerHTML = adminNotifs.slice(0, 15).map(n => {
+        const meta = extractOrderMeta(n);
+        return `
         <button type="button" class="admin-notif-item ${n.is_read ? 'read' : 'unread'}" data-anid="${esc(n.id)}" data-ahref="${esc(notifHrefFor(n))}">
+          ${renderNotifMetaHtml(meta)}
           <span class="admin-notif-title">${esc(n.title)}</span>
           <span class="admin-notif-body">${esc(n.body)}</span>
           <span class="admin-notif-time">${esc(fmtDate(n.created_at))}</span>
         </button>
-      `).join('');
+      `; }).join('');
       list.querySelectorAll('.admin-notif-item').forEach(itemBtn => {
         itemBtn.addEventListener('click', async () => {
           const nid = itemBtn.dataset.anid;
@@ -651,9 +732,16 @@
 
     async function fetchAdminNotifications() {
       if (!API || !currentConfigured) return;
+      const reqStartedAt = Date.now();
       const r = await API.get('/api/admin/notifications');
       if (!r.ok || !Array.isArray(r.data?.items)) return;
-      adminNotifs = r.data.items;
+      const incomingIds = new Set(r.data.items.map(it => it && it.id));
+      const liveKeep = adminNotifs.filter(n => {
+        if (!n || !n.id || incomingIds.has(n.id)) return false;
+        const ts = new Date(n.created_at || 0).getTime();
+        return Number.isFinite(ts) && ts >= reqStartedAt - 1500;
+      });
+      adminNotifs = [...liveKeep, ...r.data.items];
       if (adminRtClient) adminRtClient.seedSeen(adminNotifs);
       renderAdminNotifDropdown();
     }
@@ -672,6 +760,48 @@
       updateNavBadges();
       window.dispatchEvent(new CustomEvent('vadhanya:notification-sync'));
     });
+
+    function loadAdminPushScript() {
+      return new Promise((resolve) => {
+        if (window.VadhanyaPush) { resolve(true); return; }
+        const existing = document.querySelector('script[data-vdn-push]');
+        if (existing) {
+          existing.addEventListener('load', () => resolve(Boolean(window.VadhanyaPush)));
+          existing.addEventListener('error', () => resolve(false));
+          return;
+        }
+        const s = document.createElement('script');
+        s.src = isFile ? '../../push-client.js' : '/push-client.js';
+        s.dataset.vdnPush = '1';
+        s.onload = () => resolve(Boolean(window.VadhanyaPush));
+        s.onerror = () => resolve(false);
+        document.head.appendChild(s);
+      });
+    }
+
+    async function openAdminPushModal() {
+      const ok = await loadAdminPushScript();
+      if (ok && window.VadhanyaPush) window.VadhanyaPush.openManageModal('admin');
+      else toast('Could not load Web Push helper.', 'danger');
+    }
+
+    const pushBtn = document.getElementById('adminPushManageBtn');
+    if (pushBtn) {
+      pushBtn.addEventListener('click', () => {
+        if (notifPop) notifPop.classList.remove('open');
+        openAdminPushModal();
+      });
+    }
+
+    if (global.VadhanyaUI) global.VadhanyaUI.openPushModal = openAdminPushModal;
+
+    if (!isFile && ('Notification' in window) && Notification.permission === 'granted') {
+      loadAdminPushScript().then(ok => {
+        if (ok && window.VadhanyaPush && window.VadhanyaPush.syncExistingSubscription) {
+          window.VadhanyaPush.syncExistingSubscription('admin');
+        }
+      });
+    }
 
     function loadAdminRealtimeScript() {
       return new Promise((resolve) => {
@@ -731,6 +861,14 @@
 
     const handleLogout = async () => {
       destroyAdminRealtime();
+      try {
+        if (window.VadhanyaPush && typeof window.VadhanyaPush.disable === 'function') {
+          await Promise.race([
+            window.VadhanyaPush.disable('admin'),
+            new Promise(r => setTimeout(r, 1800))
+          ]);
+        }
+      } catch (_) {}
       try { sessionStorage.removeItem('vadhanyaAdminWelcome'); } catch (_) {}
       if (API) await API.logout();
       window.location.href = routeHref('login');
@@ -755,11 +893,18 @@
             window.dispatchEvent(new CustomEvent('vadhanya:notification-sync'));
           },
           onInsert: (rec) => {
-            // Defense-in-depth PII strip for inventory_staff
-            if (currentAdmin.role === 'inventory_staff' && rec.payload && 'customer_name' in rec.payload) {
-              const { customer_name: _omit, ...safePayload } = rec.payload;
+            // Defense-in-depth PII strip for inventory_staff (parity with server sanitizeAdminNotifs)
+            if (currentAdmin.role === 'inventory_staff' && rec.payload && ('customer_name' in rec.payload || 'payment_reference' in rec.payload)) {
+              const { customer_name: _omitName, payment_reference: _omitRef, ...safePayload } = rec.payload;
               rec = { ...rec, payload: safePayload };
             }
+            const meta = extractOrderMeta(rec);
+            rec = {
+              ...rec,
+              order_id: meta.orderId || rec.order_id || null,
+              order_number: meta.orderNumber || null,
+              order_status: meta.status || null
+            };
             adminNotifs = [rec, ...adminNotifs.filter(n => n.id !== rec.id)];
             renderAdminNotifDropdown();
             updateNavBadges();
@@ -767,12 +912,29 @@
             toast(rec.body || 'Check notifications for details.', rec.severity === 'danger' ? 'danger' : rec.severity === 'warning' ? 'warning' : 'success', {
               id: 'admin-notif-' + rec.id,
               title: rec.title || 'New Store Alert',
+              orderNumber: meta.orderNumber,
+              status: meta.status,
+              statusLabel: meta.statusLabel,
               href: notifHrefFor(rec),
               duration: 7000
             });
           },
           onUpdate: (rec) => {
-            adminNotifs = adminNotifs.map(n => n.id === rec.id ? { ...n, ...rec } : n);
+            if (currentAdmin.role === 'inventory_staff' && rec.payload && ('customer_name' in rec.payload || 'payment_reference' in rec.payload)) {
+              const { customer_name: _omitName, payment_reference: _omitRef, ...safePayload } = rec.payload;
+              rec = { ...rec, payload: safePayload };
+            }
+            adminNotifs = adminNotifs.map(n => {
+              if (n.id !== rec.id) return n;
+              const merged = { ...n, ...rec };
+              const meta = extractOrderMeta(merged);
+              return {
+                ...merged,
+                order_id: meta.orderId || merged.order_id || null,
+                order_number: meta.orderNumber || merged.order_number || null,
+                order_status: meta.status || merged.order_status || null
+              };
+            });
             renderAdminNotifDropdown();
             updateNavBadges();
             window.dispatchEvent(new CustomEvent('vadhanya:notification-update', { detail: rec }));
@@ -816,6 +978,8 @@
     toneBgStyle,
     animateCount,
     updateNavBadges,
+    extractOrderMeta,
+    renderNotifMetaHtml,
     openDrawer,
     closeDrawer,
     openModal,

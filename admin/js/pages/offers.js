@@ -35,9 +35,12 @@
             <div><h3 class="card-title">${UI.esc(o.title)}</h3><p style="font-size:0.78rem;color:var(--sage-500);margin-top:4px">${UI.esc(o.description)}</p></div>
             <div class="coupon-code-strip"><span class="coupon-code-text">${UI.esc(o.code)}</span><button class="btn btn-ghost btn-xs" data-copy="${UI.esc(o.code)}">Copy</button></div>
             <div style="font-size:0.75rem;color:var(--ink-500)">Used: <strong>${Number(o.used_count) || 0} / ${Number(o.usage_limit) || 0}</strong> · Min: ${UI.fmtINR(o.min_order_inr)}</div>
-            ${canWrite ? `<div class="flex-between" style="padding-top:8px;border-top:1px solid var(--cream-150)">
+            ${canWrite ? `<div class="flex-between flex-wrap gap-6" style="padding-top:8px;border-top:1px solid var(--cream-150)">
               <label class="toggle"><input type="checkbox" class="o-tog" data-id="${o.id}" ${o.is_active ? 'checked' : ''}><span class="toggle-track"></span></label>
-              <button class="btn btn-ghost btn-icon" data-del="${o.id}" title="Delete offer">${icon('trash', 'lucide-sm', 14)}</button>
+              <div class="flex-center gap-6">
+                ${o.is_active ? `<button class="btn btn-sage btn-xs" data-push="${o.id}" title="Push to opted-in customers">${icon('bell', 'lucide-sm', 13)}Notify Opt-in</button>` : ''}
+                <button class="btn btn-ghost btn-icon" data-del="${o.id}" title="Delete offer">${icon('trash', 'lucide-sm', 14)}</button>
+              </div>
             </div>` : ''}
           </div>
         `).join('') : `<div class="card card-pad empty-state"><h4>No offers created yet</h4><p>Click Create Offer to launch a server-verified coupon.</p></div>`}
@@ -47,6 +50,35 @@
     if (add) add.addEventListener('click', openCreate);
     container.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click', () => {
       navigator.clipboard?.writeText(b.dataset.copy).catch(() => {}); UI.toast(`Copied ${b.dataset.copy}`, 'success');
+    }));
+    container.querySelectorAll('[data-push]').forEach(b => b.addEventListener('click', () => {
+      const offer = items.find(x => x.id === b.dataset.push);
+      if (!offer) return;
+      UI.confirmAction({
+        title: `Notify opted-in subscribers about "${offer.code}"?`,
+        message: 'Sends an in-app and Web Push offer alert ONLY to customers who explicitly opted into promotional offers.',
+        confirmText: 'Send Alerts',
+        async onConfirm() {
+          b.disabled = true;
+          let offset = 0;
+          let totalSent = 0;
+          let totalSkipped = 0;
+          for (let guard = 0; guard < 50; guard++) {
+            const r = await API.post(`/api/admin/offers/${offer.id}/notify`, { offset });
+            if (!r.ok) {
+              b.disabled = false;
+              UI.toast(r.error || 'Could not send offer notifications.', 'danger');
+              return;
+            }
+            totalSent += Number(r.data?.sent || 0);
+            totalSkipped += Number(r.data?.skipped || 0);
+            if (!r.data?.has_more || r.data?.next_offset == null) break;
+            offset = r.data.next_offset;
+          }
+          b.disabled = false;
+          UI.toast(`Offer alerts sent: ${totalSent} delivered, ${totalSkipped} skipped/already sent.`, 'success');
+        }
+      });
     }));
     container.querySelectorAll('.o-tog').forEach(chk => chk.addEventListener('change', async () => {
       chk.disabled = true;

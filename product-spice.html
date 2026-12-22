@@ -303,6 +303,12 @@
             .related { padding-bottom: 50px; }
         }
     </style>
+  <meta name="theme-color" content="#1F5E3B">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 </head>
 <body>
 
@@ -607,9 +613,9 @@
         (function () {
             var SLUG_ALIASES = { 'murungai-keerai-leaf-idli-podi': 'murungai-keerai-idli-podi' };
             var params = new URLSearchParams(window.location.search);
-            var rawKey = params.get('p') || 'fish-curry-masala';
-            var key = SLUG_ALIASES[rawKey] || rawKey;
-            var p = SPICES[key];
+            var rawKey = (params.get('p') || 'fish-curry-masala').trim().toLowerCase();
+            var key = Object.prototype.hasOwnProperty.call(SLUG_ALIASES, rawKey) ? SLUG_ALIASES[rawKey] : rawKey;
+            var p = Object.prototype.hasOwnProperty.call(SPICES, key) ? SPICES[key] : null;
             if (!p) { window.location.href = 'spices-mixes.html'; return; }
 
             document.getElementById('pdImg').src = p.img;

@@ -16,7 +16,7 @@ const NO_CACHE = {
   Pragma: 'no-cache'
 };
 
-const VALID_STATUS_FILTERS = new Set(['pending', 'confirmed', 'processing', 'shipped', 'delivered', 'cancelled', 'active']);
+const VALID_STATUS_FILTERS = new Set(['pending', 'confirmed', 'processing', 'shipped', 'out_for_delivery', 'delivered', 'cancelled', 'active']);
 
 function safeImg(env, url) {
   const s = String(url || '').trim();
@@ -112,7 +112,7 @@ export async function onRequestGet({ request, env }) {
 
   let filterClause = `customer_id=eq.${encodeURIComponent(customerId)}`;
   if (statusFilter === 'active') {
-    filterClause += '&status=in.(pending,confirmed,processing,shipped)';
+    filterClause += '&status=in.(pending,confirmed,processing,shipped,out_for_delivery)';
   } else if (statusFilter !== 'all') {
     filterClause += `&status=eq.${encodeURIComponent(statusFilter)}`;
   }

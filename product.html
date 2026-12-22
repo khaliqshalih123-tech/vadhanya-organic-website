@@ -24,25 +24,37 @@
         .pd-add-cart { display: inline-block; padding: 14px 36px; border-radius: 999px; background: linear-gradient(135deg, #1F5E3B, #2E7D32); color: #fff; font-weight: 600; text-decoration: none; border: none; cursor: pointer; font-family: 'Poppins', sans-serif; }
         .pd-meta { margin-top: 20px; font-size: 0.85rem; color: #5f6e58; }
         .pd-meta span { font-weight: 600; color: #1F5E3B; }
-        .pd-back { max-width: 1120px; margin: 22px auto 0; padding: 0 24px; }
+        .pd-all-link { color: #1F5E3B; font-weight: 600; text-decoration: none; font-size: 0.9rem; white-space: nowrap; }
+        .pd-back { max-width: 1120px; margin: 84px auto 0; padding: 0 24px; }
         .pd-back a { color: #1F5E3B; text-decoration: none; font-size: 0.88rem; font-weight: 600; }
-        .pd-missing { max-width: 640px; margin: 130px auto; padding: 40px 24px; text-align: center; background: #fff; border-radius: 18px; border: 1px solid #e4dfd3; }
-        @media (max-width: 768px) { .pd-wrap { flex-direction: column; gap: 28px; margin-top: 86px; } .pd-gallery { max-width: 100%; position: static; } .pd-add-cart { width: 100%; text-align: center; } }
+        .pd-missing { max-width: 640px; margin: 40px auto 130px; padding: 40px 24px; text-align: center; background: #fff; border-radius: 18px; border: 1px solid #e4dfd3; }
+        .pd-wrap { margin-top: 18px; }
+        @media (max-width: 768px) { .pd-back { margin-top: 74px; } .pd-wrap { flex-direction: column; gap: 28px; margin-top: 18px; } .pd-gallery { max-width: 100%; position: static; } .pd-add-cart { width: 100%; text-align: center; } }
+        @media (max-width: 560px) { .pd-all-link { font-size: 0.72rem; } }
+        @media (max-width: 420px) { .pd-all-link { display: none; } }
     </style>
+  <meta name="theme-color" content="#1F5E3B">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 </head>
 <body>
     <header class="header">
         <div class="logo"><a href="index.html"><img src="assets/cropped-vadhanya-logo-1-x-1-in-1-300x110.webp" alt="Vadhanya Logo"></a></div>
         <div class="header-icons">
-            <a href="all-products.html" style="color:#1F5E3B;font-weight:600;text-decoration:none;font-size:0.9rem;white-space:nowrap;">All Products</a>
+            <a href="all-products.html" class="pd-all-link">All Products</a>
             <button class="cart-btn-wrap" id="cartBtn" aria-label="Shopping Cart">🛒<span class="cart-badge">0</span></button>
             <a href="login.html" class="login-btn">Login</a>
         </div>
     </header>
 
+    <div class="pd-back"><a href="all-products.html">← All Products</a></div>
     <div id="pdRoot">
         <div class="pd-missing"><p>Loading live product details...</p></div>
     </div>
+    <div id="vdnProductReviews" style="max-width:1120px;margin:0 auto 64px;padding:0 24px"></div>
 
     <div class="cart-overlay" id="cartOverlay">
         <div class="cart-sidebar">
@@ -79,9 +91,11 @@
     <script>
         (async function () {
             const root = document.getElementById('pdRoot');
+            const revBox = document.getElementById('vdnProductReviews');
             const slug = (new URLSearchParams(window.location.search).get('slug') || '').trim().toLowerCase();
             if (!slug || !/^[a-z0-9-]+$/.test(slug)) {
                 root.innerHTML = '<div class="pd-missing"><h2>Product not found</h2><p>Browse our complete catalog for available products.</p><p style="margin-top:14px"><a class="pd-add-cart" href="all-products.html">View All Products</a></p></div>';
+                if (revBox) revBox.style.display = 'none';
                 return;
             }
             function renderProduct(p) {
@@ -89,8 +103,10 @@
                 const prevQty = prevQtyEl ? prevQtyEl.value : '1';
                 if (!p) {
                     root.innerHTML = '<div class="pd-missing"><h2>Product unavailable</h2><p>This product may have been deactivated or removed.</p><p style="margin-top:14px"><a class="pd-add-cart" href="all-products.html">View All Products</a></p></div>';
+                    if (revBox) revBox.style.display = 'none';
                     return;
                 }
+                if (revBox) revBox.style.display = '';
                 document.title = p.name + ' — Vadhanya Organic Farm';
                 const imgUrl = (p.image_url && (p.image_url.startsWith('https://') || p.image_url.startsWith('assets/') || p.image_url.startsWith('/assets/')))
                     ? p.image_url
@@ -114,8 +130,7 @@
                             '<button type="button" class="pd-add-cart" id="pdAddBtn"' + (p.stock_qty <= 0 ? ' disabled style="opacity:0.55;cursor:not-allowed"' : '') + '>' + (p.stock_qty <= 0 ? 'Out of Stock' : 'Add to Cart') + '</button>' +
                             '<div class="pd-meta"><span>SKU:</span> ' + escHtml(p.sku) + (p.unit_label ? ' · <span>Pack:</span> ' + escHtml(p.unit_label) : '') + ' · <span>Category:</span> ' + escHtml(p.category?.name || 'Organic') + '</div>' +
                         '</div>' +
-                    '</div>' +
-                    '<div id="vdnProductReviews" style="max-width:1120px;margin:0 auto 64px;padding:0 24px"></div>';
+                    '</div>';
                 const qtySel = document.getElementById('pdQty');
                 if (qtySel && ['1','2','3','4','5'].includes(prevQty)) qtySel.value = prevQty;
                 const addBtn = document.getElementById('pdAddBtn');
@@ -134,17 +149,20 @@
                     const r = await fetch('/api/store/products?slug=' + encodeURIComponent(slug) + '&_ts=' + Date.now(), { cache: 'no-store' });
                     if (!r.ok) {
                         root.innerHTML = '<div class="pd-missing"><h2>Unable to load product</h2><p>Please try refreshing the page.</p></div>';
+                        if (revBox) revBox.style.display = 'none';
                         return;
                     }
                     const d = await r.json().catch(() => null);
                     if (d && d.configured === false) {
                         root.innerHTML = '<div class="pd-missing"><h2>Catalog backend not connected</h2><p>Connect Supabase &amp; Cloudflare Pages Functions to load live product details.</p></div>';
+                        if (revBox) revBox.style.display = 'none';
                         return;
                     }
                     const p = d && Array.isArray(d.items) ? d.items[0] : null;
                     renderProduct(p);
                 } catch (_) {
                     root.innerHTML = '<div class="pd-missing"><h2>Unable to load product</h2><p>Please try refreshing the page.</p></div>';
+                    if (revBox) revBox.style.display = 'none';
                 }
             }
             loadProduct();

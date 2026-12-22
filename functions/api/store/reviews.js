@@ -16,6 +16,7 @@ import {
   cleanText,
   json
 } from '../../_lib/supabase.js';
+import { sendPushToAdminRoles } from '../../_lib/webpush.js';
 
 const SLUG_RE = /^[a-z0-9-]+$/;
 const NO_CACHE = {
@@ -65,7 +66,7 @@ export async function onRequestGet({ request, env }) {
   return json({ configured: true, items, count, average_rating: avg }, 200, NO_CACHE);
 }
 
-export async function onRequestPost({ request, env }) {
+export async function onRequestPost({ request, env, waitUntil }) {
   if (!isConfigured(env)) return notConfiguredResponse();
   if (!checkSameOrigin(request, env)) return json({ error: 'Cross-origin request blocked.' }, 403);
 
@@ -80,7 +81,9 @@ export async function onRequestPost({ request, env }) {
   const body = parsed.data;
 
   const slug = typeof body.slug === 'string' ? body.slug.trim().toLowerCase() : '';
-  const rating = Number(body.rating);
+  const rating = (typeof body.rating === 'number' || (typeof body.rating === 'string' && /^\d+$/.test(body.rating.trim())))
+    ? Number(typeof body.rating === 'string' ? body.rating.trim() : body.rating)
+    : NaN;
   const title = typeof body.title === 'string' ? cleanText(body.title, 120) : '';
   const reviewBody = typeof body.body === 'string' ? cleanText(body.body, 1000) : '';
   const city = typeof body.city === 'string' ? cleanText(body.city, 80) : '';
@@ -163,6 +166,9 @@ export async function onRequestPost({ request, env }) {
     return json({ error: 'Could not submit review right now.' }, 502);
   }
   if (!insRes.ok || !Array.isArray(insRes.data) || !insRes.data[0]) {
+    if (insRes.status === 409 || String(insRes.data?.code || '') === '23505') {
+      return json({ error: 'You have already submitted a review for this product.' }, 409);
+    }
     return json({ error: 'Could not save your review. Please try again.' }, 502);
   }
 
@@ -195,6 +201,15 @@ export async function onRequestPost({ request, env }) {
       if (isMissingColumnError(nRes)) {
         // Older DB schema without migration 0004 columns; skip notification silently
       }
+      const reviewPush = sendPushToAdminRoles(env, ['owner', 'support'], {
+        title: `New Review Pending: ${product.name}`,
+        body: `${rating}/5 ★ verified-purchase review awaiting moderation.`,
+        url: '/admin/reviews/',
+        category: 'review',
+        event_key: `review_submitted:${saved.id}`,
+        tag: `review-${saved.id}`
+      }, `review_submitted:${saved.id}`);
+      if (typeof waitUntil === 'function') waitUntil(reviewPush);
     }
   } catch (_) {}
 

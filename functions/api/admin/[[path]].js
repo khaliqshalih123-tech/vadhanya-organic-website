@@ -15,8 +15,19 @@ import {
   isMissingColumnError,
   cleanText,
   isUuid,
-  isAllowedStorageOrAssetUrl
+  isAllowedStorageOrAssetUrl,
+  buildOrderStatusNotificationCopy,
+  enrichNotificationsWithOrders
 } from '../../_lib/supabase.js';
+import {
+  isVapidConfigured,
+  dispatchOrderStatusPush,
+  dispatchPaymentPush,
+  emitStockCrossingAlert,
+  emitBackInStockAlerts,
+  deliverToSubscriptions,
+  sendPushToUsers
+} from '../../_lib/webpush.js';
 
 const ALL_ROLES = ['owner', 'order_manager', 'inventory_staff', 'support'];
 const DECIMAL_NUM_RE = /^(?:\d+(?:\.\d+)?|\.\d+)$/;
@@ -82,7 +93,7 @@ async function handleDashboard(env, admin) {
 
   const orders = Array.isArray(ordRes.data) ? ordRes.data : [];
   const products = Array.isArray(prodRes.data) ? prodRes.data : [];
-  const notifications = sanitizeAdminNotifs(notifRes.data, admin.role);
+  const notifications = await enrichNotificationsWithOrders(env, sanitizeAdminNotifs(notifRes.data, admin.role));
   const payments = Array.isArray(payRes.data) ? payRes.data : [];
   const agaram = (setRes.ok && Array.isArray(setRes.data) && setRes.data[0]?.value) || { enabled: true, percent: 10 };
 
@@ -105,7 +116,7 @@ async function handleDashboard(env, admin) {
     }))
     .sort((a, b) => a.stock - b.stock);
 
-  const statusCounts = ['pending', 'confirmed', 'processing', 'shipped', 'delivered', 'cancelled'].map(st => ({
+  const statusCounts = ['pending', 'confirmed', 'processing', 'shipped', 'out_for_delivery', 'delivered', 'cancelled'].map(st => ({
     status: st,
     count: orders.filter(o => o.status === st).length
   }));
@@ -549,6 +560,10 @@ export async function onRequest(context) {
       if (!name) return json({ error: 'Category name is required.' }, 400);
       const slug = cleanText(String(body.slug || name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''), 100);
       if (!slug) return json({ error: 'Valid category slug could not be derived.' }, 400);
+      const sortOrder = body.sort_order === undefined ? 1 : parseStrictNonNegNumber(body.sort_order);
+      if (sortOrder === null || !Number.isInteger(sortOrder) || sortOrder > 2147483647) {
+        return json({ error: 'Sort order must be a valid non-negative integer.' }, 400);
+      }
       const r = await supabaseService(env, '/rest/v1/categories', {
         method: 'POST', headers: { Prefer: 'return=representation' },
         body: {
@@ -556,7 +571,7 @@ export async function onRequest(context) {
           description: cleanText(body.description, 400),
           theme: ['oils', 'ghee', 'health', 'spices', 'gift'].includes(body.theme) ? body.theme : 'health',
           icon: cleanText(body.icon, 40) || 'leaf',
-          sort_order: Number.isInteger(Number(body.sort_order)) ? Number(body.sort_order) : 1,
+          sort_order: sortOrder,
           is_active: body.is_active !== false
         }
       });
@@ -576,7 +591,13 @@ export async function onRequest(context) {
       }
       if (body.description !== undefined) patch.description = cleanText(body.description, 400);
       if (body.theme !== undefined && ['oils', 'ghee', 'health', 'spices', 'gift'].includes(body.theme)) patch.theme = body.theme;
-      if (body.sort_order !== undefined && Number.isInteger(Number(body.sort_order))) patch.sort_order = Number(body.sort_order);
+      if (body.sort_order !== undefined) {
+        const sortOrder = parseStrictNonNegNumber(body.sort_order);
+        if (sortOrder === null || !Number.isInteger(sortOrder) || sortOrder > 2147483647) {
+          return json({ error: 'Sort order must be a valid non-negative integer.' }, 400);
+        }
+        patch.sort_order = sortOrder;
+      }
       if (body.is_active !== undefined) patch.is_active = Boolean(body.is_active);
       if (!Object.keys(patch).length) return json({ error: 'No valid fields to update.' }, 400);
       const r = await supabaseService(env, `/rest/v1/categories?id=eq.${encodeURIComponent(id)}`, {
@@ -618,6 +639,15 @@ export async function onRequest(context) {
       if (expRaw && !/^\d{4}-\d{2}-\d{2}$/.test(expRaw)) {
         return json({ error: 'Expiry date must be YYYY-MM-DD.' }, 400);
       }
+      let prodMeta = null;
+      try {
+        const pmRes = await supabaseService(
+          env,
+          `/rest/v1/products?id=eq.${encodeURIComponent(body.product_id)}&select=id,sku,name,slug,inventory(quantity_on_hand,low_stock_threshold)&limit=1`
+        );
+        if (pmRes.ok && Array.isArray(pmRes.data) && pmRes.data[0]) prodMeta = pmRes.data[0];
+      } catch (_) {}
+
       const rpc = await callRpc(env, 'adjust_inventory_atomic', {
         p_product_id: body.product_id,
         p_admin_user_id: admin.user_id,
@@ -628,7 +658,33 @@ export async function onRequest(context) {
         p_expires_on: expRaw,
         p_note: cleanText(body.note, 300)
       });
-      return rpc.ok ? json({ ok: true, result: rpc.data }) : json({ error: rpc.data?.message || 'Adjustment failed.' }, 400);
+      if (!rpc.ok) return json({ error: rpc.data?.message || 'Adjustment failed.' }, 400);
+
+      if (prodMeta) {
+        const invMeta = Array.isArray(prodMeta.inventory) ? (prodMeta.inventory[0] || {}) : (prodMeta.inventory || {});
+        const prevQty = Number(rpc.data?.previous ?? invMeta.quantity_on_hand ?? 0);
+        const nextQty = Number(rpc.data?.quantity_on_hand ?? prevQty);
+        const thresh = Number(invMeta.low_stock_threshold ?? 15);
+        const stockWork = Promise.all([
+          emitStockCrossingAlert(env, {
+            productId: prodMeta.id,
+            productName: prodMeta.name,
+            sku: prodMeta.sku,
+            prevQty,
+            nextQty,
+            threshold: thresh
+          }),
+          emitBackInStockAlerts(env, {
+            productId: prodMeta.id,
+            productName: prodMeta.name,
+            productSlug: prodMeta.slug,
+            prevQty,
+            nextQty
+          })
+        ]);
+        if (typeof context.waitUntil === 'function') context.waitUntil(stockWork);
+      }
+      return json({ ok: true, result: rpc.data });
     }
   }
 
@@ -680,7 +736,7 @@ export async function onRequest(context) {
       const body = await readJson(request);
       if (!body || typeof body !== 'object') return json({ error: 'Invalid JSON request body.' }, 400);
       const nextStatus = cleanText(body.status, 30);
-      if (!['pending', 'confirmed', 'processing', 'shipped', 'delivered', 'cancelled'].includes(nextStatus)) {
+      if (!['pending', 'confirmed', 'processing', 'shipped', 'out_for_delivery', 'delivered', 'cancelled'].includes(nextStatus)) {
         return json({ error: 'Invalid order status value.' }, 400);
       }
       const rpc = await callRpc(env, 'transition_order_status_atomic', {
@@ -690,13 +746,127 @@ export async function onRequest(context) {
         p_note: cleanText(body.note, 400)
       });
       if (!rpc.ok) {
-        return json({ error: (rpc.data && rpc.data.message) || 'Invalid order status transition.' }, 400);
+        const errMsg = (rpc.data && rpc.data.message) || 'Invalid order status transition.';
+        if (nextStatus === 'out_for_delivery' && /orders_status_check|order_status_history_to_status|Invalid order transition/i.test(errMsg)) {
+          return json({ error: 'Out for Delivery requires applying migration 0008_web_push_and_events.sql first.' }, 409);
+        }
+        return json({ error: errMsg }, 400);
       }
-      const freshRes = await supabaseService(env, `/rest/v1/orders?id=eq.${encodeURIComponent(id)}&select=${orderSelect}&limit=1`);
-      const [freshItem] = (freshRes.ok && Array.isArray(freshRes.data) && freshRes.data.length)
-        ? await enrichAdminOrders(freshRes.data)
-        : [null];
-      return json({ ok: true, result: rpc.data, item: freshItem });
+      const internalSelect = canSeePii
+        ? '*,customers(email,full_name,auth_user_id),order_items(*),payments(*),order_status_history(*)'
+        : `${orderSelect},customer_id,customers(auth_user_id)`;
+      const freshRes = await supabaseService(env, `/rest/v1/orders?id=eq.${encodeURIComponent(id)}&select=${internalSelect}&limit=1`);
+      const rawFresh = (freshRes.ok && Array.isArray(freshRes.data) && freshRes.data.length) ? freshRes.data[0] : null;
+      const custAuthUid = rawFresh?.customers?.auth_user_id || null;
+      if (rawFresh && rawFresh.customers) {
+        const { auth_user_id: _omitUid, ...safeCust } = rawFresh.customers;
+        rawFresh.customers = safeCust;
+      }
+      if (rawFresh && !canSeePii) {
+        delete rawFresh.customers;
+        delete rawFresh.customer_id;
+      }
+      let notifEnsured = false;
+      const prevStatus = rpc.data?.from_status || null;
+      if (prevStatus && prevStatus !== nextStatus && custAuthUid && isUuid(custAuthUid)) {
+        const orderNumber = rpc.data?.order_number || rawFresh?.order_number || '';
+        const eventKey = `order_status:${id}:${nextStatus}`;
+        try {
+          const nCheck = await supabaseService(
+            env,
+            `/rest/v1/notifications?recipient_scope=eq.customer&recipient_user_id=eq.${encodeURIComponent(custAuthUid)}&event_key=eq.${encodeURIComponent(eventKey)}&select=id&limit=1`
+          );
+          if (!isMissingColumnError(nCheck) && nCheck.ok && Array.isArray(nCheck.data)) {
+            if (nCheck.data.length > 0) {
+              notifEnsured = true;
+            } else {
+              const copy = buildOrderStatusNotificationCopy(orderNumber, prevStatus, nextStatus, cleanText(body.note, 400));
+              const sev = nextStatus === 'cancelled' ? 'danger' : (nextStatus === 'delivered' ? 'success' : 'info');
+              const nIns = await supabaseService(env, '/rest/v1/notifications', {
+                method: 'POST',
+                headers: { Prefer: 'return=minimal' },
+                body: {
+                  recipient_scope: 'customer',
+                  recipient_user_id: custAuthUid,
+                  event_type: 'order_status_changed',
+                  event_key: eventKey,
+                  order_id: id,
+                  category: 'order',
+                  severity: sev,
+                  title: copy.title,
+                  body: copy.body,
+                  link_route: 'orders',
+                  payload: {
+                    order_id: id,
+                    order_number: orderNumber,
+                    total_inr: Number(rawFresh?.total_inr ?? 0),
+                    from_status: prevStatus,
+                    status: nextStatus,
+                    status_label: copy.status_label,
+                    payment_status: rawFresh?.payment_status || null
+                  }
+                }
+              });
+              notifEnsured = nIns.ok || nIns.status === 409 || String(nIns.data?.code || '') === '23505';
+            }
+          }
+        } catch (_) {
+          // Non-fatal: order transition already committed atomically
+        }
+      }
+      if (prevStatus && prevStatus !== nextStatus) {
+        const orderNumber = rpc.data?.order_number || rawFresh?.order_number || '';
+        const pushWork = (async () => {
+          await dispatchOrderStatusPush(env, {
+            orderId: id,
+            orderNumber,
+            nextStatus,
+            custAuthUid,
+            totalInr: rawFresh?.total_inr ?? 0,
+            note: cleanText(body.note, 120)
+          });
+          if (nextStatus === 'cancelled') {
+            try {
+              const oiRes = await supabaseService(
+                env,
+                `/rest/v1/order_items?order_id=eq.${encodeURIComponent(id)}&select=product_id,quantity`
+              );
+              const oiRows = (oiRes.ok && Array.isArray(oiRes.data)) ? oiRes.data : [];
+              const qtyMap = new Map();
+              for (const row of oiRows) {
+                if (row?.product_id && isUuid(row.product_id)) {
+                  qtyMap.set(row.product_id, (qtyMap.get(row.product_id) || 0) + Number(row.quantity || 0));
+                }
+              }
+              const pids = [...qtyMap.keys()];
+              if (pids.length) {
+                const pRes = await supabaseService(
+                  env,
+                  `/rest/v1/products?id=in.(${pids.map(encodeURIComponent).join(',')})&select=id,name,slug,inventory(quantity_on_hand)`
+                );
+                if (pRes.ok && Array.isArray(pRes.data)) {
+                  for (const p of pRes.data) {
+                    const inv = Array.isArray(p.inventory) ? (p.inventory[0] || {}) : (p.inventory || {});
+                    const nextQty = Math.max(0, Number(inv.quantity_on_hand ?? 0));
+                    const restored = qtyMap.get(p.id) || 0;
+                    const prevQty = Math.max(0, nextQty - restored);
+                    await emitBackInStockAlerts(env, {
+                      productId: p.id,
+                      productName: p.name,
+                      productSlug: p.slug,
+                      prevQty,
+                      nextQty
+                    });
+                  }
+                }
+              }
+            } catch (_) {}
+          }
+        })();
+        if (typeof context.waitUntil === 'function') context.waitUntil(pushWork);
+      }
+      const [freshItem] = rawFresh ? await enrichAdminOrders([rawFresh]) : [null];
+      return json({ ok: true, result: rpc.data, item: freshItem, notification_synced: notifEnsured });
     }
     if (sub === 'note' && method === 'PATCH') {
       if (!isUuid(id)) return json({ error: 'Invalid order ID.' }, 400);
@@ -739,7 +909,34 @@ export async function onRequest(context) {
         p_action: action,
         p_note: cleanText(body.note, 500)
       });
-      return rpc.ok ? json({ ok: true, result: rpc.data }) : json({ error: rpc.data?.message || 'Verification failed.' }, 400);
+      if (!rpc.ok) return json({ error: rpc.data?.message || 'Verification failed.' }, 400);
+
+      const payPushWork = (async () => {
+        try {
+          const pRes = await supabaseService(
+            env,
+            `/rest/v1/payments?id=eq.${encodeURIComponent(id)}&select=id,order_id,amount_inr,status,orders(id,order_number,total_inr,customers(auth_user_id))&limit=1`
+          );
+          const payRow = pRes.ok && Array.isArray(pRes.data) ? pRes.data[0] : null;
+          const ord = payRow?.orders || null;
+          if (ord && ord.id) {
+            const pStatus = rpc.data?.payment_status || payRow.status;
+            const eKey = rpc.data?.event_key || `payment_action:${id}:${pStatus}:${Date.now()}`;
+            await dispatchPaymentPush(env, {
+              orderId: ord.id,
+              orderNumber: rpc.data?.order_number || ord.order_number || '',
+              paymentStatus: pStatus,
+              eventKey: eKey,
+              custAuthUid: ord.customers?.auth_user_id || null,
+              totalInr: ord.total_inr ?? payRow.amount_inr ?? 0,
+              notifyAdmins: true
+            });
+          }
+        } catch (_) {}
+      })();
+      if (typeof context.waitUntil === 'function') context.waitUntil(payPushWork);
+
+      return json({ ok: true, result: rpc.data });
     }
   }
 
@@ -818,7 +1015,10 @@ export async function onRequest(context) {
     if (method === 'POST') {
       const code = cleanText(body.code, 40).toUpperCase().replace(/[^A-Z0-9_-]/g, '');
       if (!code) return json({ error: 'Coupon code is required.' }, 400);
-      const offerType = ['percentage', 'fixed', 'free_shipping'].includes(body.offer_type) ? body.offer_type : 'percentage';
+      if (body.offer_type !== undefined && !['percentage', 'fixed', 'free_shipping'].includes(body.offer_type)) {
+        return json({ error: 'Offer type must be percentage, fixed, or free_shipping.' }, 400);
+      }
+      const offerType = body.offer_type === undefined ? 'percentage' : body.offer_type;
       const valNum = body.value_num === undefined ? 0 : parseStrictNonNegNumber(body.value_num);
       if (valNum === null) return json({ error: 'Offer value must be a valid non-negative number.' }, 400);
       if (offerType !== 'free_shipping' && valNum <= 0) return json({ error: 'Discount value must be greater than 0 for percentage and fixed coupons.' }, 400);
@@ -848,6 +1048,76 @@ export async function onRequest(context) {
         }
       });
       return r.ok ? json({ ok: true, item: r.data?.[0] }, 201) : json({ error: r.data?.message || 'Could not create offer.' }, 400);
+    }
+    if (sub === 'notify' && method === 'POST' && isUuid(id)) {
+      if (!isVapidConfigured(env)) {
+        return json({ error: 'VAPID keys are not configured on Cloudflare Pages yet.' }, 503);
+      }
+      const offRes = await supabaseService(env, `/rest/v1/offers?id=eq.${encodeURIComponent(id)}&select=id,code,title,description,offer_type,value_num,is_active&limit=1`);
+      if (!offRes.ok || !Array.isArray(offRes.data) || !offRes.data[0]) {
+        return json({ error: 'Offer not found.' }, 404);
+      }
+      const offer = offRes.data[0];
+      if (!offer.is_active) {
+        return json({ error: 'Activate this offer before notifying subscribers.' }, 409);
+      }
+      const nb = body;
+      const offset = Math.max(0, Math.min(100000, Number.isInteger(nb.offset) ? nb.offset : 0));
+      const batchSize = 10; // Small batch respects Cloudflare Free 10 ms CPU budget
+      const subRes = await supabaseService(
+        env,
+        `/rest/v1/push_subscriptions?role_scope=eq.customer&pref_offers=eq.true&select=id,user_id,endpoint,p256dh,auth,failure_count&order=created_at.asc&limit=${batchSize}&offset=${offset}`
+      );
+      if (isMissingColumnError(subRes) || String(subRes.data?.code || '') === '42P01' || String(subRes.data?.code || '') === 'PGRST205') {
+        return json({ error: 'Apply migration 0008_web_push_and_events.sql first.', migration_required: true }, 409);
+      }
+      if (!subRes.ok || !Array.isArray(subRes.data)) {
+        return json({ error: 'Could not load opted-in offer subscribers.' }, 502);
+      }
+      const subs = subRes.data;
+      const discountLabel = offer.offer_type === 'percentage'
+        ? `${offer.value_num}% OFF`
+        : (offer.offer_type === 'fixed' ? `₹${offer.value_num} OFF` : 'FREE SHIPPING');
+      const eventKey = `offer_promo:${offer.id}`;
+      // Emit in-app notification once per unique opted-in customer in this batch
+      const uniqUids = [...new Set(subs.map(s => s.user_id).filter(isUuid))];
+      if (uniqUids.length) {
+        const inAppRows = uniqUids.map(uid => ({
+          recipient_scope: 'customer',
+          recipient_user_id: uid,
+          event_type: 'offer_promo',
+          event_key: eventKey,
+          category: 'promo',
+          severity: 'info',
+          title: `${discountLabel}: ${offer.title}`,
+          body: `Use code ${offer.code} on your next organic order.${offer.description ? ' ' + cleanText(offer.description, 140) : ''}`,
+          link_route: '/all-products.html',
+          payload: { offer_id: offer.id, code: offer.code }
+        }));
+        await supabaseService(env, '/rest/v1/notifications', {
+          method: 'POST',
+          headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' },
+          body: inAppRows
+        }).catch(() => {});
+      }
+      const result = await deliverToSubscriptions(env, subs, {
+        title: `${discountLabel}: ${offer.title}`,
+        body: `Use code ${offer.code} at checkout! Tap to shop now.`,
+        url: '/all-products.html',
+        category: 'promo',
+        event_key: eventKey,
+        tag: eventKey,
+        actions: [{ action: 'shop', title: 'Shop Now' }],
+        action_urls: { shop: '/all-products.html' }
+      }, eventKey, { urgency: 'low' });
+      const hasMore = subs.length === batchSize;
+      return json({
+        ok: true,
+        ...result,
+        batch_count: subs.length,
+        has_more: hasMore,
+        next_offset: hasMore ? offset + batchSize : null
+      });
     }
     if (method === 'PATCH' && isUuid(id)) {
       const patch = {};
@@ -925,7 +1195,7 @@ export async function onRequest(context) {
         return json({ items: [], unread_count: 0, migration_required: true });
       }
       if (!r.ok) return json({ error: 'Failed to load notifications.' }, 502);
-      const items = sanitizeAdminNotifs(r.data, admin.role);
+      const items = await enrichNotificationsWithOrders(env, sanitizeAdminNotifs(r.data, admin.role));
       const unreadCount = items.filter(n => !n.is_read).length;
       return json({ items, unread_count: unreadCount });
     }
@@ -936,9 +1206,13 @@ export async function onRequest(context) {
       }
       const markRead = body?.is_read === undefined ? true : Boolean(body.is_read);
       const patch = { is_read: markRead, read_at: markRead ? new Date().toISOString() : null };
-      const target = body?.id && isUuid(body.id)
-        ? `/rest/v1/notifications?${notifWriteScope}&id=eq.${encodeURIComponent(body.id)}`
-        : `/rest/v1/notifications?${notifWriteScope}&is_read=eq.false`;
+      let target = `/rest/v1/notifications?${notifWriteScope}`;
+      if (body?.id !== undefined && body?.id !== null && body?.id !== '') {
+        if (!isUuid(body.id)) return json({ error: 'Invalid notification id.' }, 400);
+        target += `&id=eq.${encodeURIComponent(body.id)}`;
+      } else {
+        target += `&is_read=eq.false`;
+      }
       const r = await supabaseService(env, target, { method: 'PATCH', body: patch });
       if (isMissingColumnError(r)) {
         return json({ error: 'Apply migration 0004 before modifying notifications.' }, 409);
@@ -958,6 +1232,80 @@ export async function onRequest(context) {
         return json({ error: 'Apply migration 0004 before modifying notifications.' }, 409);
       }
       return r.ok ? json({ ok: true }) : json({ error: 'Failed to dismiss notification.' }, 502);
+    }
+  }
+
+  // ── Customer Enquiries (strictly owner & support roles — excludes inventory_staff) ──
+  if (resource === 'enquiries') {
+    if (!['owner', 'support'].includes(admin.role)) {
+      return json({ error: 'Forbidden: requires role owner or support.' }, 403);
+    }
+    if (method === 'GET') {
+      const r = await supabaseService(env, '/rest/v1/customer_enquiries?select=*&order=created_at.desc&limit=100');
+      if (isMissingColumnError(r) || String(r.data?.code || '') === '42P01' || String(r.data?.code || '') === 'PGRST205') {
+        return json({ items: [], migration_required: true });
+      }
+      return r.ok && Array.isArray(r.data) ? json({ items: r.data }) : json({ error: 'Failed to load enquiries.' }, 502);
+    }
+    if (method === 'PATCH' && isUuid(id)) {
+      const body = await readJson(request);
+      if (!body || typeof body !== 'object' || Array.isArray(body)) {
+        return json({ error: 'Invalid JSON request body.' }, 400);
+      }
+      const patch = { handled_by: admin.user_id };
+      if (body.status !== undefined) {
+        if (!['open', 'replied', 'closed'].includes(body.status)) {
+          return json({ error: 'Invalid enquiry status.' }, 400);
+        }
+        patch.status = body.status;
+      }
+      if (body.admin_note !== undefined) patch.admin_note = cleanText(body.admin_note, 1000);
+      const r = await supabaseService(env, `/rest/v1/customer_enquiries?id=eq.${encodeURIComponent(id)}`, {
+        method: 'PATCH',
+        headers: { Prefer: 'return=representation' },
+        body: patch
+      });
+      if (!r.ok) return json({ error: 'Failed to update enquiry.' }, 400);
+      if (!Array.isArray(r.data) || !r.data.length) return json({ error: 'Enquiry not found.' }, 404);
+      const updated = r.data[0];
+      if (updated.user_id && isUuid(updated.user_id) && (patch.status === 'replied' || patch.status === 'closed')) {
+        const refNo = updated.enquiry_number || 'Support';
+        const statusWord = patch.status === 'closed' ? 'Closed' : 'Replied';
+        const replySnippet = updated.admin_note ? ` ${cleanText(updated.admin_note, 180)}` : '';
+        const eventKey = `support_update:${updated.id}:${patch.status}`;
+        const supportWork = (async () => {
+          try {
+            await supabaseService(env, '/rest/v1/notifications', {
+              method: 'POST',
+              headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' },
+              body: {
+                recipient_scope: 'customer',
+                recipient_user_id: updated.user_id,
+                event_type: 'support_update',
+                event_key: eventKey,
+                category: 'support',
+                severity: patch.status === 'closed' ? 'success' : 'info',
+                title: `Support ${statusWord} — ${refNo}`,
+                body: `Your enquiry "${cleanText(updated.subject || 'Support', 80)}" is now ${statusWord.toLowerCase()}.${replySnippet}`,
+                link_route: '/orders.html',
+                payload: { enquiry_id: updated.id, enquiry_number: refNo, status: patch.status }
+              }
+            }).catch(() => {});
+            await sendPushToUsers(env, [updated.user_id], 'customer', {
+              title: `Support ${statusWord} — ${refNo}`,
+              body: patch.status === 'closed'
+                ? `Your enquiry (${refNo}) has been resolved and closed.`
+                : `Our team replied to your enquiry (${refNo}). Check your notifications for details.`,
+              url: '/orders.html',
+              category: 'support',
+              event_key: eventKey,
+              tag: `support-${updated.id}`
+            }, eventKey);
+          } catch (_) {}
+        })();
+        if (typeof context.waitUntil === 'function') context.waitUntil(supportWork);
+      }
+      return json({ ok: true, item: updated });
     }
   }
 
@@ -1096,8 +1444,8 @@ export async function onRequest(context) {
           express_south_india: Boolean(raw.express_south_india)
         };
       } else if (key === 'agaram_mission') {
-        const pctRaw = raw.percent === '' || raw.percent == null ? 10 : Number(raw.percent);
-        if (!Number.isFinite(pctRaw) || pctRaw < 1 || pctRaw > 50) {
+        const pctRaw = raw.percent === undefined ? 10 : parseStrictNonNegNumber(raw.percent);
+        if (pctRaw === null || pctRaw < 1 || pctRaw > 50) {
           return json({ error: 'Agaram pledge percentage must be between 1 and 50.' }, 400);
         }
         val = {
@@ -1117,8 +1465,8 @@ export async function onRequest(context) {
           tagline: cleanText(raw.tagline, 300)
         };
       } else if (key === 'alert_preferences') {
-        const parsedThresh = Number(raw.default_low_stock_threshold);
-        if (raw.default_low_stock_threshold !== '' && raw.default_low_stock_threshold != null && (!Number.isInteger(parsedThresh) || parsedThresh < 0)) {
+        const parsedThresh = raw.default_low_stock_threshold === undefined ? 15 : parseStrictNonNegNumber(raw.default_low_stock_threshold);
+        if (parsedThresh === null || !Number.isInteger(parsedThresh) || parsedThresh > 2147483647) {
           return json({ error: 'Default low-stock threshold must be a valid non-negative integer.' }, 400);
         }
         val = {
@@ -1126,7 +1474,7 @@ export async function onRequest(context) {
           alert_payment_submitted: Boolean(raw.alert_payment_submitted),
           alert_low_stock: Boolean(raw.alert_low_stock),
           alert_new_review: Boolean(raw.alert_new_review),
-          default_low_stock_threshold: raw.default_low_stock_threshold === '' || raw.default_low_stock_threshold == null ? 15 : parsedThresh
+          default_low_stock_threshold: parsedThresh
         };
       }
       const r = await supabaseService(env, '/rest/v1/store_settings?on_conflict=key', {

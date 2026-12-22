@@ -32,7 +32,7 @@ function existsExact(targetPath) {
 const rootHtml = fs.readdirSync(ROOT).filter(n => n.endsWith('.html')).map(n => path.join(ROOT, n));
 const adminHtml = walk(path.join(ROOT, 'admin'), p => p.endsWith('.html'));
 const allHtml = [...rootHtml, ...adminHtml];
-const rootJs = ['cart.js', 'realtime.js', 'store-catalog.js', 'store-reviews.js']
+const rootJs = ['cart.js', 'realtime.js', 'push-client.js', 'sw.js', 'store-catalog.js', 'store-reviews.js']
   .map(n => path.join(ROOT, n))
   .filter(p => fs.existsSync(p));
 const adminJs = walk(path.join(ROOT, 'admin', 'js'), p => p.endsWith('.js'));

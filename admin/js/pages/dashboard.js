@@ -115,7 +115,7 @@
               <thead><tr><th>Order</th><th>Customer</th><th>Order Status</th><th>Payment</th><th class="text-right">Total</th></tr></thead>
               <tbody>
                 ${recentOrders.length ? recentOrders.map(o => `
-                  <tr class="clickable" onclick="location.href='${UI.routeHref('orders')}?order=${encodeURIComponent(o.id)}'">
+                  <tr class="clickable" data-nav-href="${UI.esc(`${UI.routeHref('orders')}?order=${encodeURIComponent(o.id)}`)}">
                     <td class="cell-mono" style="white-space:nowrap">${UI.esc(o.order_number)}</td>
                     <td>${admin?.role === 'inventory_staff'
                       ? `<div class="cell-primary" style="color:var(--ink-400)">Restricted (inventory role)</div><div class="cell-muted">${UI.esc(UI.fmtDate(o.created_at))}</div>`
@@ -134,14 +134,16 @@
           <div class="card-head bordered"><div><h2 class="card-title">Recent Activity</h2><p class="card-desc">Orders, payments, and alerts</p></div><a class="link-accent" href="${UI.routeHref('notifications')}">All ${icon('arrow-right', 'lucide-sm', 14)}</a></div>
           <div class="timeline" style="padding-top:16px">
             ${recentActivity.length ? recentActivity.map(n => {
-              const oid = n.order_id || (n.payload && n.payload.order_id) || '';
+              const meta = UI.extractOrderMeta ? UI.extractOrderMeta(n) : { orderId: n.order_id || (n.payload && n.payload.order_id) || '' };
+              const oid = meta.orderId || n.order_id || (n.payload && n.payload.order_id) || '';
               const actHref = n.link_route === 'orders' && oid ? `${UI.routeHref('orders')}?order=${encodeURIComponent(oid)}` : (n.link_route ? UI.routeHref(n.link_route) : '');
               return `
-              <div class="tl-item" ${actHref ? `style="cursor:pointer" onclick="location.href='${actHref}'"` : ''}>
+              <div class="tl-item" ${actHref ? `style="cursor:pointer" data-nav-href="${UI.esc(actHref)}"` : ''}>
                 <div class="tl-ico" style="${UI.toneBgStyle(n.severity === 'danger' ? 'danger' : n.severity === 'warning' ? 'gold' : n.severity === 'success' ? 'leaf' : 'info')}">${icon(n.category === 'payment' ? 'credit-card' : n.category === 'inventory' ? 'alert-triangle' : 'shopping-bag', 'lucide-sm')}</div>
-                <div class="tl-body">
-                  <div class="tl-title">${UI.esc(n.title)}</div>
-                  <div class="tl-desc">${UI.esc(n.body)}</div>
+                <div class="tl-body" style="min-width:0">
+                  ${UI.renderNotifMetaHtml ? UI.renderNotifMetaHtml(meta) : ''}
+                  <div class="tl-title" style="overflow-wrap:anywhere;word-break:break-word">${UI.esc(n.title)}</div>
+                  <div class="tl-desc" style="overflow-wrap:anywhere;word-break:break-word">${UI.esc(n.body)}</div>
                   <div class="tl-time">${UI.esc(UI.fmtDate(n.created_at))}</div>
                 </div>
               </div>
@@ -197,6 +199,10 @@
       segments: activeSegs.length ? activeSegs.map(x => ({ label: UI.titleLabel(x.status), value: x.count, color: colors[x.status] })) : [{ label: 'No orders yet', value: 1, color: '#e6decd' }]
     });
 
+    container.querySelectorAll('[data-nav-href]').forEach(el => el.addEventListener('click', () => {
+      const target = el.dataset.navHref;
+      if (target) window.location.href = target;
+    }));
     container.querySelectorAll('[data-period]').forEach(btn => btn.addEventListener('click', () => {
       salesPeriod = btn.dataset.period; render();
     }));

@@ -32,7 +32,10 @@
     let joinRef = '';
     let currentUserId = opts.userId || '';
     let currentCustomerId = opts.customerId || '';
+    let currentExpiresAtSec = 0;
     let hasConnectedOnce = false;
+    let lastMessageAt = 0;
+    let lastSyncAt = 0;
     const seenIds = new Set();
 
     function nextRef() {
@@ -49,6 +52,13 @@
         seenIds.delete(first);
       }
       return true;
+    }
+
+    function triggerSync(reason) {
+      const now = Date.now();
+      if (reason === 'visible' && now - lastSyncAt < 4000) return;
+      lastSyncAt = now;
+      onSync({ reason });
     }
 
     function clearTimers() {
@@ -102,6 +112,7 @@
     function scheduleTokenRefresh(expiresAtSec) {
       if (tokenRefreshTimer) { clearTimeout(tokenRefreshTimer); tokenRefreshTimer = null; }
       if (!expiresAtSec || destroyed) return;
+      currentExpiresAtSec = expiresAtSec;
       const msUntilRefresh = Math.max(30000, (expiresAtSec * 1000 - Date.now()) - 120000);
       tokenRefreshTimer = setTimeout(async () => {
         if (destroyed) return;
@@ -121,6 +132,8 @@
             }));
           } catch (_) {}
           scheduleTokenRefresh(tr.data.expires_at);
+        } else if (tr.data && !destroyed) {
+          scheduleReconnect();
         }
       }, msUntilRefresh);
     }
@@ -161,6 +174,7 @@
       const { supabase_url, publishable_key, access_token, user_id, customer_id, expires_at } = tr.data;
       currentUserId = user_id;
       if (customer_id) currentCustomerId = customer_id;
+      if (expires_at) currentExpiresAtSec = expires_at;
       const wsBase = supabase_url.replace(/^http/i, 'ws').replace(/\/$/, '');
       const wsUrl = `${wsBase}/realtime/v1/websocket?apikey=${encodeURIComponent(publishable_key)}&vsn=1.0.0`;
       topic = `realtime:public:notifications:${scope}:${user_id}`;
@@ -176,6 +190,7 @@
 
       sock.addEventListener('open', () => {
         if (destroyed || ws !== sock) { try { sock.close(); } catch (_) {} return; }
+        lastMessageAt = Date.now();
         joinRef = nextRef();
         const filter = `recipient_user_id=eq.${user_id}`;
         const changes = [
@@ -201,6 +216,12 @@
         }));
 
         heartbeatTimer = setInterval(() => {
+          if (destroyed || ws !== sock) return;
+          if (lastMessageAt && Date.now() - lastMessageAt > 65000) {
+            closeSocket();
+            scheduleReconnect();
+            return;
+          }
           if (ws && ws.readyState === WebSocket.OPEN) {
             try {
               ws.send(JSON.stringify({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref: nextRef() }));
@@ -213,6 +234,7 @@
 
       sock.addEventListener('message', (ev) => {
         if (destroyed || ws !== sock) return;
+        lastMessageAt = Date.now();
         let msg;
         try { msg = JSON.parse(ev.data); } catch (_) { return; }
 
@@ -224,7 +246,7 @@
             onStatus('live');
             if (isReconnect) {
               // Catch up any notifications or order status changes missed while disconnected
-              onSync({ reason: 'reconnect' });
+              triggerSync('reconnect');
             }
           } else {
             onStatus('error');
@@ -277,24 +299,49 @@
       });
     }
 
+    function isSocketStale() {
+      const closed = !ws || ws.readyState !== WebSocket.OPEN;
+      const silentTooLong = Boolean(lastMessageAt && Date.now() - lastMessageAt > 55000);
+      const tokenExpiring = Boolean(currentExpiresAtSec && currentExpiresAtSec * 1000 - Date.now() < 60000);
+      return closed || silentTooLong || tokenExpiring;
+    }
+
     function handleOnline() {
-      if (!destroyed && (!ws || ws.readyState !== WebSocket.OPEN)) {
+      if (destroyed) return;
+      if (isSocketStale()) {
         attempt = 0;
         connect();
       }
+      triggerSync('online');
     }
 
     function handleVisibility() {
       if (!destroyed && document.visibilityState === 'visible') {
-        if (!ws || ws.readyState !== WebSocket.OPEN) {
+        if (isSocketStale()) {
           attempt = 0;
           connect();
         }
+        triggerSync('visible');
       }
     }
 
-    function handlePageHide() {
+    function handlePageHide(ev) {
+      if (ev && ev.persisted) {
+        // Mobile Safari / Chrome bfcache: close socket cleanly but preserve listeners for pageshow resume
+        clearTimers();
+        closeSocket();
+        onStatus('paused');
+        return;
+      }
       destroy();
+    }
+
+    function handlePageShow(ev) {
+      if (!destroyed && ev && ev.persisted) {
+        attempt = 0;
+        connect();
+        triggerSync('pageshow');
+      }
     }
 
     function destroy() {
@@ -305,17 +352,20 @@
       global.removeEventListener('online', handleOnline);
       document.removeEventListener('visibilitychange', handleVisibility);
       global.removeEventListener('pagehide', handlePageHide);
+      global.removeEventListener('pageshow', handlePageShow);
       onStatus('closed');
     }
 
     global.addEventListener('online', handleOnline);
     document.addEventListener('visibilitychange', handleVisibility);
     global.addEventListener('pagehide', handlePageHide);
+    global.addEventListener('pageshow', handlePageShow);
 
     connect();
 
     return {
       destroy,
+      hasCustomerId: () => Boolean(currentCustomerId),
       markSeen: (id) => { if (id) seenIds.add(String(id)); },
       seedSeen: (items) => {
         if (!Array.isArray(items)) return;

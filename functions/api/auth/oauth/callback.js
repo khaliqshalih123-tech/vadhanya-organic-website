@@ -11,6 +11,7 @@ import {
   getAdminRecordResult,
   ensureCustomerProfile
 } from '../../../_lib/supabase.js';
+import { emitAdminAlert } from '../../../_lib/webpush.js';
 
 function redirectClear(request, targetUrl, extraSetCookie = null) {
   const headers = new Headers({
@@ -22,7 +23,7 @@ function redirectClear(request, targetUrl, extraSetCookie = null) {
   return new Response(null, { status: 302, headers });
 }
 
-export async function onRequestGet({ request, env }) {
+export async function onRequestGet({ request, env, waitUntil }) {
   const reqUrl = new URL(request.url);
   const cookies = parseCookies(request);
   let pkce = null;
@@ -119,13 +120,41 @@ export async function onRequestGet({ request, env }) {
     try { await supabaseAuth(env, '/logout', { method: 'POST', bearer: accessToken }); } catch (_) {}
     return redirectClear(request, makeLoginRedirect('oauth_error', 'profile_failed'));
   }
+  if (prof.created) {
+    const regWork = emitAdminAlert(env, {
+      roles: ['owner', 'support'],
+      category: 'system',
+      severity: 'info',
+      eventType: 'customer_registered',
+      eventKey: `customer_registered:${user.id}`,
+      title: 'New Customer Registered',
+      body: 'A new customer joined via Google sign-in.',
+      linkRoute: 'customers',
+      payload: { customer_id: prof.customer?.id || null, channel: 'google_oauth' },
+      pushTitle: 'New Customer Registered',
+      pushBody: 'A new customer joined Vadhanya Organic Farm.',
+      pushUrl: '/admin/customers/'
+    });
+    if (typeof waitUntil === 'function') waitUntil(regWork);
+  }
 
-  const homeUrl = new URL('/index.html', reqUrl.origin);
-  homeUrl.searchParams.set('welcome', '1');
-  homeUrl.searchParams.set('auth', 'google');
+  const ALLOWED_NEXT = new Set([
+    'index.html',
+    'all-products.html',
+    'orders.html',
+    'profile.html',
+    'profile.html#settings'
+  ]);
+  const rawNext = typeof pkce.next === 'string' ? pkce.next.trim().replace(/^\/+/, '') : '';
+  const safeNext = ALLOWED_NEXT.has(rawNext) ? rawNext : 'index.html';
+  const [nextPath, nextHash] = safeNext.split('#');
+  const destUrl = new URL('/' + nextPath, reqUrl.origin);
+  destUrl.searchParams.set('welcome', '1');
+  destUrl.searchParams.set('auth', 'google');
+  if (nextHash) destUrl.hash = '#' + nextHash;
   return redirectClear(
     request,
-    homeUrl.toString(),
+    destUrl.toString(),
     buildCookie(CUST_COOKIE, accessToken, request, ttl)
   );
 }

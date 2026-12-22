@@ -17,6 +17,8 @@ import {
   normalizeIndianPhone,
   sanitizeRpcError
 } from '../../_lib/supabase.js';
+import { supabaseService } from '../../_lib/supabase.js';
+import { dispatchPaymentPush } from '../../_lib/webpush.js';
 
 const ORDER_NUMBER_RE = /^VDH-\d{4}-\d{4,}$/;
 const UPI_REF_RE = /^[A-Za-z0-9\-_/\s]{6,64}$/;
@@ -28,7 +30,7 @@ const SAFE_REF_ERRS = [
   'Payment record not found'
 ];
 
-export async function onRequestPost({ request, env }) {
+export async function onRequestPost({ request, env, waitUntil }) {
   if (!isConfigured(env)) return notConfiguredResponse();
   if (!checkSameOrigin(request, env)) return json({ error: 'Cross-origin request blocked.' }, 403);
 
@@ -69,6 +71,31 @@ export async function onRequestPost({ request, env }) {
   if (!rpcRes.ok) {
     return json({ error: sanitizeRpcError(rpcRes.data?.message, 'Unable to submit payment reference.', SAFE_REF_ERRS) }, 400);
   }
+
+  const pushWork = (async () => {
+    try {
+      const ordRes = await supabaseService(
+        env,
+        `/rest/v1/orders?order_number=eq.${encodeURIComponent(orderNumber)}&select=id,order_number,total_inr,customers(auth_user_id),payments(verified_at)&limit=1`
+      );
+      const ord = ordRes.ok && Array.isArray(ordRes.data) ? ordRes.data[0] : null;
+      if (ord && ord.id) {
+        const payRow = Array.isArray(ord.payments) ? ord.payments[0] : ord.payments;
+        const cycle = (payRow && payRow.verified_at) ? String(payRow.verified_at).replace(/[^0-9]/g, '') : 'init';
+        const refTag = ref.replace(/[^A-Za-z0-9]/g, '').slice(-8).toUpperCase() || 'REF';
+        await dispatchPaymentPush(env, {
+          orderId: ord.id,
+          orderNumber: ord.order_number || orderNumber,
+          paymentStatus: 'submitted',
+          eventKey: `payment_submitted_push:${ord.id}:${cycle}:${refTag}`,
+          custAuthUid: ord.customers?.auth_user_id || null,
+          totalInr: ord.total_inr,
+          notifyAdmins: true
+        });
+      }
+    } catch (_) {}
+  })();
+  if (typeof waitUntil === 'function') waitUntil(pushWork);
 
   return json({ ok: true, payment: rpcRes.data });
 }

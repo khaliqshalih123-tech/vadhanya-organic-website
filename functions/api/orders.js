@@ -21,9 +21,10 @@ import {
   isUuid,
   sanitizeRpcError
 } from '../_lib/supabase.js';
+import { dispatchOrderPlacedPush } from '../_lib/webpush.js';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-const PINCODE_RE = /^\d{6}$/;
+const PINCODE_RE = /^[1-9]\d{5}$/;
 const SLUG_RE = /^[a-z0-9-]+$/i;
 const COUPON_RE = /^[A-Z0-9_-]{2,40}$/;
 const UPI_REF_RE = /^[A-Za-z0-9\-_/\s]{6,64}$/;
@@ -43,7 +44,7 @@ function parseStrictPositiveInt(raw, min, max) {
   return null;
 }
 
-export async function onRequestPost({ request, env }) {
+export async function onRequestPost({ request, env, waitUntil }) {
   if (!isConfigured(env)) return notConfiguredResponse();
   if (!checkSameOrigin(request, env)) return json({ error: 'Cross-origin request blocked.' }, 403);
 
@@ -227,7 +228,7 @@ export async function onRequestPost({ request, env }) {
             if (!p) { allMatched = false; break; }
             sub += Number(p.price_inr || 0) * it.quantity;
           }
-          if (allMatched && sub < minOrder) {
+          if (allMatched && Math.round(sub * 100) / 100 < minOrder) {
             return json({ error: `Minimum order of ₹${minOrder.toFixed(0)} is required for coupon ${offer.code}.` }, 400);
           }
         }
@@ -255,6 +256,13 @@ export async function onRequestPost({ request, env }) {
     const msg = sanitizeRpcError(rpcRes.data?.message, 'Could not place order. Please review your cart and try again.', SAFE_ORDER_ERRS);
     return json({ error: msg }, 400);
   }
+
+  const pushWork = dispatchOrderPlacedPush(env, {
+    order: rpcRes.data,
+    authUserId: user ? user.id : null,
+    items: safeItems
+  });
+  if (typeof waitUntil === 'function') waitUntil(pushWork);
 
   return json({ ok: true, order: rpcRes.data, authenticated_customer: Boolean(user) }, 201);
 }

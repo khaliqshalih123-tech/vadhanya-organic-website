@@ -13,8 +13,9 @@ import {
   cleanText,
   normalizeIndianPhone
 } from '../../_lib/supabase.js';
+import { emitAdminAlert } from '../../_lib/webpush.js';
 
-export async function onRequestPost({ request, env }) {
+export async function onRequestPost({ request, env, waitUntil }) {
   if (!isConfigured(env)) return notConfiguredResponse();
   if (!checkSameOrigin(request, env)) return json({ error: 'Cross-origin request blocked.' }, 403);
 
@@ -74,6 +75,23 @@ export async function onRequestPost({ request, env }) {
     const prof = await ensureCustomerProfile(env, profileUser);
     if (!prof.ok) {
       return json({ error: 'Account created, but profile initialization failed. Please contact support before ordering.' }, 502);
+    }
+    if (prof.created) {
+      const regWork = emitAdminAlert(env, {
+        roles: ['owner', 'support'],
+        category: 'system',
+        severity: 'info',
+        eventType: 'customer_registered',
+        eventKey: `customer_registered:${user.id}`,
+        title: 'New Customer Registered',
+        body: 'A new customer account was created on Vadhanya storefront.',
+        linkRoute: 'customers',
+        payload: { customer_id: prof.customer?.id || null, channel: 'email' },
+        pushTitle: 'New Customer Registered',
+        pushBody: 'A new customer joined Vadhanya Organic Farm.',
+        pushUrl: '/admin/customers/'
+      });
+      if (typeof waitUntil === 'function') waitUntil(regWork);
     }
   }
 

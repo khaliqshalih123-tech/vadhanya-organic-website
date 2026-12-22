@@ -420,7 +420,7 @@ export async function ensureCustomerProfile(env, user) {
       `/rest/v1/customers?auth_user_id=eq.${encodeURIComponent(user.id)}&select=id,full_name,email,phone&limit=1`
     );
     if (existing.ok && Array.isArray(existing.data) && existing.data.length) {
-      return { ok: true, customer: existing.data[0] };
+      return { ok: true, customer: existing.data[0], created: false };
     }
     const meta = user.user_metadata || {};
     const fallbackName = (user.email || 'Customer').split('@')[0];
@@ -433,7 +433,7 @@ export async function ensureCustomerProfile(env, user) {
         auth_user_id: user.id,
         full_name: fullName,
         email,
-        phone: cleanPhone(meta.phone || '')
+        phone: normalizeIndianPhone(meta.phone || '')
       }
     });
     if (!ins.ok || !Array.isArray(ins.data) || !ins.data.length) {
@@ -443,13 +443,13 @@ export async function ensureCustomerProfile(env, user) {
         `/rest/v1/customers?auth_user_id=eq.${encodeURIComponent(user.id)}&select=id,full_name,email,phone&limit=1`
       );
       if (retry.ok && Array.isArray(retry.data) && retry.data.length) {
-        return { ok: true, customer: retry.data[0] };
+        return { ok: true, customer: retry.data[0], created: false };
       }
-      return { ok: false, customer: null };
+      return { ok: false, customer: null, created: false };
     }
-    return { ok: true, customer: ins.data[0] };
+    return { ok: true, customer: ins.data[0], created: true };
   } catch (_) {
-    return { ok: false, customer: null, networkError: true };
+    return { ok: false, customer: null, created: false, networkError: true };
   }
 }
 
@@ -548,4 +548,109 @@ export function normalizeIndianPhone(raw) {
 
 export function isUuid(v) {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(v || ''));
+}
+
+export const ORDER_STATUS_LABELS = {
+  pending: 'Order Placed',
+  confirmed: 'Order Confirmed',
+  processing: 'Packed & Processing',
+  shipped: 'Shipped',
+  out_for_delivery: 'Out for Delivery',
+  delivered: 'Delivered',
+  cancelled: 'Cancelled'
+};
+
+export const ORDER_NUMBER_MATCH_RE = /\b(VDH-\d{4}-\d{4,})\b/i;
+
+export function buildOrderStatusNotificationCopy(orderNumber, fromStatus, nextStatus, note = '') {
+  const safeNum = cleanText(orderNumber, 40).toUpperCase();
+  const nextLabel = ORDER_STATUS_LABELS[nextStatus] || cleanText(nextStatus, 40) || 'Updated';
+  const fromLabel = ORDER_STATUS_LABELS[fromStatus] || cleanText(fromStatus, 40) || '';
+  const cleanNote = cleanText(note, 240);
+  const title = safeNum
+    ? `${nextLabel} — ${safeNum}`
+    : `${nextLabel}`;
+  const parts = [];
+  if (safeNum) parts.push(`Order ${safeNum}`);
+  if (fromLabel && nextStatus !== 'cancelled') {
+    parts.push(`moved from ${fromLabel} to ${nextLabel}.`);
+  } else if (nextStatus === 'cancelled') {
+    parts.push('has been cancelled.');
+  } else {
+    parts.push(`status is now ${nextLabel}.`);
+  }
+  let body = parts.join(' ');
+  if (cleanNote) body += ` Note: ${cleanNote}`;
+  return { title, body, status_label: nextLabel };
+}
+
+export async function enrichNotificationsWithOrders(env, items, options = {}) {
+  const list = Array.isArray(items) ? items : [];
+  if (!list.length) return [];
+
+  const lookupIds = new Set();
+  for (const n of list) {
+    if (!n || typeof n !== 'object') continue;
+    const payload = n.payload && typeof n.payload === 'object' ? n.payload : {};
+    const oid = isUuid(n.order_id) ? n.order_id : (isUuid(payload.order_id) ? payload.order_id : null);
+    const hasNum = typeof payload.order_number === 'string' && payload.order_number.trim() !== '';
+    const hasStatus = typeof payload.status === 'string' && payload.status.trim() !== '';
+    if (oid && (!hasNum || !hasStatus)) {
+      lookupIds.add(oid);
+    }
+  }
+
+  const orderMap = new Map();
+  if (lookupIds.size > 0 && env) {
+    const idList = [...lookupIds].slice(0, 100).map(encodeURIComponent).join(',');
+    const custFilter = options.customerId && isUuid(options.customerId)
+      ? `&customer_id=eq.${encodeURIComponent(options.customerId)}`
+      : '';
+    try {
+      const ordRes = await supabaseService(
+        env,
+        `/rest/v1/orders?id=in.(${idList})${custFilter}&select=id,order_number,status,payment_status`
+      );
+      if (ordRes.ok && Array.isArray(ordRes.data)) {
+        for (const o of ordRes.data) {
+          if (o && o.id) orderMap.set(o.id, o);
+        }
+      }
+    } catch (_) {
+      // Non-fatal fallback: still normalize payload & text-extracted order_number
+    }
+  }
+
+  return list.map(n => {
+    if (!n || typeof n !== 'object') return n;
+    const payload = n.payload && typeof n.payload === 'object' && !Array.isArray(n.payload) ? n.payload : {};
+    const oid = isUuid(n.order_id) ? n.order_id : (isUuid(payload.order_id) ? payload.order_id : null);
+    const ord = oid ? orderMap.get(oid) : null;
+    const textMatch = `${n.title || ''} ${n.body || ''}`.match(ORDER_NUMBER_MATCH_RE);
+    const rawNum = (payload.order_number && String(payload.order_number).trim())
+      || (ord && ord.order_number ? String(ord.order_number).trim() : '')
+      || (textMatch ? textMatch[1].toUpperCase() : '');
+    const orderNumber = rawNum && /^VDH-\d{4}-\d{4,}$/i.test(rawNum) ? rawNum.toUpperCase() : (rawNum || null);
+    const orderStatus = (typeof payload.status === 'string' && payload.status.trim())
+      ? payload.status.trim().toLowerCase()
+      : (ord && ord.status ? String(ord.status).toLowerCase() : null);
+    const paymentStatus = (typeof payload.payment_status === 'string' && payload.payment_status.trim())
+      ? payload.payment_status.trim().toLowerCase()
+      : (ord && ord.payment_status ? String(ord.payment_status).toLowerCase() : null);
+
+    const enrichedPayload = { ...payload };
+    if (oid && !enrichedPayload.order_id) enrichedPayload.order_id = oid;
+    if (orderNumber && !enrichedPayload.order_number) enrichedPayload.order_number = orderNumber;
+    if (orderStatus && !enrichedPayload.status) enrichedPayload.status = orderStatus;
+    if (paymentStatus && !enrichedPayload.payment_status) enrichedPayload.payment_status = paymentStatus;
+
+    return {
+      ...n,
+      order_id: oid,
+      order_number: orderNumber,
+      order_status: orderStatus,
+      payment_status: paymentStatus,
+      payload: enrichedPayload
+    };
+  });
 }

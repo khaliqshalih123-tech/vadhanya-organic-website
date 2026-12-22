@@ -583,6 +583,12 @@
             .auth-row { flex-wrap: wrap; gap: 8px; }
         }
     </style>
+  <meta name="theme-color" content="#1F5E3B">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 </head>
 <body>
 
@@ -982,6 +988,25 @@
             lbl.classList.toggle('on', s >= 3);
         });
 
+        const ALLOWED_NEXT = {
+            'index.html': 'index.html',
+            'all-products.html': 'all-products.html',
+            'orders.html': 'orders.html',
+            'profile.html': 'profile.html',
+            'profile.html#settings': 'profile.html#settings'
+        };
+        function getSafeNextUrl() {
+            const raw = (new URLSearchParams(window.location.search).get('next') || '').trim().replace(/^\/+/, '');
+            return ALLOWED_NEXT[raw] || 'index.html';
+        }
+        (function updateSuccessCtaLabel() {
+            const dest = getSafeNextUrl();
+            const cta = document.querySelector('#authSuccess .auth-submit');
+            if (!cta) return;
+            if (dest === 'orders.html') cta.innerHTML = 'Go to My Orders <span>→</span>';
+            else if (dest.startsWith('profile.html')) cta.innerHTML = 'Go to My Profile <span>→</span>';
+        })();
+
         // ─── Google OAuth (Server-side PKCE flow via /api/auth/oauth/start) ───
         (async function initGoogleOAuth() {
             const oauthMessages = {
@@ -1028,7 +1053,9 @@
                     }
                     btn.disabled = true;
                     btn.textContent = 'Redirecting to Google...';
-                    window.location.href = '/api/auth/oauth/start?flow=customer';
+                    const dest = getSafeNextUrl();
+                    const qs = dest !== 'index.html' ? '&next=' + encodeURIComponent(dest) : '';
+                    window.location.href = '/api/auth/oauth/start?flow=customer' + qs;
                 });
             });
         })();
@@ -1039,7 +1066,7 @@
                 : 'Your account is ready, ' + name + '! Welcome to a healthier, happier family. 🎉';
             document.getElementById('authSuccess').classList.add('show');
         }
-        function goHome() { window.location.href = 'index.html'; }
+        function goHome() { window.location.href = getSafeNextUrl(); }
 
         document.querySelectorAll('.auth-link').forEach(link => {
             if (/forgot password/i.test(link.textContent || '')) {

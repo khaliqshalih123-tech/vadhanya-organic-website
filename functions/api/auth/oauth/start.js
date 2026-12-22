@@ -51,11 +51,22 @@ export async function onRequestGet({ request, env }) {
   const codeChallenge = await sha256Base64Url(codeVerifier);
   const callbackUrl = `${reqUrl.origin}/api/auth/oauth/callback`;
 
+  const ALLOWED_NEXT = new Set([
+    'index.html',
+    'all-products.html',
+    'orders.html',
+    'profile.html',
+    'profile.html#settings'
+  ]);
+  const rawNext = (reqUrl.searchParams.get('next') || '').trim().replace(/^\/+/, '');
+  const safeNext = flow === 'customer' && ALLOWED_NEXT.has(rawNext) ? rawNext : '';
+
   const cookiePayload = JSON.stringify({
     flow,
     cv: codeVerifier,
     orig: reqUrl.origin,
-    at: Date.now()
+    at: Date.now(),
+    ...(safeNext ? { next: safeNext } : {})
   });
 
   const authUrl = new URL(`${getSupabaseUrl(env)}/auth/v1/authorize`);

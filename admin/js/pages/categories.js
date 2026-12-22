@@ -76,9 +76,10 @@
         saveBtn.addEventListener('click', async () => {
           const nameVal = box.querySelector('#cfName').value.trim();
           if (!nameVal) { UI.toast('Category name is required.', 'danger'); return; }
+          const slugVal = box.querySelector('#cfSlug').value.trim();
           const payload = {
             name: nameVal,
-            slug: box.querySelector('#cfSlug').value.trim(),
+            ...(slugVal ? { slug: slugVal } : {}),
             theme: box.querySelector('#cfTheme').value,
             description: box.querySelector('#cfDesc').value.trim()
           };

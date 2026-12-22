@@ -105,9 +105,66 @@
     if (p.stock_qty > 0) {
       badge.className = 'vdc-stock-badge in';
       badge.textContent = p.stock_qty <= 10 ? `Only ${p.stock_qty} left` : `In stock (${p.stock_qty})`;
+      const oldBtn = parentEl.querySelector('.vdc-notify-btn');
+      if (oldBtn) oldBtn.remove();
     } else {
       badge.className = 'vdc-stock-badge out';
       badge.textContent = 'Out of stock';
+      let notifyBtn = parentEl.querySelector('.vdc-notify-btn');
+      if (!notifyBtn && p.slug) {
+        notifyBtn = document.createElement('button');
+        notifyBtn.type = 'button';
+        notifyBtn.className = 'vdc-notify-btn';
+        notifyBtn.textContent = 'Notify Me';
+        notifyBtn.dataset.slug = p.slug;
+        notifyBtn.addEventListener('click', async (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          notifyBtn.disabled = true;
+          const prevLabel = notifyBtn.textContent;
+          notifyBtn.textContent = 'Saving...';
+          try {
+            const r = await fetch('/api/store/stock-alerts', {
+              method: 'POST',
+              credentials: 'include',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ slug: p.slug })
+            });
+            const d = await r.json().catch(() => ({}));
+            if (r.status === 401) {
+              notifyBtn.disabled = false;
+              notifyBtn.textContent = prevLabel;
+              if (typeof window.vadhanyaShowToast === 'function') {
+                window.vadhanyaShowToast({
+                  title: 'Sign in for Restock Alerts',
+                  message: 'Log in to get notified when ' + p.name + ' is back in stock.',
+                  href: 'login.html',
+                  tone: 'gold'
+                });
+              } else {
+                window.location.href = 'login.html';
+              }
+              return;
+            }
+            if (!r.ok) {
+              notifyBtn.disabled = false;
+              notifyBtn.textContent = prevLabel;
+              if (typeof window.vadhanyaShowToast === 'function') {
+                window.vadhanyaShowToast({ title: 'Restock Alert', message: d.error || 'Could not subscribe.', tone: 'danger' });
+              }
+              return;
+            }
+            notifyBtn.textContent = 'Alert Set ✓';
+            if (typeof window.vadhanyaShowToast === 'function') {
+              window.vadhanyaShowToast({ title: 'Back-in-Stock Alert Set', message: d.message || ('We will notify you when ' + p.name + ' returns.') });
+            }
+          } catch (_) {
+            notifyBtn.disabled = false;
+            notifyBtn.textContent = prevLabel;
+          }
+        });
+        badge.insertAdjacentElement('afterend', notifyBtn);
+      }
     }
   }
 

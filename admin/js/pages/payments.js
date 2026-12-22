@@ -129,7 +129,7 @@
             <p class="cell-muted" style="margin-bottom:10px">Verify only AFTER confirming the exact INR amount in your bank/UPI statement.</p>
             <textarea class="textarea" id="verNote" placeholder="Verification note (e.g. Matched HDFC bank statement)...">${UI.esc(p.verification_note || '')}</textarea>
             <div class="flex-center flex-wrap gap-10" style="margin-top:12px">
-              ${p.method === 'upi_manual' && p.payment_reference && p.status !== 'verified' ? `<button class="btn btn-primary btn-sm" data-va="verify">${icon('check-circle', 'lucide-sm')}Verify UPI Payment</button>` : ''}
+              ${p.method === 'upi_manual' && p.payment_reference && ['submitted', 'rejected'].includes(p.status) ? `<button class="btn btn-primary btn-sm" data-va="verify">${icon('check-circle', 'lucide-sm')}Verify UPI Payment</button>` : ''}
               ${p.method === 'upi_manual' && ['pending', 'submitted'].includes(p.status) ? `<button class="btn btn-danger btn-sm" data-va="reject">${icon('x', 'lucide-sm')}Reject Reference</button>` : ''}
               ${p.method === 'cod' && p.status === 'cod_pending' ? `<button class="btn btn-primary btn-sm" data-va="collect_cod">${icon('check', 'lucide-sm')}Mark COD Collected</button>` : ''}
               ${(p.status === 'verified' || p.status === 'cod_collected') ? `<button class="btn btn-danger btn-sm" data-va="refund">Record Refund</button>` : ''}
