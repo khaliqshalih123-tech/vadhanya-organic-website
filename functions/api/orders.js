@@ -99,7 +99,7 @@ export async function onRequestPost({ request, env }) {
       return json({ error: `Invalid cart item at position ${i + 1}.` }, 400);
     }
     const rawSlug = it.slug !== undefined ? it.slug : it.id;
-    const slug = rawSlug == null ? '' : (typeof rawSlug === 'string' ? rawSlug.trim() : null);
+    const slug = rawSlug == null ? '' : (typeof rawSlug === 'string' ? rawSlug.trim().toLowerCase() : null);
     const rawPid = it.product_id;
     const productId = rawPid == null ? '' : (typeof rawPid === 'string' ? rawPid.trim() : null);
 

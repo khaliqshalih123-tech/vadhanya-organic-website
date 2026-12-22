@@ -231,9 +231,9 @@
           showFormErr('');
           const nameVal = panel.querySelector('#pfName').value.trim();
           const skuVal = panel.querySelector('#pfSku').value.trim();
-          const priceRaw = panel.querySelector('#pfPrice').value;
+          const priceRaw = panel.querySelector('#pfPrice').value.trim();
           const priceVal = Number(priceRaw);
-          const mrpRaw = panel.querySelector('#pfMrp').value;
+          const mrpRaw = panel.querySelector('#pfMrp').value.trim();
           const mrpVal = mrpRaw === '' ? null : Number(mrpRaw);
           const stockRaw = panel.querySelector('#pfStock').value.trim();
           const threshRaw = panel.querySelector('#pfThresh').value.trim();
@@ -243,7 +243,7 @@
           const threshVal = Number(threshRaw);
 
           if (!nameVal) { showFormErr('Product name is required.'); return; }
-          if (!Number.isFinite(priceVal) || priceVal < 0) { showFormErr('Enter a valid non-negative sale price.'); return; }
+          if (priceRaw === '' || !Number.isFinite(priceVal) || priceVal < 0) { showFormErr('Enter a valid non-negative sale price.'); return; }
           if (mrpVal !== null && (!Number.isFinite(mrpVal) || mrpVal < 0)) { showFormErr('Enter a valid non-negative MRP.'); return; }
 
           const payload = {

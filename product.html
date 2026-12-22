@@ -31,10 +31,10 @@
     </style>
 </head>
 <body>
-    <header class="navbar">
+    <header class="header">
         <div class="logo"><a href="index.html"><img src="assets/cropped-vadhanya-logo-1-x-1-in-1-300x110.webp" alt="Vadhanya Logo"></a></div>
-        <div class="nav-right" style="display:flex;align-items:center;gap:12px;">
-            <a href="all-products.html" style="color:#1F5E3B;font-weight:600;text-decoration:none;font-size:0.9rem;">All Products</a>
+        <div class="header-icons">
+            <a href="all-products.html" style="color:#1F5E3B;font-weight:600;text-decoration:none;font-size:0.9rem;white-space:nowrap;">All Products</a>
             <button class="cart-btn-wrap" id="cartBtn" aria-label="Shopping Cart">🛒<span class="cart-badge">0</span></button>
             <a href="login.html" class="login-btn">Login</a>
         </div>
@@ -75,6 +75,7 @@
     </div>
 
     <script src="cart.js"></script>
+    <script src="store-reviews.js" data-vdn-rev="1"></script>
     <script>
         (async function () {
             const root = document.getElementById('pdRoot');

@@ -189,9 +189,9 @@
   global.VadhanyaReviews = { load };
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => {
-      if (document.getElementById('tab-reviews')) load();
+      if (getContainer()) load();
     });
-  } else if (document.getElementById('tab-reviews')) {
+  } else if (getContainer()) {
     load();
   }
 })(window);

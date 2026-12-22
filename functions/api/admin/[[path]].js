@@ -19,6 +19,20 @@ import {
 } from '../../_lib/supabase.js';
 
 const ALL_ROLES = ['owner', 'order_manager', 'inventory_staff', 'support'];
+const DECIMAL_NUM_RE = /^(?:\d+(?:\.\d+)?|\.\d+)$/;
+
+function parseStrictNonNegNumber(raw) {
+  if (typeof raw === 'number') {
+    return Number.isFinite(raw) && raw >= 0 ? (raw === 0 ? 0 : raw) : null;
+  }
+  if (typeof raw === 'string') {
+    const s = raw.trim();
+    if (!s || !DECIMAL_NUM_RE.test(s)) return null;
+    const n = Number(s);
+    return Number.isFinite(n) && n >= 0 ? (n === 0 ? 0 : n) : null;
+  }
+  return null;
+}
 
 function adminNotifFilter(admin) {
   const uid = encodeURIComponent(admin.user_id);
@@ -335,12 +349,13 @@ export async function onRequest(context) {
     if (method === 'POST') {
       const name = cleanText(body.name, 140);
       if (!name) return json({ error: 'Product name is required.' }, 400);
-      const priceVal = Number(body.price_inr);
-      if (!Number.isFinite(priceVal) || priceVal < 0) return json({ error: 'Valid non-negative sale price is required.' }, 400);
-      const mrpVal = body.mrp_inr === '' || body.mrp_inr == null ? null : Number(body.mrp_inr);
-      if (mrpVal !== null && (!Number.isFinite(mrpVal) || mrpVal < 0)) return json({ error: 'MRP must be a valid non-negative number.' }, 400);
-      const costVal = body.cost_inr === '' || body.cost_inr == null ? 0 : Number(body.cost_inr);
-      if (!Number.isFinite(costVal) || costVal < 0) return json({ error: 'Cost price must be a valid non-negative number.' }, 400);
+      const priceVal = parseStrictNonNegNumber(body.price_inr);
+      if (priceVal === null) return json({ error: 'Valid non-negative sale price is required.' }, 400);
+      const mrpEmpty = body.mrp_inr === undefined || body.mrp_inr === null || (typeof body.mrp_inr === 'string' && body.mrp_inr.trim() === '');
+      const mrpVal = mrpEmpty ? null : parseStrictNonNegNumber(body.mrp_inr);
+      if (!mrpEmpty && mrpVal === null) return json({ error: 'MRP must be a valid non-negative number.' }, 400);
+      const costVal = body.cost_inr === undefined ? 0 : parseStrictNonNegNumber(body.cost_inr);
+      if (costVal === null) return json({ error: 'Cost price must be a valid non-negative number.' }, 400);
       const initQty = body.quantity_on_hand === '' || body.quantity_on_hand == null ? 0 : parseNonNegInt(body.quantity_on_hand);
       if (initQty === null) return json({ error: 'Initial stock quantity must be a valid non-negative integer.' }, 400);
       const initThresh = body.low_stock_threshold === '' || body.low_stock_threshold == null ? 15 : parseNonNegInt(body.low_stock_threshold);
@@ -406,21 +421,21 @@ export async function onRequest(context) {
       if (body.description !== undefined) patch.description = cleanText(body.description, 1000);
       if (body.unit_label !== undefined) patch.unit_label = cleanText(body.unit_label, 60);
       if (body.price_inr !== undefined) {
-        const priceVal = Number(body.price_inr);
-        if (!Number.isFinite(priceVal) || priceVal < 0) return json({ error: 'Sale price must be a valid non-negative number.' }, 400);
+        const priceVal = parseStrictNonNegNumber(body.price_inr);
+        if (priceVal === null) return json({ error: 'Sale price must be a valid non-negative number.' }, 400);
         patch.price_inr = priceVal;
       }
       if (body.mrp_inr !== undefined) {
-        if (body.mrp_inr === '' || body.mrp_inr == null) patch.mrp_inr = null;
+        if (body.mrp_inr === null || (typeof body.mrp_inr === 'string' && body.mrp_inr.trim() === '')) patch.mrp_inr = null;
         else {
-          const mrpVal = Number(body.mrp_inr);
-          if (!Number.isFinite(mrpVal) || mrpVal < 0) return json({ error: 'MRP must be a valid non-negative number.' }, 400);
+          const mrpVal = parseStrictNonNegNumber(body.mrp_inr);
+          if (mrpVal === null) return json({ error: 'MRP must be a valid non-negative number.' }, 400);
           patch.mrp_inr = mrpVal;
         }
       }
       if (body.cost_inr !== undefined) {
-        const costVal = body.cost_inr === '' || body.cost_inr == null ? 0 : Number(body.cost_inr);
-        if (!Number.isFinite(costVal) || costVal < 0) return json({ error: 'Cost price must be a valid non-negative number.' }, 400);
+        const costVal = parseStrictNonNegNumber(body.cost_inr);
+        if (costVal === null) return json({ error: 'Cost price must be a valid non-negative number.' }, 400);
         patch.cost_inr = costVal;
       }
       if (body.tags !== undefined) patch.tags = Array.isArray(body.tags) ? body.tags.map(t => cleanText(t, 32)).filter(Boolean) : [];
@@ -804,13 +819,14 @@ export async function onRequest(context) {
       const code = cleanText(body.code, 40).toUpperCase().replace(/[^A-Z0-9_-]/g, '');
       if (!code) return json({ error: 'Coupon code is required.' }, 400);
       const offerType = ['percentage', 'fixed', 'free_shipping'].includes(body.offer_type) ? body.offer_type : 'percentage';
-      const valNum = body.value_num === '' || body.value_num == null ? 0 : Number(body.value_num);
-      if (!Number.isFinite(valNum) || valNum < 0) return json({ error: 'Offer value must be a valid non-negative number.' }, 400);
+      const valNum = body.value_num === undefined ? 0 : parseStrictNonNegNumber(body.value_num);
+      if (valNum === null) return json({ error: 'Offer value must be a valid non-negative number.' }, 400);
+      if (offerType !== 'free_shipping' && valNum <= 0) return json({ error: 'Discount value must be greater than 0 for percentage and fixed coupons.' }, 400);
       if (offerType === 'percentage' && valNum > 100) return json({ error: 'Percentage discount cannot exceed 100%.' }, 400);
-      const minOrder = body.min_order_inr === '' || body.min_order_inr == null ? 0 : Number(body.min_order_inr);
-      if (!Number.isFinite(minOrder) || minOrder < 0) return json({ error: 'Minimum order amount must be a valid non-negative number.' }, 400);
-      const usageLimit = body.usage_limit === '' || body.usage_limit == null ? 100 : Number(body.usage_limit);
-      if (!Number.isInteger(usageLimit) || usageLimit < 0 || usageLimit > 1000000) return json({ error: 'Usage limit must be a valid non-negative integer.' }, 400);
+      const minOrder = body.min_order_inr === undefined ? 0 : parseStrictNonNegNumber(body.min_order_inr);
+      if (minOrder === null) return json({ error: 'Minimum order amount must be a valid non-negative number.' }, 400);
+      const usageLimit = body.usage_limit === undefined ? 100 : parseStrictNonNegNumber(body.usage_limit);
+      if (usageLimit === null || !Number.isInteger(usageLimit) || usageLimit > 1000000) return json({ error: 'Usage limit must be a valid non-negative integer.' }, 400);
       const startsAt = body.starts_at ? cleanText(body.starts_at, 10) : new Date().toISOString().slice(0, 10);
       if (!DATE_RE.test(startsAt)) return json({ error: 'Start date must be YYYY-MM-DD.' }, 400);
       const endsAt = body.ends_at ? cleanText(body.ends_at, 10) : null;
@@ -838,28 +854,39 @@ export async function onRequest(context) {
       if (body.is_active !== undefined) patch.is_active = Boolean(body.is_active);
       if (body.title !== undefined) patch.title = cleanText(body.title, 120);
       if (body.description !== undefined) patch.description = cleanText(body.description, 400);
+      if (body.offer_type !== undefined) {
+        if (!['percentage', 'fixed', 'free_shipping'].includes(body.offer_type)) {
+          return json({ error: 'Offer type must be percentage, fixed, or free_shipping.' }, 400);
+        }
+        patch.offer_type = body.offer_type;
+      }
       let existingOffer = null;
-      if (body.value_num !== undefined || body.ends_at !== undefined) {
-        const exRes = await supabaseService(env, `/rest/v1/offers?id=eq.${encodeURIComponent(id)}&select=id,offer_type,starts_at&limit=1`);
+      if (body.offer_type !== undefined || body.value_num !== undefined || body.ends_at !== undefined) {
+        const exRes = await supabaseService(env, `/rest/v1/offers?id=eq.${encodeURIComponent(id)}&select=id,offer_type,value_num,starts_at&limit=1`);
         if (!exRes.ok) return json({ error: 'Failed to load offer for validation.' }, 502);
         if (!Array.isArray(exRes.data) || !exRes.data.length) return json({ error: 'Offer not found.' }, 404);
         existingOffer = exRes.data[0];
       }
       if (body.value_num !== undefined) {
-        const valNum = Number(body.value_num);
-        if (!Number.isFinite(valNum) || valNum < 0) return json({ error: 'Offer value must be a valid non-negative number.' }, 400);
-        const effType = existingOffer ? existingOffer.offer_type : body.offer_type;
-        if (effType === 'percentage' && valNum > 100) return json({ error: 'Percentage discount cannot exceed 100%.' }, 400);
+        const valNum = parseStrictNonNegNumber(body.value_num);
+        if (valNum === null) return json({ error: 'Offer value must be a valid non-negative number.' }, 400);
         patch.value_num = valNum;
       }
+      if (body.offer_type !== undefined || body.value_num !== undefined) {
+        const effType = patch.offer_type !== undefined ? patch.offer_type : existingOffer.offer_type;
+        const effVal = patch.value_num !== undefined ? patch.value_num : parseStrictNonNegNumber(existingOffer.value_num);
+        if (effVal === null) return json({ error: 'Offer value must be a valid non-negative number.' }, 400);
+        if (effType !== 'free_shipping' && effVal <= 0) return json({ error: 'Discount value must be greater than 0 for percentage and fixed coupons.' }, 400);
+        if (effType === 'percentage' && effVal > 100) return json({ error: 'Percentage discount cannot exceed 100%.' }, 400);
+      }
       if (body.min_order_inr !== undefined) {
-        const minOrder = Number(body.min_order_inr);
-        if (!Number.isFinite(minOrder) || minOrder < 0) return json({ error: 'Minimum order amount must be a valid non-negative number.' }, 400);
+        const minOrder = parseStrictNonNegNumber(body.min_order_inr);
+        if (minOrder === null) return json({ error: 'Minimum order amount must be a valid non-negative number.' }, 400);
         patch.min_order_inr = minOrder;
       }
       if (body.usage_limit !== undefined) {
-        const usageLimit = Number(body.usage_limit);
-        if (!Number.isInteger(usageLimit) || usageLimit < 0 || usageLimit > 1000000) return json({ error: 'Usage limit must be a valid non-negative integer.' }, 400);
+        const usageLimit = parseStrictNonNegNumber(body.usage_limit);
+        if (usageLimit === null || !Number.isInteger(usageLimit) || usageLimit > 1000000) return json({ error: 'Usage limit must be a valid non-negative integer.' }, 400);
         patch.usage_limit = usageLimit;
       }
       if (body.ends_at !== undefined) {
@@ -1058,9 +1085,9 @@ export async function onRequest(context) {
           qr_url: qrUrl
         };
       } else if (key === 'shipping_rules') {
-        const freeRaw = raw.free_shipping_threshold_inr === '' || raw.free_shipping_threshold_inr == null ? 0 : Number(raw.free_shipping_threshold_inr);
-        const flatRaw = raw.flat_shipping_inr === '' || raw.flat_shipping_inr == null ? 0 : Number(raw.flat_shipping_inr);
-        if (!Number.isFinite(freeRaw) || freeRaw < 0 || !Number.isFinite(flatRaw) || flatRaw < 0) {
+        const freeRaw = parseStrictNonNegNumber(raw.free_shipping_threshold_inr);
+        const flatRaw = parseStrictNonNegNumber(raw.flat_shipping_inr);
+        if (freeRaw === null || flatRaw === null) {
           return json({ error: 'Shipping values must be valid non-negative numbers.' }, 400);
         }
         val = {

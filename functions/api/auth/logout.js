@@ -24,7 +24,9 @@ export async function onRequestPost({ request, env }) {
   }
   const headers = new Headers({
     'Content-Type': 'application/json; charset=utf-8',
-    'Cache-Control': 'no-store'
+    'Cache-Control': 'no-store',
+    'X-Content-Type-Options': 'nosniff',
+    'X-Robots-Tag': 'noindex, nofollow'
   });
   headers.append('Set-Cookie', clearCookie(ADMIN_COOKIE, request));
   headers.append('Set-Cookie', clearCookie(CUST_COOKIE, request));

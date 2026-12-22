@@ -9,8 +9,32 @@
    ========================================================================== */
 let cart = [];
 try {
-    cart = JSON.parse(localStorage.getItem('vadhanyaCart')) || [];
-    if (!Array.isArray(cart)) cart = [];
+    const rawCart = JSON.parse(localStorage.getItem('vadhanyaCart')) || [];
+    if (Array.isArray(rawCart)) {
+        cart = rawCart.reduce((acc, it) => {
+            if (!it || typeof it !== 'object' || Array.isArray(it)) return acc;
+            const id = String(it.id || '').trim().toLowerCase();
+            const qty = Math.floor(Number(it.qty));
+            const price = Number(it.price);
+            if (!id || !/^[a-z0-9-]+$/.test(id)) return acc;
+            if (!Number.isInteger(qty) || qty < 1) return acc;
+            if (!Number.isFinite(price) || price < 0) return acc;
+            const clampedQty = Math.min(100, qty);
+            const existing = acc.find(x => x.id === id);
+            if (existing) {
+                existing.qty = Math.min(100, existing.qty + clampedQty);
+            } else {
+                acc.push({
+                    id,
+                    name: String(it.name || 'Product').slice(0, 140),
+                    price,
+                    img: String(it.img || ''),
+                    qty: clampedQty
+                });
+            }
+            return acc;
+        }, []);
+    }
 } catch (_) {
     cart = [];
 }
@@ -57,13 +81,20 @@ function updateCartBadge() {
 }
 
 function addToCart(name, price, img, id, qty) {
-    qty = Math.max(1, parseInt(qty, 10) || 1);
+    qty = Math.max(1, Math.min(100, parseInt(qty, 10) || 1));
     const cleanId = String(id || name).toLowerCase().replace(/[^a-z0-9-]+/g, '-');
     const existing = cart.find(i => i.id === cleanId);
     if (existing) {
-        existing.qty += qty;
+        existing.qty = Math.min(100, existing.qty + qty);
     } else {
-        cart.push({ id: cleanId, name: String(name || 'Product'), price: Number(price) || 0, img: String(img || ''), qty });
+        const priceInvalid = (typeof price !== 'number' && typeof price !== 'string')
+            || (typeof price === 'string' && price.trim() === '');
+        const parsedPrice = priceInvalid ? NaN : Number(price);
+        if (!Number.isFinite(parsedPrice) || parsedPrice < 0) {
+            showToast('Unable to add item: invalid price.');
+            return;
+        }
+        cart.push({ id: cleanId, name: String(name || 'Product'), price: parsedPrice, img: String(img || ''), qty });
     }
     clearAppliedCoupon();
     saveCart();
@@ -78,13 +109,19 @@ function removeFromCart(id) {
 }
 
 function updateQty(id, delta) {
+    if (!Number.isInteger(delta)) return;
     const item = cart.find(i => i.id === id);
     if (!item) return;
-    item.qty += delta;
-    if (item.qty < 1) {
+    const nextQty = item.qty + delta;
+    if (nextQty < 1) {
         removeFromCart(id);
         return;
     }
+    if (nextQty > 100) {
+        showToast('Maximum 100 units per item.');
+        return;
+    }
+    item.qty = nextQty;
     clearAppliedCoupon();
     saveCart();
     renderCart();
@@ -183,26 +220,64 @@ function showToast(msg) {
     setTimeout(() => { t.classList.remove('show'); setTimeout(() => t.remove(), 400); }, 2500);
 }
 
+let paymentConfigPromise = null;
+
 async function loadPaymentConfig() {
     if (paymentConfigLoaded) return paymentConfig;
-    try {
-        const res = await fetch('/api/store/payment-config', { credentials: 'same-origin' });
-        if (res.ok) {
-            paymentConfig = await res.json();
-            paymentConfigLoaded = true;
-            return paymentConfig;
-        }
-    } catch (_) { /* static local preview without Functions */ }
-    paymentConfig = {
-        configured: false,
-        cod_enabled: true,
-        upi_enabled: false,
-        upi_id: '',
-        payee_name: 'Vadhanya Organic Farm',
-        upi_instructions: 'Online checkout backend is not connected yet. Configure Supabase & Cloudflare Pages env vars to enable Manual UPI & real orders.',
-        qr_url: ''
-    };
-    return paymentConfig;
+    if (paymentConfigPromise) return paymentConfigPromise;
+    paymentConfigPromise = (async () => {
+        try {
+            const res = await fetch('/api/store/payment-config', { credentials: 'same-origin' });
+            if (res.ok) {
+                const data = await res.json().catch(() => null);
+                if (data && typeof data === 'object' && !Array.isArray(data)) {
+                    paymentConfig = data;
+                    paymentConfigLoaded = true;
+                    return paymentConfig;
+                }
+            }
+        } catch (_) { /* static local preview without Functions */ }
+        paymentConfig = {
+            configured: false,
+            cod_enabled: true,
+            upi_enabled: false,
+            upi_id: '',
+            payee_name: 'Vadhanya Organic Farm',
+            upi_instructions: 'Online checkout backend is not connected yet. Configure Supabase & Cloudflare Pages env vars to enable Manual UPI & real orders.',
+            qr_url: ''
+        };
+        return paymentConfig;
+    })().finally(() => { paymentConfigPromise = null; });
+    return paymentConfigPromise;
+}
+
+function formatShippingLabel(cfg) {
+    if (!cfg || typeof cfg !== 'object' || Array.isArray(cfg) || cfg.configured !== true) {
+        return 'Shipping calculated at checkout';
+    }
+    const raw = cfg.free_shipping_threshold_inr;
+    let threshold = NaN;
+    if (typeof raw === 'number') {
+        threshold = raw;
+    } else if (typeof raw === 'string') {
+        const s = raw.trim();
+        if (s && /^(?:\d+(?:\.\d+)?|\.\d+)$/.test(s)) threshold = Number(s);
+    }
+    if (!Number.isFinite(threshold) || threshold < 0) {
+        return 'Shipping calculated at checkout';
+    }
+    if (threshold === 0) {
+        return 'Free Shipping';
+    }
+    const formatted = Number.isInteger(threshold) ? String(threshold) : threshold.toFixed(2);
+    return 'Free Shipping on orders ₹' + formatted + '+';
+}
+
+function updateShippingBadges(cfg) {
+    const nodes = document.querySelectorAll('.pd-free');
+    if (!nodes.length) return;
+    const text = formatShippingLabel(cfg);
+    nodes.forEach(el => { el.textContent = text; });
 }
 
 function setPaymentOptionState(radioEl, enabled) {
@@ -550,12 +625,14 @@ async function placeOrder() {
     const addrEl = document.getElementById('ckAddr');
     const name = nameEl ? nameEl.value.trim() : '';
     const phoneRaw = phoneEl ? phoneEl.value.trim() : '';
-    const phone = phoneRaw.replace(/\D/g, '').slice(-10);
+    const phoneDigits = phoneRaw.replace(/[\s\-()]/g, '');
+    const phoneMatch = phoneDigits.match(/^(?:\+?91|0)?([6-9]\d{9})$/);
+    const phone = phoneMatch ? phoneMatch[1] : '';
     const addr = addrEl ? addrEl.value.trim() : '';
 
     if (!cart.length) { setCheckoutError('Your cart is empty.'); return; }
     if (name.length < 2) { setCheckoutError('Please enter your full name.'); return; }
-    if (!/^[6-9]\d{9}$/.test(phone)) { setCheckoutError('Please enter a valid 10-digit Indian mobile number.'); return; }
+    if (!phone) { setCheckoutError('Please enter a valid 10-digit Indian mobile number.'); return; }
     if (addr.length < 6) { setCheckoutError('Please enter your complete delivery address.'); return; }
 
     const cfg = paymentConfigLoaded ? paymentConfig : await loadPaymentConfig();
@@ -1047,6 +1124,9 @@ document.addEventListener('DOMContentLoaded', () => {
         if (e.target === cartOverlay && (!ck || !ck.classList.contains('active'))) closeCart();
     });
     document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeCart(); closeConfirm(); } });
+    if (window.location.protocol !== 'file:' && document.querySelector('.pd-free')) {
+        loadPaymentConfig().then(updateShippingBadges);
+    }
     if (window.location.protocol !== 'file:' && !window.vadhanyaCatalog && !document.querySelector('script[data-vdc-cat]')) {
         const sc = document.createElement('script');
         sc.src = 'store-catalog.js';

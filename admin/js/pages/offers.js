@@ -97,10 +97,11 @@
           const valRaw = box.querySelector('#oVal').value.trim();
           const minRaw = box.querySelector('#oMin').value.trim();
           const limRaw = box.querySelector('#oLim').value.trim();
-          const valNum = valRaw === '' ? 0 : Number(valRaw);
+          const valNum = offerType === 'free_shipping' && valRaw === '' ? 0 : Number(valRaw);
           const minNum = minRaw === '' ? 0 : Number(minRaw);
           const limNum = limRaw === '' ? 100 : Number(limRaw);
           if (!code) { UI.toast('Coupon code is required.', 'danger'); return; }
+          if (offerType !== 'free_shipping' && (valRaw === '' || !Number.isFinite(valNum) || valNum <= 0)) { UI.toast('Discount value must be greater than 0 for percentage and fixed coupons.', 'danger'); return; }
           if (!Number.isFinite(valNum) || valNum < 0) { UI.toast('Offer value must be a valid non-negative number.', 'danger'); return; }
           if (offerType === 'percentage' && valNum > 100) { UI.toast('Percentage discount cannot exceed 100%.', 'danger'); return; }
           if (!Number.isFinite(minNum) || minNum < 0) { UI.toast('Minimum order must be non-negative.', 'danger'); return; }

@@ -465,6 +465,33 @@
     if (ev.key === 'vadhanyaCatalogUpdatedAt') refreshCatalog();
   });
 
+  // Wire pincode input validation on product detail pages (no fabricated courier ETA)
+  const pinBox = document.querySelector('.pd-pincode');
+  if (pinBox && !pinBox.dataset.vdcBound) {
+    pinBox.dataset.vdcBound = '1';
+    const pinInp = pinBox.querySelector('input');
+    const pinBtn = pinBox.querySelector('button');
+    if (pinInp && pinBtn) {
+      const msgEl = document.createElement('div');
+      msgEl.className = 'pd-pin-msg';
+      msgEl.style.cssText = 'font-size:0.78rem;margin:-14px 0 18px;line-height:1.45;';
+      pinBox.insertAdjacentElement('afterend', msgEl);
+      const checkPin = () => {
+        const val = pinInp.value.trim();
+        if (!/^[1-9]\d{5}$/.test(val)) {
+          msgEl.textContent = 'Please enter a valid 6-digit Indian PIN code.';
+          msgEl.style.color = '#9c3428';
+          return;
+        }
+        msgEl.textContent = 'PIN code ' + val + ' format looks valid. Delivery availability is confirmed when we review your order.';
+        msgEl.style.color = '#1F5E3B';
+      };
+      pinBtn.type = 'button';
+      pinBtn.addEventListener('click', checkPin);
+      pinInp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); checkPin(); } });
+    }
+  }
+
   // Load verified-buyer reviews widget strictly on product detail pages
   const curPg = pageName();
   if (

@@ -54,7 +54,7 @@ export async function onRequestPost({ request, env }) {
       return json({ valid: false, error: 'Invalid cart item.' }, 400);
     }
     const rawSlug = it.slug !== undefined ? it.slug : it.id;
-    const slug = rawSlug == null ? '' : (typeof rawSlug === 'string' ? rawSlug.trim() : null);
+    const slug = rawSlug == null ? '' : (typeof rawSlug === 'string' ? rawSlug.trim().toLowerCase() : null);
     const productId = it.product_id == null ? '' : (typeof it.product_id === 'string' ? it.product_id.trim() : null);
     const qty = parsePosInt(it.quantity !== undefined ? it.quantity : it.qty);
     if (slug === null || (slug !== '' && (slug.length > 120 || !SLUG_RE.test(slug)))) {
