@@ -60,9 +60,9 @@
               <div class="detail-box-title">UPI QR Code Image (Supabase Storage: store-assets)</div>
               <div class="flex-center flex-wrap gap-12">
                 ${pay.qr_url && String(pay.qr_url).startsWith('https://') ? `<img src="${UI.esc(pay.qr_url)}" alt="Configured UPI QR" id="qrPreviewImg" style="width:120px;height:120px;object-fit:contain;border-radius:10px;border:1px solid var(--cream-300);background:#fff;padding:6px">` : `<div id="qrPreviewPlaceholder" class="prod-thumb lg oils">${icon('wallet', 'lucide-lg')}</div>`}
-                <div style="flex:1;min-width:200px">
+                <div style="flex:1 1 200px;min-width:0;max-width:100%">
                   <input class="input" id="stQrUrl" placeholder="Uploaded QR URL appears here" value="${UI.esc(pay.qr_url || '')}" ${isOwner ? '' : 'disabled'}>
-                  ${isOwner ? `<div class="flex-center gap-10" style="margin-top:8px"><input type="file" id="qrFileInput" accept="image/png,image/jpeg,image/webp" style="font-size:0.78rem"><button type="button" class="btn btn-sage btn-xs" id="qrUploadBtn">${icon('upload', 'lucide-sm', 13)}Upload QR</button></div>` : ''}
+                  ${isOwner ? `<div class="flex-center flex-wrap gap-10" style="margin-top:8px"><input type="file" id="qrFileInput" accept="image/png,image/jpeg,image/webp" style="font-size:0.78rem;max-width:100%;min-width:0;flex:1 1 180px"><button type="button" class="btn btn-sage btn-xs" id="qrUploadBtn">${icon('upload', 'lucide-sm', 13)}Upload QR</button></div>` : ''}
                   <div class="field-hint" style="margin-top:4px">PNG, JPEG, or WebP · Max 2 MB · Validated server-side.</div>
                 </div>
               </div>

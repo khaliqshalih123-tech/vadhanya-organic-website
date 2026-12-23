@@ -107,9 +107,22 @@
     return m[theme] || 'leaf';
   }
 
+  function resolveAssetUrl(url = '') {
+    const raw = String(url || '').trim();
+    if (!raw) return '';
+    if (raw.startsWith('https://')) return raw;
+    if (raw.startsWith('/assets/')) return raw;
+    if (raw.startsWith('assets/')) {
+      if (!isFile) return '/' + raw;
+      return (/\/admin\/[^/]+\//.test(window.location.pathname) ? '../../' : '../') + raw;
+    }
+    return '';
+  }
+
   function prodThumb(theme, cls = '', imgUrl = '') {
-    if (imgUrl && (imgUrl.startsWith('https://') || imgUrl.startsWith('assets/') || imgUrl.startsWith('/assets/'))) {
-      return `<div class="prod-thumb ${esc(theme || 'health')} ${cls}" style="overflow:hidden;padding:0"><img src="${esc(imgUrl)}" alt="" style="width:100%;height:100%;object-fit:cover"></div>`;
+    const resolved = resolveAssetUrl(imgUrl);
+    if (resolved) {
+      return `<div class="prod-thumb ${esc(theme || 'health')} ${cls}" style="overflow:hidden;padding:0"><img src="${esc(resolved)}" alt="" loading="lazy" decoding="async" style="width:100%;height:100%;object-fit:cover"></div>`;
     }
     return `<div class="prod-thumb ${esc(theme || 'health')} ${cls}">${icon(catIcon(theme), cls.includes('lg') ? 'lucide-lg' : '')}</div>`;
   }
@@ -968,6 +981,7 @@
     renderBackendRequired,
     routeHref,
     storefrontHref,
+    resolveAssetUrl,
     esc,
     fmtINR,
     fmtDate,

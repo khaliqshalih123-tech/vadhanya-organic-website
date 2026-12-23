@@ -194,10 +194,7 @@
       card.style.display = '';
       if (h3) h3.textContent = p.name;
       const liveImg = safeImg(p.image_url);
-      if (img) {
-        if (liveImg) img.src = liveImg;
-        img.alt = p.name;
-      }
+      applyLiveImg(img, liveImg, p.name);
       const priceEl = card.querySelector('.bs-price');
       if (priceEl) {
         const pct = savePct(p.price_inr, p.mrp_inr);
@@ -236,10 +233,7 @@
       card.dataset.vdcSlug = p.slug;
       if (h3) h3.textContent = p.name;
       const liveImg = safeImg(p.image_url);
-      if (img) {
-        if (liveImg) img.src = liveImg;
-        img.alt = p.name;
-      }
+      applyLiveImg(img, liveImg, p.name);
       if (priceRow) {
         priceRow.innerHTML =
           (p.mrp_inr && p.mrp_inr > p.price_inr ? '<span class="orig">' + esc(fmtPrice(p.mrp_inr)) + '</span> ' : '') +
@@ -330,10 +324,7 @@
       const desc = card.querySelector('.desc');
       if (desc && p.description) desc.textContent = p.description;
       const liveImg = safeImg(p.image_url);
-      if (img) {
-        if (liveImg) img.src = liveImg;
-        img.alt = p.name;
-      }
+      applyLiveImg(img, liveImg, p.name);
       const priceWrap = card.querySelector('.price-wrap');
       if (priceWrap) {
         priceWrap.innerHTML =
@@ -396,6 +387,17 @@
     }
   }
 
+  function applyLiveImg(img, liveImg, altText) {
+    if (!img) return;
+    if (liveImg) {
+      if (img.parentElement && img.parentElement.tagName === 'PICTURE') {
+        img.parentElement.querySelectorAll('source').forEach(s => s.remove());
+      }
+      img.src = liveImg;
+    }
+    if (altText) img.alt = altText;
+  }
+
   function hydrateDetailPage() {
     const pg = pageName();
     let slug = DEDICATED_PAGES[pg] || '';
@@ -441,10 +443,7 @@
       setStockBadge(document.querySelector('.pd-info'), p, priceRow);
     }
     const liveImg = safeImg(p.image_url);
-    if (img) {
-      if (liveImg) img.src = liveImg;
-      img.alt = p.name;
-    }
+    applyLiveImg(img, liveImg, p.name);
 
     if (addBtn && !addBtn.dataset.vdcBound) {
       addBtn.dataset.vdcBound = '1';

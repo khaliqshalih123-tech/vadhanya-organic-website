@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="icon" type="image/png" href="favicon.png">
     <title>Groundnut Oil - Vadhanya</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
     <style>
@@ -14,21 +16,21 @@
         .pd-wrap { max-width: 1100px; margin: 100px auto 60px; padding: 0 5%; display: flex; gap: 50px; align-items: flex-start; }
         .pd-gallery { flex: 1; max-width: 480px; position: sticky; top: 90px; }
         .pd-gallery img { width: 100%; border-radius: 20px; box-shadow: 0 8px 30px rgba(0,0,0,0.08); }
-        .pd-info { flex: 1; max-width: 520px; }
-        .pd-info .pd-cat { font-size: 0.75rem; font-weight: 600; color: #b8956a; text-transform: uppercase; letter-spacing: 0.8px; }
+        .pd-info { flex: 1; max-width: 520px; min-width: 0; }
+        .pd-info .pd-cat { font-size: 0.75rem; font-weight: 600; color: #8c6b42; text-transform: uppercase; letter-spacing: 0.8px; }
         .pd-info h1 { font-size: 1.8rem; font-weight: 700; color: #4e342e; margin: 6px 0 10px; }
         .pd-price-row { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
-        .pd-price-row .orig { font-size: 1rem; color: #ccc; text-decoration: line-through; }
-        .pd-price-row .sale { font-size: 1.5rem; font-weight: 700; color: #8d6e3f; }
-        .pd-free { font-size: 0.85rem; color: #2e7d32; font-weight: 500; margin-bottom: 16px; }
-        .pd-desc { font-size: 0.92rem; line-height: 1.7; color: #666; margin-bottom: 24px; }
+        .pd-price-row .orig { font-size: 1rem; color: #756d65; text-decoration: line-through; }
+        .pd-price-row .sale { font-size: 1.5rem; font-weight: 700; color: #7a5c30; }
+        .pd-free { font-size: 0.85rem; color: #1F5E3B; font-weight: 500; margin-bottom: 16px; }
+        .pd-desc { font-size: 0.92rem; line-height: 1.7; color: #544c46; margin-bottom: 24px; }
         .pd-qty { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
         .pd-qty label { font-weight: 600; font-size: 0.9rem; color: #4e342e; }
-        .pd-qty select { padding: 8px 16px; border: 2px solid #e0d5c8; border-radius: 10px; font-size: 0.9rem; font-family: 'Poppins', sans-serif; background: #fff; outline: none; cursor: pointer; }
+        .pd-qty select { padding: 8px 16px; border: 2px solid #e0d5c8; border-radius: 10px; font-size: 0.9rem; font-family: 'Poppins', sans-serif; background: #fff; outline: none; cursor: pointer; min-height: 40px; }
         .pd-qty select:focus { border-color: #8d6e3f; }
         .pd-add-cart { display: inline-block; text-decoration: none; background: #8d6e3f; color: #fff; padding: 14px 40px; border-radius: 30px; font-weight: 600; font-size: 0.95rem; font-family: 'Poppins', sans-serif; transition: background 0.3s, transform 0.2s; border: none; cursor: pointer; }
         .pd-add-cart:hover { background: #6d4f2f; transform: translateY(-2px); }
-        .pd-meta { margin-top: 20px; font-size: 0.85rem; color: #999; }
+        .pd-meta { margin-top: 20px; font-size: 0.85rem; color: #6c635a; }
         .pd-meta span { font-weight: 600; color: #4e342e; }
         .pd-pincode { display: flex; gap: 10px; margin: 16px 0 24px; }
         .pd-pincode input { flex: 1; padding: 10px 16px; border: 2px solid #e0d5c8; border-radius: 10px; font-size: 0.85rem; font-family: 'Poppins', sans-serif; outline: none; max-width: 180px; }
@@ -38,13 +40,13 @@
 
         .pd-tabs { max-width: 1100px; margin: 0 auto 60px; padding: 0 5%; }
         .pd-tab-links { display: flex; gap: 30px; border-bottom: 2px solid #e8e0d8; padding-bottom: 12px; margin-bottom: 24px; }
-        .pd-tab-links a { text-decoration: none; font-size: 0.95rem; font-weight: 600; color: #bbb; transition: color 0.3s; cursor: pointer; }
-        .pd-tab-links a.active, .pd-tab-links a:hover { color: #8d6e3f; }
+        .pd-tab-links a { text-decoration: none; font-size: 0.95rem; font-weight: 600; color: #6e645b; transition: color 0.3s; cursor: pointer; }
+        .pd-tab-links a.active, .pd-tab-links a:hover { color: #7a5c30; }
         .pd-tab-content { display: none; }
         .pd-tab-content.active { display: block; }
-        .pd-tab-content p { font-size: 0.9rem; line-height: 1.8; color: #666; }
+        .pd-tab-content p { font-size: 0.9rem; line-height: 1.8; color: #544c46; }
         .pd-tab-content ul { list-style: none; padding: 0; margin-top: 12px; }
-        .pd-tab-content ul li { padding: 8px 0 8px 24px; position: relative; font-size: 0.9rem; color: #555; }
+        .pd-tab-content ul li { padding: 8px 0 8px 24px; position: relative; font-size: 0.9rem; color: #4a423b; }
         .pd-tab-content ul li::before { content: '✓'; position: absolute; left: 0; color: #8d6e3f; font-weight: 700; }
 
         .related { max-width: 1100px; margin: 0 auto 80px; padding: 0 5%; }
@@ -56,15 +58,15 @@
         .rel-img img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.4s; }
         .rel-card:hover .rel-img img { transform: scale(1.08); }
         .rel-info { padding: 14px 16px 18px; }
-        .rel-info .rel-cat { font-size: 0.7rem; color: #b8956a; text-transform: uppercase; letter-spacing: 0.5px; }
+        .rel-info .rel-cat { font-size: 0.7rem; color: #8c6b42; text-transform: uppercase; letter-spacing: 0.5px; }
         .rel-info h3 { font-size: 0.9rem; font-weight: 600; color: #4e342e; margin: 2px 0 6px; }
         .rel-price-row { display: flex; align-items: center; gap: 6px; }
-        .rel-price-row .orig { font-size: 0.8rem; color: #ccc; text-decoration: line-through; }
-        .rel-price-row .sale { font-size: 1rem; font-weight: 700; color: #8d6e3f; }
+        .rel-price-row .orig { font-size: 0.8rem; color: #756d65; text-decoration: line-through; }
+        .rel-price-row .sale { font-size: 1rem; font-weight: 700; color: #7a5c30; }
         .rel-add { display: inline-block; margin-top: 8px; background: #8d6e3f; color: #fff; padding: 6px 16px; border-radius: 25px; font-size: 0.75rem; font-weight: 600; font-family: 'Poppins', sans-serif; transition: background 0.3s; }
         .rel-add:hover { background: #6d4f2f; }
 
-        .back-link { display: inline-block; margin-bottom: 20px; color: #8d6e3f; text-decoration: none; font-size: 0.88rem; font-weight: 500; }
+        .back-link { display: inline-block; margin-bottom: 20px; color: #7a5c30; text-decoration: none; font-size: 0.88rem; font-weight: 500; }
         .back-link:hover { text-decoration: underline; }
 
         @media (max-width: 768px) {
@@ -86,6 +88,9 @@
             .pd-tab-links { gap: 14px; flex-wrap: wrap; }
             .pd-tab-links a { font-size: 0.85rem; }
             .related { padding-bottom: 50px; }
+        }
+        @media (max-width: 420px) {
+            .related-grid { grid-template-columns: 1fr; }
         }
     </style>
   <meta name="theme-color" content="#1F5E3B">
@@ -197,7 +202,7 @@
         <h2>Related Products</h2>
         <div class="related-grid">
             <a href="product-pure-cow-ghee.html" class="rel-card">
-                <div class="rel-img"><img src="assets/vadhanya-organic-farm-ghee-.webp" alt="Pure Cow Ghee"></div>
+                <div class="rel-img"><img src="assets/vadhanya-organic-farm-ghee-.webp" alt="Pure Cow Ghee" width="1600" height="1600" loading="lazy" decoding="async"></div>
                 <div class="rel-info">
                     <span class="rel-cat">Traditional Oils</span>
                     <h3>Pure Cow Ghee</h3>
@@ -209,7 +214,7 @@
                 </div>
             </a>
             <a href="product-coconut-oil.html" class="rel-card">
-                <div class="rel-img"><img src="assets/oil2.webp" alt="Natural Coconut Oil"></div>
+                <div class="rel-img"><img src="assets/oil2.webp" alt="Natural Coconut Oil" width="300" height="300" loading="lazy" decoding="async"></div>
                 <div class="rel-info">
                     <span class="rel-cat">Cold Pressed Oils</span>
                     <h3>Natural Coconut Oil</h3>

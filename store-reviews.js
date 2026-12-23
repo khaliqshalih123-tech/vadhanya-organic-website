@@ -125,18 +125,18 @@
       ? `<form id="vdnRevForm" style="margin-top:18px;padding:16px;border:1px solid #e4dfd3;border-radius:12px;background:#fcfaf5">
           <h3 style="font-size:0.95rem;color:#1a3a1a;margin:0 0 6px">Write a Verified Review</h3>
           <p style="font-size:0.76rem;color:#5f6e58;margin:0 0 12px">Available to customers with a delivered order for this product. Reviews are moderated before appearing publicly.</p>
-          <div style="display:grid;grid-template-columns:120px 1fr;gap:10px;margin-bottom:10px">
-            <select id="vdnRevRating" required style="padding:8px 10px;border:1px solid #cfd8cf;border-radius:8px;font-family:inherit;background:#fff">
+          <div class="vdn-rev-grid" style="display:grid;grid-template-columns:minmax(0,115px) minmax(0,1fr);gap:10px;margin-bottom:10px">
+            <select id="vdnRevRating" required style="min-width:0;width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #cfd8cf;border-radius:8px;font-family:inherit;background:#fff">
               <option value="5">5 ★ Excellent</option>
               <option value="4">4 ★ Good</option>
               <option value="3">3 ★ Average</option>
               <option value="2">2 ★ Fair</option>
               <option value="1">1 ★ Poor</option>
             </select>
-            <input type="text" id="vdnRevTitle" maxlength="120" placeholder="Short title (optional)" style="padding:8px 10px;border:1px solid #cfd8cf;border-radius:8px;font-family:inherit">
+            <input type="text" id="vdnRevTitle" maxlength="120" placeholder="Short title (optional)" style="min-width:0;width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #cfd8cf;border-radius:8px;font-family:inherit">
           </div>
           <div style="margin-bottom:10px">
-            <textarea id="vdnRevBody" rows="3" maxlength="1000" required placeholder="Share your experience with quality, freshness, and taste (min 10 characters)..." style="width:100%;padding:8px 10px;border:1px solid #cfd8cf;border-radius:8px;font-family:inherit;resize:vertical"></textarea>
+            <textarea id="vdnRevBody" rows="3" maxlength="1000" required placeholder="Share your experience with quality, freshness, and taste (min 10 characters)..." style="width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #cfd8cf;border-radius:8px;font-family:inherit;resize:vertical"></textarea>
           </div>
           <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
             <button type="submit" id="vdnRevBtn" style="padding:9px 20px;border:none;border-radius:999px;background:#1F5E3B;color:#fff;font-weight:600;font-size:0.84rem;cursor:pointer;font-family:inherit">Submit Review</button>

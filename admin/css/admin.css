@@ -1889,6 +1889,13 @@ body.sidebar-collapsed .sidebar-user { justify-content: center; padding: 8px; }
   gap: 22px;
   align-items: start;
 }
+.settings-layout > * {
+  min-width: 0;
+}
+#qrFileInput {
+  max-width: 100%;
+  width: 100%;
+}
 .settings-nav {
   background: var(--white);
   border: 1px solid rgba(31, 94, 59, 0.08);
@@ -2329,4 +2336,103 @@ body.sidebar-collapsed .sidebar-user { justify-content: center; padding: 8px; }
 @media (max-width: 560px) {
   .vdn-push-overlay { align-items: flex-end; padding: 0; }
   .vdn-push-modal { border-radius: 18px 18px 0 0; max-height: 88dvh; width: 100%; }
+}
+
+/* ── Global Admin Focus & Mobile Responsive Hardening (320px–1920px) ── */
+.card,
+.detail-box,
+.form-grid-2 > *,
+.form-grid-3 > *,
+.grid > *,
+.grid-2 > *,
+.grid-3 > * {
+  min-width: 0;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--forest-700, #1F5E3B);
+  outline-offset: 2px;
+}
+
+@media (max-width: 480px) {
+  .page-head {
+    gap: 12px;
+  }
+  .page-actions {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+  .page-actions .btn {
+    flex: 1 1 auto;
+    min-height: 40px;
+    justify-content: center;
+  }
+  .seg-tabs,
+  .filter-pills {
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+  }
+  .drawer-panel {
+    width: 100vw;
+    max-width: 100vw;
+  }
+  .drawer-head,
+  .drawer-body,
+  .drawer-foot {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+  .drawer-foot {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .drawer-foot .btn {
+    flex: 1 1 120px;
+    min-height: 42px;
+    justify-content: center;
+  }
+  .modal-card {
+    max-width: calc(100vw - 20px);
+    padding: 18px 16px;
+  }
+  .kv-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+  }
+}
+
+@media (max-width: 360px) {
+  .admin-main {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+  .card {
+    padding: 14px;
+    border-radius: 14px;
+  }
+  .settings-nav {
+    gap: 4px;
+  }
+  .settings-nav .nav-btn,
+  .settings-tab {
+    font-size: 0.78rem;
+    padding: 8px 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

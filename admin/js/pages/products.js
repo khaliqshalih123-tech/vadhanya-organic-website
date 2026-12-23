@@ -183,9 +183,9 @@
           <div class="detail-box">
             <div class="detail-box-title">Product Image (WebP/JPEG/PNG ≤ 2 MB)</div>
             <div id="pfImgPreviewWrap" style="margin-bottom:8px;${curImg ? '' : 'display:none'}">
-              <img id="pfImgPreview" src="${UI.esc(curImg)}" alt="Product preview" style="width:96px;height:96px;object-fit:cover;border-radius:10px;border:1px solid var(--cream-300)">
+              <img id="pfImgPreview" src="${UI.esc(UI.resolveAssetUrl ? UI.resolveAssetUrl(curImg) : curImg)}" alt="Product preview" style="width:96px;height:96px;object-fit:cover;border-radius:10px;border:1px solid var(--cream-300)">
             </div>
-            <input type="file" id="pfFile" accept="image/webp,image/jpeg,image/png" style="font-size:0.78rem">
+            <input type="file" id="pfFile" accept="image/webp,image/jpeg,image/png" style="font-size:0.78rem;max-width:100%">
             <button type="button" class="btn btn-sage btn-xs" id="pfUpload" style="margin-top:8px">${icon('upload', 'lucide-sm', 13)}Upload to Storage</button>
             <div id="pfImgNote" class="field-hint" style="margin-top:6px">${curImg ? 'Current image attached.' : 'No Storage image uploaded yet (storefront keeps local asset fallback if available).'}</div>
           </div>

@@ -32,3 +32,21 @@
 /manifest.json
   Content-Type: application/manifest+json; charset=utf-8
   Cache-Control: public, max-age=3600
+
+/style.css
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+
+/cart.js
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+
+/store-catalog.js
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+
+/store-reviews.js
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+
+/realtime.js
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+
+/push-client.js
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400

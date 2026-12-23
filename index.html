@@ -4,11 +4,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="icon" type="image/png" href="favicon.png">
-    <title>Organic Food Store</title>
+    <title>Vadhanya Organic Farm — Cold-Pressed Oils, Health Mixes & Traditional Spices</title>
+    <meta name="description" content="100% pure, farm-fresh cold-pressed coconut & groundnut oils, Bilona cow ghee, heritage millet kanji mixes, and stone-ground spices from Tamil Nadu.">
 
-    <!-- Google Font -->
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <!-- Fonts & Critical Asset Preconnect -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preload" as="image" href="assets/hero-poster.webp" fetchpriority="high">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 
     <!-- CSS -->
     <link rel="stylesheet" href="style.css">
@@ -544,7 +547,7 @@
         <video src="assets/pixverse_mp4_media_web_ori_10c218db-1ed7-4ddf-b193-6df113cf496f_seed2105391310.mp4"
                poster="assets/hero-poster.webp"
                width="1024" height="576"
-               preload="auto"
+               preload="metadata"
                autoplay muted loop playsinline></video>
         <div class="hero-overlay"></div>
     </div>
@@ -552,7 +555,7 @@
     <div class="hero-content">
 
         <span class="hero-tag">
-            🌿 100% Natural & Organic Foods
+            🌿 100% Natural &amp; Organic Farm
         </span>
 
         <h1>
@@ -566,9 +569,14 @@
             from trusted farmers.
         </p>
 
+        <div class="hero-offer-pill" role="note">
+            <span aria-hidden="true">🚚</span>
+            <span class="pd-free">Shipping calculated at checkout</span>
+        </div>
+
         <div class="hero-buttons">
-            <a href="all-products.html" class="btn primary-btn">🛒 Shop Now</a>
-            <a href="all-products.html" class="btn secondary-btn">Explore Products →</a>
+            <a href="all-products.html" class="btn primary-btn"><span>🛒 Shop Now</span></a>
+            <a href="#collections" class="btn secondary-btn">Explore Categories →</a>
         </div>
 
         <div class="hero-features">
@@ -593,9 +601,8 @@
     </div>
 
 </section>
-
 <!-- ===========================
-        HERO SECTION END
+    HERO SECTION END
 ============================ -->
 
 <!-- ===========================
@@ -603,7 +610,7 @@
 ============================ -->
 <section class="banner">
     <div class="banner-bg">
-        <img src="assets/vadhanya-pongal-theme-11-scaled.webp" alt="">
+        <img src="assets/vadhanya-pongal-theme-11-scaled.webp" alt="" width="1600" height="679" loading="lazy" decoding="async">
     </div>
     <div class="banner-overlay"></div>
     <div class="banner-content">
@@ -630,7 +637,7 @@
     <div class="product-grid">
         <div class="product-card reveal" style="transition-delay:0.05s" data-href="all-products.html">
             <div class="product-img">
-                <img src="assets/10.webp" alt="Wheat Flour">
+                <picture><source srcset="assets/10-md.webp" type="image/webp"><img src="assets/10.webp" alt="Wheat Flour" width="800" height="800" loading="lazy" decoding="async"></picture>
                 <span class="shine"></span>
                 <button class="quick-add" data-name="Wheat Flour" data-price="48" data-img="assets/10.webp" data-id="wheat-flour" aria-label="Add to cart">+</button>
             </div>
@@ -643,7 +650,7 @@
 
         <div class="product-card reveal" style="transition-delay:0.12s" data-href="product-millet-kanji.html">
             <div class="product-img">
-                <img src="assets/14.webp" alt="Millet Kanji Masala">
+                <picture><source srcset="assets/14-md.webp" type="image/webp"><img src="assets/14.webp" alt="Millet Kanji Masala" width="800" height="1018" loading="lazy" decoding="async"></picture>
                 <span class="shine"></span>
                 <button class="quick-add" data-name="Millet Kanji Masala" data-price="349" data-img="assets/14.webp" data-id="millet-kanji-mix" aria-label="Add to cart">+</button>
             </div>
@@ -656,7 +663,7 @@
 
         <div class="product-card reveal" style="transition-delay:0.19s" data-href="all-products.html">
             <div class="product-img">
-                <img src="assets/19.webp" alt="Fish Curry Masala">
+                <picture><source srcset="assets/19-md.webp" type="image/webp"><img src="assets/19.webp" alt="Fish Curry Masala" width="800" height="1018" loading="lazy" decoding="async"></picture>
                 <span class="shine"></span>
                 <button class="quick-add" data-name="Fish Curry Masala" data-price="143" data-img="assets/19.webp" data-id="fish-curry-masala" aria-label="Add to cart">+</button>
             </div>
@@ -669,7 +676,7 @@
 
         <div class="product-card reveal" style="transition-delay:0.26s" data-href="product-groundnut-oil.html">
             <div class="product-img">
-                <img src="assets/6.webp" alt="Groundnut Oil">
+                <img src="assets/6.webp" alt="Groundnut Oil" width="1600" height="1600" loading="lazy" decoding="async">
                 <span class="shine"></span>
                 <button class="quick-add" data-name="Groundnut Oil" data-price="333" data-img="assets/6.webp" data-id="groundnut-oil" aria-label="Add to cart">+</button>
             </div>
@@ -682,7 +689,7 @@
 
         <div class="product-card featured reveal" style="transition-delay:0.33s" data-href="product-pure-cow-ghee.html">
             <div class="product-img">
-                <img src="assets/vadhanya-organic-farm-ghee-.webp" alt="Pure Ghee">
+                <img src="assets/vadhanya-organic-farm-ghee-.webp" alt="Pure Ghee" width="1600" height="1600" loading="lazy" decoding="async">
                 <span class="badge highlight">⭐ Top Rated</span>
                 <span class="shine"></span>
                 <button class="quick-add" data-name="Pure Cow Ghee" data-price="1334" data-img="assets/vadhanya-organic-farm-ghee-.webp" data-id="pure-cow-ghee" aria-label="Add to cart">+</button>
@@ -696,7 +703,7 @@
 
         <div class="product-card reveal" style="transition-delay:0.4s" data-href="product-coconut-oil.html">
             <div class="product-img">
-                <img src="assets/organic-coconut-oil-.jpg" alt="Coconut Oil">
+                <picture><source srcset="assets/organic-coconut-oil-.webp" type="image/webp"><img src="assets/organic-coconut-oil-.jpg" alt="Coconut Oil" width="500" height="500" loading="lazy" decoding="async"></picture>
                 <span class="shine"></span>
                 <button class="quick-add" data-name="Natural Coconut Oil" data-price="432" data-img="assets/oil2.webp" data-id="natural-coconut-oil" aria-label="Add to cart">+</button>
             </div>
@@ -729,7 +736,7 @@
     <div class="collection-grid">
         <a href="health-mixes.html" class="collection-card reveal" style="transition-delay:0.05s">
             <div class="collection-img">
-                <img src="assets/vadhanya-organic-farm-product-images-2.webp" alt="Homemade Health Mix Essentials">
+                <img src="assets/vadhanya-organic-farm-product-images-2.webp" alt="Homemade Health Mix Essentials" width="1600" height="1600" loading="lazy" decoding="async">
                 <div class="collection-overlay"></div>
             </div>
             <div class="collection-info">
@@ -742,7 +749,7 @@
 
         <a href="traditional-oils.html" class="collection-card reveal" style="transition-delay:0.15s">
             <div class="collection-img">
-                <img src="assets/g541e80f32c1e0056e3a9e1d0b59e76591eeb27821122834f3de5425d839cb15806e249ae9f36cf85d4da38745e17e34e_1280-850336.webp" alt="Cold Pressed Traditional Oils">
+                <img src="assets/g541e80f32c1e0056e3a9e1d0b59e76591eeb27821122834f3de5425d839cb15806e249ae9f36cf85d4da38745e17e34e_1280-850336.webp" alt="Cold Pressed Traditional Oils" width="845" height="1280" loading="lazy" decoding="async">
                 <div class="collection-overlay"></div>
             </div>
             <div class="collection-info">
@@ -755,7 +762,7 @@
 
         <a href="spices-mixes.html" class="collection-card reveal" style="transition-delay:0.25s">
             <div class="collection-img">
-                <img src="assets/pexels-photo-3040873-3040873-scaled.webp" alt="Traditionally Made Spices & Mixes">
+                <picture><source srcset="assets/pexels-photo-3040873-md.webp" type="image/webp"><img src="assets/pexels-photo-3040873-3040873-scaled.webp" alt="Traditionally Made Spices & Mixes" width="800" height="1200" loading="lazy" decoding="async"></picture>
                 <div class="collection-overlay"></div>
             </div>
             <div class="collection-info">
@@ -808,7 +815,7 @@
     <div class="founder-wrap">
         <div class="founder-media">
             <div class="founder-photo" id="founderPhoto">
-                <img src="assets/whatsapp-image-2026-01-20-at-21.11.08-768x1024.webp" alt="Nithin Kumar P, Founder of Vadhanya Organic Farm">
+                <img src="assets/whatsapp-image-2026-01-20-at-21.11.08-768x1024.webp" alt="Nithin Kumar P, Founder of Vadhanya Organic Farm" width="768" height="1024" loading="lazy" decoding="async">
                 <span class="leaf leaf-a">🍃</span>
                 <span class="leaf leaf-b">🌿</span>
                 <span class="leaf leaf-c">🍂</span>
@@ -866,7 +873,7 @@
             <article class="review-card" style="--d:.05s">
                 <div class="rc-inner">
                     <div class="review-top">
-                        <img class="review-avatar" src="assets/vadhanya-pongal-theme-3-150x150.webp" alt="Lakshmi R">
+                        <img class="review-avatar" src="assets/vadhanya-pongal-theme-3-150x150.webp" alt="Lakshmi R" width="48" height="48" loading="lazy" decoding="async">
                         <div class="review-who">
                             <strong>Lakshmi R.</strong>
                             <span class="review-verified">✓ Verified Buyer</span>
@@ -884,7 +891,7 @@
             <article class="review-card" style="--d:.15s">
                 <div class="rc-inner">
                     <div class="review-top">
-                        <img class="review-avatar" src="assets/vadhanya-pongal-theme-4-150x150.webp" alt="Murugan K">
+                        <img class="review-avatar" src="assets/vadhanya-pongal-theme-4-150x150.webp" alt="Murugan K" width="48" height="48" loading="lazy" decoding="async">
                         <div class="review-who">
                             <strong>Murugan K.</strong>
                             <span class="review-verified">✓ Verified Buyer</span>
@@ -902,7 +909,7 @@
             <article class="review-card" style="--d:.25s">
                 <div class="rc-inner">
                     <div class="review-top">
-                        <img class="review-avatar" src="assets/vadhanya-pongal-theme-6-150x150.webp" alt="Priya S">
+                        <img class="review-avatar" src="assets/vadhanya-pongal-theme-6-150x150.webp" alt="Priya S" width="48" height="48" loading="lazy" decoding="async">
                         <div class="review-who">
                             <strong>Priya S.</strong>
                             <span class="review-verified">✓ Verified Buyer</span>
@@ -920,7 +927,7 @@
             <article class="review-card" style="--d:.35s">
                 <div class="rc-inner">
                     <div class="review-top">
-                        <img class="review-avatar" src="assets/vadhanya-pongal-theme-5-150x150.webp" alt="Ravi Kumar">
+                        <img class="review-avatar" src="assets/vadhanya-pongal-theme-5-150x150.webp" alt="Ravi Kumar" width="48" height="48" loading="lazy" decoding="async">
                         <div class="review-who">
                             <strong>Ravi Kumar</strong>
                             <span class="review-verified">✓ Verified Buyer</span>
@@ -938,7 +945,7 @@
             <article class="review-card" style="--d:.45s">
                 <div class="rc-inner">
                     <div class="review-top">
-                        <img class="review-avatar" src="assets/vadhanya-pongal-theme-4-150x150.webp" alt="Akash">
+                        <img class="review-avatar" src="assets/vadhanya-pongal-theme-4-150x150.webp" alt="Akash" width="48" height="48" loading="lazy" decoding="async">
                         <div class="review-who">
                             <strong>Akash</strong>
                             <span class="review-verified">✓ Verified Buyer</span>
@@ -956,7 +963,7 @@
             <article class="review-card" style="--d:.55s">
                 <div class="rc-inner">
                     <div class="review-top">
-                        <img class="review-avatar" src="assets/vadhanya-pongal-theme-6-150x150.webp" alt="Varshini">
+                        <img class="review-avatar" src="assets/vadhanya-pongal-theme-6-150x150.webp" alt="Varshini" width="48" height="48" loading="lazy" decoding="async">
                         <div class="review-who">
                             <strong>Varshini</strong>
                             <span class="review-verified">✓ Verified Buyer</span>
@@ -1003,7 +1010,10 @@
 
             <div class="hmx-media hmx-reveal">
                 <div class="hmx-frame">
-                    <img src="assets/77c1e3d0-3436-4b8a-87bf-9533b82e7e22.png" alt="Vadhanya farm heritage">
+                                        <picture>
+                        <source srcset="assets/77c1e3d0-3436-4b8a-87bf-9533b82e7e22.webp" type="image/webp">
+                        <img src="assets/77c1e3d0-3436-4b8a-87bf-9533b82e7e22.png" alt="Vadhanya farm heritage" width="1280" height="853" loading="lazy" decoding="async">
+                    </picture>
                     <div class="hmx-badge">
                         <svg viewBox="0 0 120 120" width="118" height="118">
                             <defs>
@@ -1028,29 +1038,29 @@
                 <p class="hmx-lead hmx-reveal">At Vadhanya, every jar, bottle and bag carries the goodness of our own organic farm — grown, pressed and ground the traditional way, so your family gets nothing but honest, wholesome food.</p>
 
                 <ul class="hmx-features hmx-reveal">
-                    <li>
+                    <li tabindex="0" role="button" aria-expanded="true">
                         <div class="hmx-f-top"><span class="hmx-f-ico">🌱</span><span class="hmx-f-title">Farm-Fresh, Always</span><span class="hmx-f-arrow">+</span></div>
                         <p class="hmx-f-note">Sourced straight from our own organic farm and prepared within days — nothing sits in a warehouse.</p>
                     </li>
-                    <li>
+                    <li tabindex="0" role="button" aria-expanded="false">
                         <div class="hmx-f-top"><span class="hmx-f-ico">🏺</span><span class="hmx-f-title">Traditional Methods</span><span class="hmx-f-arrow">+</span></div>
                         <p class="hmx-f-note">Cold-pressed oils, stone-ground spices and slow-roasted mixes, just as our ancestors made them.</p>
                     </li>
-                    <li>
+                    <li tabindex="0" role="button" aria-expanded="false">
                         <div class="hmx-f-top"><span class="hmx-f-ico">🚫</span><span class="hmx-f-title">No Preservatives</span><span class="hmx-f-arrow">+</span></div>
                         <p class="hmx-f-note">No chemicals, no artificial flavours, no shortcuts. Just honest, home-style ingredients.</p>
                     </li>
-                    <li>
+                    <li tabindex="0" role="button" aria-expanded="false">
                         <div class="hmx-f-top"><span class="hmx-f-ico">❤️</span><span class="hmx-f-title">Made With Love</span><span class="hmx-f-arrow">+</span></div>
                         <p class="hmx-f-note">Every product is made with the same care we give our own family — and it shows in the taste.</p>
                     </li>
                 </ul>
 
                 <div class="hmx-stats hmx-reveal">
-                    <div class="hmx-stat"><span class="hmx-num" data-count="10">0</span><span class="hmx-lbl">Years of Farming</span></div>
-                    <div class="hmx-stat"><span class="hmx-num" data-count="0">0</span><span class="hmx-lbl">Chemicals Used</span></div>
-                    <div class="hmx-stat"><span class="hmx-num" data-count="100" data-suffix="%">0</span><span class="hmx-lbl">Organic</span></div>
-                    <div class="hmx-stat"><span class="hmx-num" data-count="2000">0</span><span class="hmx-lbl">+ Happy Families</span></div>
+                    <div class="hmx-stat"><span class="hmx-num" data-count="10">0</span><span class="hmx-lbl" style="color:#526158">Years of Farming</span></div>
+                    <div class="hmx-stat"><span class="hmx-num" data-count="0">0</span><span class="hmx-lbl" style="color:#526158">Chemicals Used</span></div>
+                    <div class="hmx-stat"><span class="hmx-num" data-count="100" data-suffix="%">0</span><span class="hmx-lbl" style="color:#526158">Organic</span></div>
+                    <div class="hmx-stat"><span class="hmx-num" data-count="2000">0</span><span class="hmx-lbl" style="color:#526158">+ Happy Families</span></div>
                 </div>
 
                 <a href="#products" class="hmx-cta hmx-reveal">Explore Our Products <span>→</span></a>
@@ -1062,7 +1072,8 @@
     <script>
         (function () {
             var revealEls = document.querySelectorAll('.hmx-reveal');
-            if ('IntersectionObserver' in window) {
+            var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            if (!reducedMotion && 'IntersectionObserver' in window) {
                 var io = new IntersectionObserver(function (entries) {
                     entries.forEach(function (e) {
                         if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
@@ -1075,12 +1086,28 @@
 
             var featItems = document.querySelectorAll('.hmx-features li');
             var firstFeat = featItems[0];
-            if (firstFeat) firstFeat.classList.add('open');
+            if (firstFeat) {
+                firstFeat.classList.add('open');
+                firstFeat.setAttribute('aria-expanded', 'true');
+            }
+            function toggleFeatItem(li) {
+                var wasOpen = li.classList.contains('open');
+                featItems.forEach(function (o) {
+                    o.classList.remove('open');
+                    o.setAttribute('aria-expanded', 'false');
+                });
+                if (!wasOpen) {
+                    li.classList.add('open');
+                    li.setAttribute('aria-expanded', 'true');
+                }
+            }
             featItems.forEach(function (li) {
-                li.addEventListener('click', function () {
-                    var wasOpen = li.classList.contains('open');
-                    featItems.forEach(function (o) { o.classList.remove('open'); });
-                    if (!wasOpen) li.classList.add('open');
+                li.addEventListener('click', function () { toggleFeatItem(li); });
+                li.addEventListener('keydown', function (e) {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        toggleFeatItem(li);
+                    }
                 });
             });
 
@@ -1088,6 +1115,10 @@
             function animNum(el) {
                 var target = parseInt(el.getAttribute('data-count'), 10);
                 var suffix = el.getAttribute('data-suffix') || '';
+                if (reducedMotion) {
+                    el.textContent = target + suffix;
+                    return;
+                }
                 var dur = 1300;
                 var start = performance.now();
                 function step(now) {
@@ -1098,7 +1129,7 @@
                 }
                 requestAnimationFrame(step);
             }
-            if ('IntersectionObserver' in window) {
+            if (!reducedMotion && 'IntersectionObserver' in window) {
                 var so = new IntersectionObserver(function (entries) {
                     entries.forEach(function (e) {
                         if (e.isIntersecting) { animNum(e.target); so.unobserve(e.target); }
@@ -1113,7 +1144,10 @@
 
     <!-- ─── Bottom Image Banner ─── -->
     <section class="hm-img-sec">
-        <img src="assets/46e3c65b-dc4f-40a1-98c6-f14247514e53.png" alt="Vadhanya">
+                <picture>
+            <source srcset="assets/46e3c65b-dc4f-40a1-98c6-f14247514e53.webp" type="image/webp">
+            <img src="assets/46e3c65b-dc4f-40a1-98c6-f14247514e53.png" alt="Vadhanya Organic Farm natural harvest illustration" width="1200" height="404" loading="lazy" decoding="async">
+        </picture>
     </section>
 
     <!-- ─── Footer ─── -->

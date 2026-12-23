@@ -5,8 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="icon" type="image/png" href="favicon.png">
     <title>Health Mixes - Vadhanya</title>
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -109,7 +110,7 @@
         .list-info h3 a:hover { color: #2E7D32; }
         .list-info .desc {
             font-size: 0.82rem;
-            color: #8fb598;
+            color: #3e6d4b;
             line-height: 1.4;
         }
 
@@ -300,7 +301,7 @@
     <!-- ─── Products ─── -->
     <div class="product-list" id="products">
         <div class="list-card">
-            <a href="product-sathu-maavu.html" class="list-img"><img src="assets/sathu maavu.webp" alt="Sathu Maavu Mix"></a>
+            <a href="product-sathu-maavu.html" class="list-img"><img src="assets/sathu maavu.webp" alt="Sathu Maavu Mix" width="300" height="300" loading="lazy" decoding="async"></a>
             <div class="list-info">
                 <span class="cat-label">Health Mix</span>
                 <h3><a href="product-sathu-maavu.html">Sathu Maavu Mix</a></h3>
@@ -316,7 +317,7 @@
         </div>
 
         <div class="list-card">
-            <a href="product-millet-kanji.html" class="list-img"><img src="assets/14.webp" alt="Millet Kanji Mix"></a>
+            <a href="product-millet-kanji.html" class="list-img"><picture><source srcset="assets/14-md.webp" type="image/webp"><img src="assets/14.webp" alt="Millet Kanji Mix" width="800" height="1018" loading="lazy" decoding="async"></picture></a>
             <div class="list-info">
                 <span class="cat-label">Health Mix</span>
                 <h3><a href="product-millet-kanji.html">Millet Kanji Mix</a></h3>
@@ -335,7 +336,10 @@
     <!-- Bottom Banner -->
     <section class="hmix-banner">
         <div class="hmix-banner-bg">
-            <img src="assets/77eb9f59-5bd8-424e-a4c0-e77834b014ff.png" alt="">
+            <picture>
+                <source srcset="assets/77eb9f59-5bd8-424e-a4c0-e77834b014ff.webp" type="image/webp">
+                <img src="assets/77eb9f59-5bd8-424e-a4c0-e77834b014ff.png" alt="Vadhanya organic millet health mixes harvest banner" width="1400" height="747" loading="lazy" decoding="async">
+            </picture>
         </div>
         <div class="hmix-banner-overlay"></div>
         <div class="hmix-banner-content">

@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="icon" type="image/png" href="favicon.png">
     <title>Product — Vadhanya Organic Farm</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
     <style>
@@ -12,24 +14,24 @@
         .pd-wrap { max-width: 1120px; margin: 98px auto 64px; padding: 0 24px; display: flex; gap: 46px; align-items: flex-start; }
         .pd-gallery { flex: 1; max-width: 480px; position: sticky; top: 90px; }
         .pd-gallery img { width: 100%; border-radius: 20px; box-shadow: 0 8px 30px rgba(0,0,0,0.08); background: #fff; }
-        .pd-info { flex: 1; }
+        .pd-info { flex: 1; min-width: 0; }
         .pd-cat { display: inline-block; font-size: 0.78rem; font-weight: 600; color: #1F5E3B; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 8px; }
-        .pd-info h1 { font-size: 2rem; color: #1a3a1a; margin: 0 0 12px; }
+        .pd-info h1 { font-size: clamp(1.38rem, 3vw, 2rem); color: #1a3a1a; margin: 0 0 12px; }
         .pd-price-row { display: flex; align-items: baseline; gap: 12px; margin-bottom: 10px; }
-        .pd-price-row .orig { color: #8c9690; text-decoration: line-through; font-size: 1rem; }
+        .pd-price-row .orig { color: #6e7570; text-decoration: line-through; font-size: 1rem; }
         .pd-price-row .sale { color: #1F5E3B; font-weight: 700; font-size: 1.65rem; }
         .pd-desc { color: #4f5c54; font-size: 0.96rem; line-height: 1.7; margin: 14px 0 18px; }
         .pd-qty { display: flex; align-items: center; gap: 12px; margin: 18px 0; }
-        .pd-qty select { padding: 8px 14px; border-radius: 8px; border: 1.5px solid #cfd8cf; font-family: 'Poppins', sans-serif; }
+        .pd-qty select { padding: 8px 14px; border-radius: 8px; border: 1.5px solid #cfd8cf; font-family: 'Poppins', sans-serif; min-height: 40px; }
         .pd-add-cart { display: inline-block; padding: 14px 36px; border-radius: 999px; background: linear-gradient(135deg, #1F5E3B, #2E7D32); color: #fff; font-weight: 600; text-decoration: none; border: none; cursor: pointer; font-family: 'Poppins', sans-serif; }
-        .pd-meta { margin-top: 20px; font-size: 0.85rem; color: #5f6e58; }
+        .pd-meta { margin-top: 20px; font-size: 0.85rem; color: #526158; }
         .pd-meta span { font-weight: 600; color: #1F5E3B; }
         .pd-all-link { color: #1F5E3B; font-weight: 600; text-decoration: none; font-size: 0.9rem; white-space: nowrap; }
         .pd-back { max-width: 1120px; margin: 84px auto 0; padding: 0 24px; }
         .pd-back a { color: #1F5E3B; text-decoration: none; font-size: 0.88rem; font-weight: 600; }
         .pd-missing { max-width: 640px; margin: 40px auto 130px; padding: 40px 24px; text-align: center; background: #fff; border-radius: 18px; border: 1px solid #e4dfd3; }
         .pd-wrap { margin-top: 18px; }
-        @media (max-width: 768px) { .pd-back { margin-top: 74px; } .pd-wrap { flex-direction: column; gap: 28px; margin-top: 18px; } .pd-gallery { max-width: 100%; position: static; } .pd-add-cart { width: 100%; text-align: center; } }
+        @media (max-width: 768px) { .pd-back { margin-top: 74px; padding: 0 16px; } .pd-wrap { flex-direction: column; gap: 24px; margin-top: 18px; padding: 0 16px; } .pd-gallery { max-width: 100%; position: static; } .pd-add-cart { width: 100%; text-align: center; } #vdnProductReviews { padding: 0 16px !important; } }
         @media (max-width: 560px) { .pd-all-link { font-size: 0.72rem; } }
         @media (max-width: 420px) { .pd-all-link { display: none; } }
     </style>

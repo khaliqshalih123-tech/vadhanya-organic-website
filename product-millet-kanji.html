@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="icon" type="image/png" href="favicon.png">
     <title>Millet Kanji Mix - Vadhanya</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
     <style>
@@ -25,7 +27,7 @@
         .pd-info .pd-cat { font-size: 0.75rem; font-weight: 600; color: #b8956a; text-transform: uppercase; letter-spacing: 0.8px; }
         .pd-info h1 { font-size: 1.8rem; font-weight: 700; color: #4e342e; margin: 6px 0 10px; }
         .pd-price-row { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
-        .pd-price-row .orig { font-size: 1rem; color: #ccc; text-decoration: line-through; }
+        .pd-price-row .orig { font-size: 1rem; color: #756d65; text-decoration: line-through; }
         .pd-price-row .sale { font-size: 1.5rem; font-weight: 700; color: #8d6e3f; }
         .pd-free { font-size: 0.85rem; color: #2e7d32; font-weight: 500; margin-bottom: 16px; }
         .pd-desc { font-size: 0.92rem; line-height: 1.7; color: #666; margin-bottom: 24px; }
@@ -45,7 +47,7 @@
 
         .pd-tabs { max-width: 1100px; margin: 0 auto 60px; padding: 0 5%; }
         .pd-tab-links { display: flex; gap: 30px; border-bottom: 2px solid #e8e0d8; padding-bottom: 12px; margin-bottom: 24px; }
-        .pd-tab-links a { text-decoration: none; font-size: 0.95rem; font-weight: 600; color: #bbb; transition: color 0.3s; cursor: pointer; }
+        .pd-tab-links a { text-decoration: none; font-size: 0.95rem; font-weight: 600; color: #6e645b; transition: color 0.3s; cursor: pointer; }
         .pd-tab-links a.active, .pd-tab-links a:hover { color: #8d6e3f; }
         .pd-tab-content { display: none; }
         .pd-tab-content.active { display: block; }
@@ -132,7 +134,7 @@
     <div class="pd-wrap">
         <div class="pd-gallery">
             <a href="health-mixes.html" class="back-link">← Back to Health Mixes</a>
-            <img src="assets/14.webp" alt="Millet Kanji Mix">
+            <picture><source srcset="assets/14-md.webp" type="image/webp"><img src="assets/14.webp" alt="Millet Kanji Mix" width="800" height="1018" decoding="async"></picture>
         </div>
         <div class="pd-info">
             <span class="pd-cat">Health Mixes</span>
@@ -197,7 +199,7 @@
         <h2>Related Products</h2>
         <div class="related-grid">
             <a href="product-sathu-maavu.html" class="rel-card">
-                <div class="rel-img"><img src="assets/sathu maavu.webp" alt="Sathu Maavu Mix"></div>
+                <div class="rel-img"><img src="assets/sathu maavu.webp" alt="Sathu Maavu Mix" width="300" height="300" loading="lazy" decoding="async"></div>
                 <div class="rel-info">
                     <span class="rel-cat">Health Mixes</span>
                     <h3>Sathu Maavu Mix</h3>
